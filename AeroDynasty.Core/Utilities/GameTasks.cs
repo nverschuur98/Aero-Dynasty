@@ -147,39 +147,8 @@ namespace AeroDynasty.Core.Utilities
         /// <returns></returns>
         internal static async Task CalculateFuelPrice()
         {
-            // Cache year and price map to avoid repeated lookups
-            int year = GameState.Instance.CurrentDate.Year;
-            var fuelPriceMap = GameData.Instance.GlobalModifiers.FuelPriceMap;
-
-            // Cache current price
-            double currentFuelPrice = GameData.Instance.GlobalModifiers.CurrentFuelPrice.Amount;
-
-            // Retrieve relevant price boundaries
-            double currentYearPrice = fuelPriceMap.TryGetValue(year, out var cyp) ? cyp : 0.0;
-            double lastYearPrice = fuelPriceMap.TryGetValue(year - 1, out var lyp) ? lyp : currentYearPrice;
-            double nextYearPrice = fuelPriceMap.TryGetValue(year + 1, out var nyp) ? nyp : currentYearPrice;
-
-            // Precompute min and max boundaries
-            double min = Math.Min(lastYearPrice, nextYearPrice);
-            double max = Math.Max(lastYearPrice, nextYearPrice);
-
-            // Add overshoot if difference is small
-            double difference = max - min;
-            if (difference < 0.1)
-            {
-                min = Math.Max(0, min - 0.05); // Ensure min >= 0
-                max += 0.05;
-            }
-
-            // Apply a smoothing factor
-            const double smoothingFactor = 0.15; // Adjust to control changes
-
-            // Use a static Random instance to reduce overhead
-            double randomPrice = min + (SharedRandom.Instance.NextDouble() * (max - min)); // Generate random value
-            double newFuelPrice = currentFuelPrice + (randomPrice - currentFuelPrice) * smoothingFactor;
-
-            // Round only once before updating
-            GameData.Instance.GlobalModifiers.CurrentFuelPrice.Amount = Math.Round(newFuelPrice, 4);
+            // Call to update the fuel price based on the current year
+            GameData.Instance.GlobalModifiers.UpdateFuelPrice(GameState.Instance.CurrentDate.Year);
         }
 
         /// <summary>
@@ -261,6 +230,7 @@ namespace AeroDynasty.Core.Utilities
 
             // Use a concurrent collection for thread safety
             double GlobalPassengers = GameData.Instance.GlobalModifiers.CurrentGlobalPassengers;
+            Console.WriteLine($"Global Passengers: {GlobalPassengers}");
             DateTime CurrentDate = GameState.Instance.CurrentDate;
             List<RouteDemand> RouteDemands = null;
 
