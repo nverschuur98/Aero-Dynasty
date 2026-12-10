@@ -47,9 +47,7 @@
 
                 <DockPanel Grid.Row="1" Margin="0,8,0,2">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <!-- Disabled until the popups of the next phase exist -->
-                        <Menu:MenuButton Label="+ New level" IsCompact="True" IsEnabled="False" Margin="0,0,4,0"
-                                         ToolTip="Not available yet" ToolTipService.ShowOnDisabled="True"/>
+                        <Menu:MenuButton Label="+ New level" IsCompact="True" Command="{Binding NewLevelCommand}" Margin="0,0,4,0"/>
                         <Menu:MenuButton Label="Save" IsCompact="True" Command="{Binding SaveCommand}"/>
                     </StackPanel>
                     <TextBlock Text="{Binding StatusText}" Style="{StaticResource TableCellText}" Margin="0,0,12,0"/>
@@ -136,8 +134,7 @@
                                             </Border>
                                             <Border Style="{StaticResource MatrixRow}">
                                                 <DockPanel>
-                                                    <Menu:MenuButton DockPanel.Dock="Right" Label="See routes" IsCompact="True" IsEnabled="False" VerticalAlignment="Center"
-                                                                     ToolTip="Not available yet" ToolTipService.ShowOnDisabled="True"/>
+                                                    <Menu:MenuButton DockPanel.Dock="Right" Label="See routes" IsCompact="True" Command="{Binding SeeRoutesCommand}" VerticalAlignment="Center"/>
                                                     <TextBlock Text="{Binding RouteCount}" Style="{StaticResource TableCellText}"/>
                                                 </DockPanel>
                                             </Border>
@@ -161,8 +158,7 @@
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
                                             <Border Style="{StaticResource MatrixRow}">
-                                                <Menu:MenuButton Label="Delete" IsCompact="True" IsEnabled="False" HorizontalAlignment="Left" VerticalAlignment="Center"
-                                                                 ToolTip="Not available yet" ToolTipService.ShowOnDisabled="True"/>
+                                                <Menu:MenuButton Label="Delete" IsCompact="True" Command="{Binding DeleteCommand}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                             </Border>
                                         </StackPanel>
                                     </DataTemplate>

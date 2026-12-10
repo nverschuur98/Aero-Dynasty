@@ -1,0 +1,32 @@
+<UserControl x:Class="AeroDynasty.Views.Management.Popup.ServiceRoutesPopupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu;assembly=AeroDynasty.WPF"
+             xmlns:Form="clr-namespace:AeroDynasty.WPF.Views.Form;assembly=AeroDynasty.WPF"
+             xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
+             mc:Ignorable="d"
+             d:DesignHeight="420" d:DesignWidth="600">
+    <StackPanel Width="600">
+        <DockPanel Margin="5,0,5,10">
+            <Menu:MenuButton DockPanel.Dock="Right" Label="Close" IsCompact="True" Command="{Binding CloseCommand}"/>
+            <TextBlock Text="Change a route's level in its row" Style="{StaticResource TableCellText}" Opacity="0.7"/>
+        </DockPanel>
+
+        <!-- The height limit keeps the table virtualized: the modal's own scroller gives it no bound -->
+        <Shared:RecordTable ItemsSource="{Binding Rows}" EmptyText="No routes use this level." MinHeight="90" MaxHeight="440">
+            <Shared:RecordTable.Columns>
+                <Shared:RecordColumn Header="Route" Width="250" Binding="{Binding Names}" TextStyle="{StaticResource TableCellPrimary}"/>
+                <Shared:RecordColumn Header="Code" Width="110" Binding="{Binding Code}"/>
+                <Shared:RecordColumn Header="Service level" Width="220">
+                    <Shared:RecordColumn.CellTemplate>
+                        <DataTemplate>
+                            <Form:ComboInput Width="200" ItemSource="{Binding Levels}" SelectedItem="{Binding Level}" DisplayMemberPath="Name"/>
+                        </DataTemplate>
+                    </Shared:RecordColumn.CellTemplate>
+                </Shared:RecordColumn>
+            </Shared:RecordTable.Columns>
+        </Shared:RecordTable>
+    </StackPanel>
+</UserControl>

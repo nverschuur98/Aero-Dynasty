@@ -195,6 +195,18 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
+    <Page Include="Views\Management\Popup\ServiceRoutesPopupView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Views\Management\Popup\NewServiceLevelPopupView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Views\Management\Popup\DeleteServiceLevelPopupView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="Views\Management\ServiceView.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -350,6 +362,19 @@
     <Compile Include="ViewModels\Management\ServiceColumnViewModel.cs" />
     <Compile Include="ViewModels\Management\ServiceCateringCellViewModel.cs" />
     <Compile Include="ViewModels\Management\ServiceOption.cs" />
+    <Compile Include="ViewModels\Management\Popup\ServiceRoutesPopupViewModel.cs" />
+    <Compile Include="ViewModels\Management\Popup\ServiceRouteRowViewModel.cs" />
+    <Compile Include="ViewModels\Management\Popup\NewServiceLevelPopupViewModel.cs" />
+    <Compile Include="ViewModels\Management\Popup\DeleteServiceLevelPopupViewModel.cs" />
+    <Compile Include="Views\Management\Popup\ServiceRoutesPopupView.xaml.cs">
+      <DependentUpon>ServiceRoutesPopupView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Management\Popup\NewServiceLevelPopupView.xaml.cs">
+      <DependentUpon>NewServiceLevelPopupView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Management\Popup\DeleteServiceLevelPopupView.xaml.cs">
+      <DependentUpon>DeleteServiceLevelPopupView.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Views\Management\ServiceView.xaml.cs">
       <DependentUpon>ServiceView.xaml</DependentUpon>
     </Compile>

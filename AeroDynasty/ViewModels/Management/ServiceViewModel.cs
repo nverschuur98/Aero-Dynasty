@@ -4,13 +4,15 @@ using System.Windows.Input;
 using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Services;
 using AeroDynasty.Core.Utilities;
+using AeroDynasty.ViewModels.Management.Popup;
 using AeroDynasty.ViewModels.Shared;
 
 namespace AeroDynasty.ViewModels.Management
 {
     /// <summary>
     /// Management &gt; Service: the player's service levels side by side. Edits are a draft until Save, so
-    /// leaving the page drops them.
+    /// leaving the page drops them. What the popups do (create, delete, move routes) is stored at once and
+    /// leaves the other columns' drafts alone.
     /// </summary>
     public class ServiceViewModel : _BaseViewModel
     {
@@ -26,24 +28,63 @@ namespace AeroDynasty.ViewModels.Management
         public IReadOnlyList<string> CabinLabels { get; }
 
         public ICommand SaveCommand { get; }
+        public ICommand NewLevelCommand { get; }
 
         public ServiceViewModel()
         {
             _player = GameData.Instance.UserData.Airline;
 
             SaveCommand = new RelayCommand(Save);
+            NewLevelCommand = new RelayCommand(OpenNewLevel);
             CabinLabels = CabinClassInfo.ConfigOrder.Select(CabinClassInfo.Label).ToList();
 
             LoadLevels();
         }
 
-        private void LoadLevels()
+        // One column per stored level. With keepDrafts, a level that already has a column keeps it, unsaved
+        // edits and all; without, every column is rebuilt from what is stored.
+        private void LoadLevels(bool keepDrafts = false)
         {
             Levels = _player.ServiceLevels
-                .Select(l => new ServiceColumnViewModel(_serviceLevels, _player, l, () => SetStatus("Unsaved changes")))
+                .Select(l => (keepDrafts ? Levels.FirstOrDefault(c => c.Id == l.Id) : null)
+                    ?? new ServiceColumnViewModel(_serviceLevels, _player, l, () => SetStatus("Unsaved changes"),
+                        OpenRoutes, OpenDelete))
                 .ToList();
 
             OnPropertyChanged(nameof(Levels));
+        }
+
+        private void OpenRoutes(ServiceColumnViewModel column)
+        {
+            ServiceLevel level = _player.GetServiceLevel(column.Id);
+
+            ModalService.Instance.Show($"Assigned routes: {level.Name}",
+                new ServiceRoutesPopupViewModel(_serviceLevels, _player, level, RefreshRouteCounts));
+        }
+
+        private void OpenNewLevel()
+        {
+            // Copies the column as it stands, so the new level starts with what the player is looking at
+            ModalService.Instance.Show("New service level",
+                new NewServiceLevelPopupViewModel(_serviceLevels, _player,
+                    source => Levels.First(c => c.Id == source.Id).ToServiceLevel(),
+                    () => LoadLevels(true)));
+        }
+
+        private void OpenDelete(ServiceColumnViewModel column)
+        {
+            ModalService.Instance.Show("Delete service level",
+                new DeleteServiceLevelPopupViewModel(_serviceLevels, _player, _player.GetServiceLevel(column.Id), () =>
+                {
+                    LoadLevels(true);
+                    RefreshRouteCounts();
+                }));
+        }
+
+        private void RefreshRouteCounts()
+        {
+            foreach (ServiceColumnViewModel column in Levels)
+                column.RefreshRouteCount();
         }
 
         private void Save()

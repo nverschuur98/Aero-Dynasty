@@ -18,6 +18,8 @@
                     xmlns:vShared="clr-namespace:AeroDynasty.Views.Shared"
                     xmlns:vmManagement="clr-namespace:AeroDynasty.ViewModels.Management"
                     xmlns:vManagement="clr-namespace:AeroDynasty.Views.Management"
+                    xmlns:vmManagementPopup="clr-namespace:AeroDynasty.ViewModels.Management.Popup"
+                    xmlns:vManagementPopup="clr-namespace:AeroDynasty.Views.Management.Popup"
                     xmlns:local="clr-namespace:AeroDynasty">
     <DataTemplate DataType="{x:Type vm:MainWindowViewModel}">
         <local:MainWindow/>
@@ -125,6 +127,18 @@
     <DataTemplate DataType="{x:Type vmManagement:ResearchViewModel}">
         <vManagement:ResearchView/>
     </DataTemplate>
+
+    <!--#region POPUPS-->
+    <DataTemplate DataType="{x:Type vmManagementPopup:ServiceRoutesPopupViewModel}">
+        <vManagementPopup:ServiceRoutesPopupView/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmManagementPopup:NewServiceLevelPopupViewModel}">
+        <vManagementPopup:NewServiceLevelPopupView/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmManagementPopup:DeleteServiceLevelPopupViewModel}">
+        <vManagementPopup:DeleteServiceLevelPopupView/>
+    </DataTemplate>
+    <!--#endregion-->
     <!--#endregion-->
 
     <!--#region SETTINGS-->

@@ -1,7 +1,7 @@
 ---
 title: Service levels and Maintenance screen - implementation plan
 scope: AeroDynasty.Core (service levels, costs, demand, save), AeroDynasty (two Management pages, popups)
-status: IN PROGRESS. Phases 0-2 done and tested; phases 3 and 4 written 2026-12-10 (not compiled or run; waiting for the user to test). On the Service page "+ New level", "See routes" and "Delete" are disabled until phase 5; ask D4 first.
+status: IN PROGRESS. Phases 0-2 done and tested; phases 3, 4 and 5 written 2026-12-10 (not compiled or run; waiting for the user to test, for phase 5: move, create, delete with routes). Phase 6 not started.
 ---
 
 # Service levels and Maintenance
@@ -60,7 +60,7 @@ The level matrix has no existing component (`StatementTable` and `RecordTable` d
 
 ## 3. Decisions to ask the user
 
-**Answered 2026-12-10:** D1 and D2 as recommended. **D3 differs from the recommendation:** the `hot_meal_service` reputation bonus applies only on routes with catering Basic or Full (do this in phase 3). Bug #39 no longer happens. D4 is still open.
+**Answered 2026-12-10:** D1 and D2 as recommended. **D3 differs from the recommendation:** the `hot_meal_service` reputation bonus applies only on routes with catering Basic or Full (do this in phase 3). Bug #39 no longer happens. **D4 answered 2026-12-10: no.** Assigning a service level from the route page or create route is kept for later.
 
 **D1. How service affects passengers (before phase 3).** Important: `DemandAllocationEngine` gives an airline that is alone on a city pair the same passengers whatever its reputation score. A score factor alone would make "no crew, no catering" free money on every monopoly route.
 Recommendation, per cabin: `stars = 3.0 + crew (None -1.0, Reduced -0.5, Standard 0, Extra +0.5) + catering (None -0.5, Basic 0, Full +1.0)`, clamped 1-5. `factor = 1 + 0.1 x (stars - 3)`. Multiply the pull score by it, and below 3 stars also multiply the cabin's `DemandMultiplier` by it. Standard = exactly today's behaviour. The column shows the cabins' average weighted by `_classDemandShare`.

@@ -1,0 +1,21 @@
+<UserControl x:Class="AeroDynasty.Views.Management.Popup.NewServiceLevelPopupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu;assembly=AeroDynasty.WPF"
+             xmlns:Form="clr-namespace:AeroDynasty.WPF.Views.Form;assembly=AeroDynasty.WPF"
+             mc:Ignorable="d"
+             d:DesignHeight="220" d:DesignWidth="460">
+    <StackPanel Width="460">
+        <Form:TextInput Label="Name" Value="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="5,0,5,10"/>
+        <Form:ComboInput Label="Copy settings from" ItemSource="{Binding Levels}" SelectedItem="{Binding CopyFrom}" DisplayMemberPath="Name" Margin="5,0"/>
+
+        <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" Style="{StaticResource TableCellText}" Foreground="{StaticResource WarningBrush}" Margin="5,10,5,0"/>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="5,10,5,0">
+            <Menu:MenuButton Label="Cancel" Command="{Binding CancelCommand}" Margin="0,0,5,0"/>
+            <Menu:MenuButton Label="Create" Command="{Binding CreateCommand}"/>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows.Input;
 using AeroDynasty.Core.Enums;
 using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.Core;
@@ -21,10 +22,15 @@ namespace AeroDynasty.ViewModels.Management
         private readonly IServiceLevelService _serviceLevels;
         private readonly Airline _airline;
         private readonly Action _changed;
-        private readonly string _id;
 
         private string _name;
         private ServiceOption<CabinCrewLevel> _crew;
+
+        /// <summary>The stored level this column drafts.</summary>
+        public string Id { get; }
+
+        public ICommand SeeRoutesCommand { get; }
+        public ICommand DeleteCommand { get; }
 
         public string Name
         {
@@ -66,14 +72,17 @@ namespace AeroDynasty.ViewModels.Management
         public double Appeal { get; private set; }
         public string CrewCostText { get; private set; }
         public string CateringCostText { get; private set; }
-        public int RouteCount { get; }
+        public int RouteCount { get; private set; }
 
-        public ServiceColumnViewModel(IServiceLevelService serviceLevels, Airline airline, ServiceLevel level, Action changed)
+        public ServiceColumnViewModel(IServiceLevelService serviceLevels, Airline airline, ServiceLevel level, Action changed,
+            Action<ServiceColumnViewModel> seeRoutes, Action<ServiceColumnViewModel> delete)
         {
             _serviceLevels = serviceLevels;
             _airline = airline;
             _changed = changed;
-            _id = level.Id;
+            Id = level.Id;
+            SeeRoutesCommand = new RelayCommand(() => seeRoutes(this));
+            DeleteCommand = new RelayCommand(() => delete(this));
             _name = level.Name;
 
             CrewOptions = Enum.GetValues(typeof(CabinCrewLevel)).Cast<CabinCrewLevel>()
@@ -86,15 +95,22 @@ namespace AeroDynasty.ViewModels.Management
                     !airline.UnlockedCabinClasses.Contains(c), OnSettingChanged))
                 .ToList();
 
-            RouteCount = serviceLevels.GetRoutes(airline, level).Count;
+            RefreshRouteCount();
 
             Calculate();
+        }
+
+        /// <summary>Counts the routes again, after a popup has moved some. The draft is left as it is.</summary>
+        public void RefreshRouteCount()
+        {
+            RouteCount = _serviceLevels.GetRoutes(_airline, _airline.GetServiceLevel(Id)).Count;
+            OnPropertyChanged(nameof(RouteCount));
         }
 
         /// <summary>The level as the column shows it now, under the original's id.</summary>
         public ServiceLevel ToServiceLevel()
         {
-            return new ServiceLevel(_id, Name, Crew.Value,
+            return new ServiceLevel(Id, Name, Crew.Value,
                 Catering.ToDictionary(c => c.CabinClass, c => c.Selected.Value));
         }
 
