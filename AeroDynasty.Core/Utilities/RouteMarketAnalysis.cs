@@ -1,6 +1,7 @@
 using AeroDynasty.Core.Enums;
 using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.AirportModels;
+using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Models.RouteModels;
 using System;
 using System.Collections.Generic;
@@ -40,6 +41,12 @@ namespace AeroDynasty.Core.Utilities
 
         /// <summary>Total seats below this multiple of demand = <see cref="SupplyLevel.Undersupplied"/>.</summary>
         public const double UndersuppliedRatio = 0.5;
+
+        /// <summary>Filling percentage below this = <see cref="RouteIssues.LowLoad"/>.</summary>
+        public const double LowLoadPercentage = 60;
+
+        /// <summary>Filling percentage from which a route counts as well filled.</summary>
+        public const double GoodLoadPercentage = 75;
 
         private static bool IsSameMarket(Route a, Route b)
         {
@@ -210,6 +217,94 @@ namespace AeroDynasty.Core.Utilities
                 .Where(r => r.Owner != owner && (r.Origin == origin || r.Destination == origin))
                 .GroupBy(r => r.Origin == origin ? r.Destination : r.Origin)
                 .ToDictionary(g => g.Key, g => g.Select(r => r.Owner).Distinct().Count());
+        }
+
+        /// <summary>
+        /// Every open airport with demand to or from <paramref name="origin"/>, most demand first - what
+        /// choosing a new route starts from. Reads the whole demand table once per call (over a million
+        /// entries), so keep the result rather than asking again; a caller that goes through many
+        /// origins (a competitor airline) should measure that before adding any caching.
+        /// </summary>
+        public static IReadOnlyList<DestinationCandidate> GetDestinations(Airline airline, Airport origin)
+        {
+            if (origin == null)
+                return new List<DestinationCandidate>();
+
+            Dictionary<Airport, int> rivals = GetRivalCountsFrom(origin, airline);
+
+            HashSet<Airport> served = new HashSet<Airport>(GameData.Instance.Routes
+                .Where(r => r.Owner == airline && (r.Origin == origin || r.Destination == origin))
+                .Select(r => r.Origin == origin ? r.Destination : r.Origin));
+
+            return GetWeeklyDemandFrom(origin)
+                .Where(demand => demand.Key != origin && demand.Key.IsActive)
+                .OrderByDescending(demand => demand.Value)
+                .Select(demand =>
+                {
+                    rivals.TryGetValue(demand.Key, out int rivalCount);
+
+                    return new DestinationCandidate(demand.Key,
+                        GeoUtilities.CalculateDistance(origin.Coordinates, demand.Key.Coordinates),
+                        demand.Value, rivalCount, served.Contains(demand.Key));
+                })
+                .ToList();
+        }
+
+        /// <summary>
+        /// Seats against demand for every cabin on a route's city pair. <paramref name="weeklyDemand"/>
+        /// comes from <see cref="GetWeeklyTotalDemand(Route)"/>.
+        /// </summary>
+        public static IReadOnlyList<CabinMarket> GetCabinMarket(Route route, double weeklyDemand)
+        {
+            IReadOnlyList<Route> competitors = GetCompetitorRoutes(route);
+
+            return Enum.GetValues(typeof(CabinClass)).Cast<CabinClass>()
+                .Select(cabin => new CabinMarket(cabin,
+                    GetWeeklySeats(route, cabin),
+                    competitors.Sum(r => GetWeeklySeats(r, cabin)),
+                    GetWeeklyBaseDemand(weeklyDemand, cabin)))
+                .ToList();
+        }
+
+        /// <summary>
+        /// The issues that show in the route's own figures: no round trips, losing money, low load.
+        /// Cheap enough for every simulated day. <paramref name="statistics"/> is
+        /// <c>route.RouteStatistics</c>, passed in because it is rebuilt on every read.
+        /// </summary>
+        public static RouteIssues GetPerformanceIssues(Route route, RouteStatistics statistics)
+        {
+            if (route.ScheduledFlights.Count == 0)
+                return RouteIssues.NoRoundTrips;
+
+            RouteIssues issues = RouteIssues.None;
+
+            if (statistics.EstimateBalanceLast30Days() < 0)
+                issues |= RouteIssues.LosingMoney;
+
+            // NaN (no seats flown yet) compares false.
+            if (statistics.RecentMonths.FillingPercentage < LowLoadPercentage)
+                issues |= RouteIssues.LowLoad;
+
+            return issues;
+        }
+
+        /// <summary>Whether any cabin the route sells has far more seats, across all airlines, than demand.</summary>
+        public static bool IsOversupplied(Route route, double weeklyDemand)
+        {
+            return GetCabinMarket(route, weeklyDemand).Any(m => route.IsClassEnabled(m.CabinClass)
+                && m.TotalSeats > 0
+                && GetSupplyLevel(m.TotalSeats, m.Demand) == SupplyLevel.Oversupplied);
+        }
+
+        /// <summary>Everything wrong with a route: what an airline reviewing its network looks at.</summary>
+        public static RouteIssues GetRouteIssues(Route route, double weeklyDemand)
+        {
+            RouteIssues issues = GetPerformanceIssues(route, route.RouteStatistics);
+
+            if (issues != RouteIssues.NoRoundTrips && IsOversupplied(route, weeklyDemand))
+                issues |= RouteIssues.SeatsAboveDemand;
+
+            return issues;
         }
 
         /// <summary>Whether this airline already flies between the two airports, in either direction.</summary>

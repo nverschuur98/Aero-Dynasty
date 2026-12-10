@@ -146,6 +146,13 @@ No base class. One month's (or a rolled-up year's) financial/passenger snapshot.
 Already fully documented in [simulation.md](simulation.md).
 Persistence (2026-08-23, revised): **never saved** - `LoadGame` unconditionally calls `GameTasks.CalculateRouteDemand(true)` after restoring `GlobalModifiers` (see below), rebuilding the whole list from `GameData.Instance.Airports` and the now-correctly-restored `CurrentGlobalPassengers`. A save-time attempt at persisting just the `(Origin, Destination)` pairs was tried and reverted the same day - the list can run into the thousands of entries, and reading it back required resolving each pair's two ICAO codes to live `Airport` objects via `GameData.Instance.Airports.FirstOrDefault(...)` (an O(n) linear scan), which for thousands of entries against a large airport list froze the UI thread for a long stretch with deceptively low *aggregate* CPU usage (single-threaded work on one core reads as low overall % on a multi-core machine) - as well as bloating the save file for no accuracy benefit, since the pair list is fully derivable anyway. The real bug (`CurrentGlobalPassengers` not surviving a load) is fixed at the source instead - see `GlobalModifiersConverter` and `GameData.GameLoadedTasks`/`InitializeNewGameModifiers` in [simulation.md](simulation.md).
 
+## Services (`Core/Services/`, added 2026-12-10)
+Contract and usage rules: [architecture.md](architecture.md#core-services-coreservices-added-2026-12-10).
+- `IRouteService` / `RouteService`: `GetRoutes`, `GetNetworkStatistics`, `CheckCreate`/`Create`, `Close`, `CheckAssign`/`Assign`/`Unassign`, `CheckFares`/`SetFares`, `AddRoundTrips`/`RemoveRoundTrips`.
+- `IFleetService` / `FleetService`: `GetModelsOnSale`, `GetFleet`, `GetAssignable`, `GetWeeklyUtilisation` (0 to 1), `CheckPurchase`/`Purchase`.
+- `OperationResult` / `OperationResult<T>`: `Success`, `Reason`, `Value`.
+- `CabinFare`: cabin, price, offered.
+
 ## TechnologyModels (`Models/TechnologyModels/`, added 2026-08-29)
 Data shapes for the Technology/Research subsystem. All *behaviour* (point accrual, unlock, effect application, outdated-tech drag, world inflation) lives in `ResearchManager` — see [simulation.md](simulation.md) and [technology.md](technology.md).
 

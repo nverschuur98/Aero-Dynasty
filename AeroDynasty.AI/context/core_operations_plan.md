@@ -1,7 +1,7 @@
 ---
 title: Core operations - move game logic out of the App (hand-off plan)
 scope: AeroDynasty.Core and the App project
-status: IN PROGRESS (user asked to carry it out 2026-12-10). Phases 0 to 3 committed (build and test results not recorded here). Phase 4 not started; ask before phase 5.
+status: DONE up to phase 4 (committed 2026-12-10; build and test results not recorded here). Phase 5 is optional and not started; ask first.
 ---
 
 ## Why

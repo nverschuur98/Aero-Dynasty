@@ -64,9 +64,12 @@ namespace AeroDynasty.ViewModels.Routes.Popup
             List<CabinPriceRowViewModel> cabins = new List<CabinPriceRowViewModel>();
             List<PlannerMarketRow> market = new List<PlannerMarketRow>();
 
+            IReadOnlyList<CabinMarket> cabinMarket = RouteMarketAnalysis.GetCabinMarket(route, demandTotal);
+
             foreach (CabinClass cabin in CabinClassInfo.AllClasses)
             {
-                int own = RouteMarketAnalysis.GetWeeklySeats(route, cabin);
+                CabinMarket figures = cabinMarket.First(m => m.CabinClass == cabin);
+                int own = figures.OwnSeats;
                 cabins.Add(new CabinPriceRowViewModel(route, cabin, $"{own:N0} seats / week"));
 
                 if (route.Owner.UnlockedCabinClasses.Contains(cabin))
@@ -75,8 +78,8 @@ namespace AeroDynasty.ViewModels.Routes.Popup
                     {
                         Code = CabinClassInfo.Code(cabin),
                         YourSeats = own.ToString("N0"),
-                        CompetitorSeats = RouteMarketAnalysis.GetCompetitorWeeklySeats(route, cabin).ToString("N0"),
-                        Demand = RouteMarketAnalysis.GetWeeklyBaseDemand(demandTotal, cabin).ToString("N0")
+                        CompetitorSeats = figures.CompetitorSeats.ToString("N0"),
+                        Demand = figures.Demand.ToString("N0")
                     });
                 }
             }

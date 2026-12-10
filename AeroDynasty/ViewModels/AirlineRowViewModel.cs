@@ -1,10 +1,9 @@
-using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 using AeroDynasty.Core.Models.AirlineModels;
-using AeroDynasty.Core.Models.RouteModels;
+using AeroDynasty.Core.Services;
 using AeroDynasty.Core.Utilities;
 
 namespace AeroDynasty.ViewModels
@@ -18,6 +17,8 @@ namespace AeroDynasty.ViewModels
     public class AirlineRowViewModel : _BaseViewModel
     {
         private const string Nothing = "–";
+
+        private static readonly IRouteService _routeService = new RouteService();
 
         public Airline Airline { get; }
         public string Name => Airline.Name;
@@ -51,11 +52,11 @@ namespace AeroDynasty.ViewModels
 
         public void UpdateCounts()
         {
-            List<Route> routes = GameData.Instance.Routes.Where(r => r.Owner == Airline).ToList();
-            int passengers = routes.Sum(r => r.RouteStatistics.Last12Months.Passengers);
+            int routes = _routeService.GetRoutes(Airline).Count;
+            int passengers = _routeService.GetNetworkStatistics(Airline).Last12Months.Passengers;
             int fleet = GameData.Instance.Airliners.Count(a => a.Owner == Airline);
 
-            RoutesText = Format(routes.Count);
+            RoutesText = Format(routes);
             PassengersText = Format(passengers);
             FleetText = Format(fleet);
 

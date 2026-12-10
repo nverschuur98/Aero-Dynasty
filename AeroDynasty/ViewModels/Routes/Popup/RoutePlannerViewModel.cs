@@ -610,11 +610,14 @@ namespace AeroDynasty.ViewModels.Routes.Popup
             List<string> warnings = new List<string>();
             List<string> notes = new List<string>();
 
+            IReadOnlyList<CabinMarket> cabinMarket = RouteMarketAnalysis.GetCabinMarket(_route, _weeklyDemandTotal);
+
             foreach (CabinClass cabin in CabinClassInfo.AllClasses.Where(c => _route.Owner.UnlockedCabinClasses.Contains(c)))
             {
-                int own = RouteMarketAnalysis.GetWeeklySeats(_route, cabin);
-                int competitors = RouteMarketAnalysis.GetCompetitorWeeklySeats(_route, cabin);
-                double demand = RouteMarketAnalysis.GetWeeklyBaseDemand(_weeklyDemandTotal, cabin);
+                CabinMarket figures = cabinMarket.First(m => m.CabinClass == cabin);
+                int own = figures.OwnSeats;
+                int competitors = figures.CompetitorSeats;
+                double demand = figures.Demand;
 
                 // Each added round trip flies two legs, each with this cabin's seats - but only if the route offers the cabin.
                 int added = newTrips > 0 && _route.IsClassEnabled(cabin) ? newTrips * 2 * airliner.GetSeats(cabin) : 0;

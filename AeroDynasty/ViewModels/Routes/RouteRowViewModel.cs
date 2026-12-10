@@ -24,12 +24,9 @@ namespace AeroDynasty.ViewModels.Routes
     /// </summary>
     public class RouteRowViewModel : _BaseViewModel
     {
-        // A route below this load (previous month + this month so far) gets a "Low load" tag.
-        private const double LowLoad = 60;
-        private const double GoodLoad = 75;
-
         // Private vars
         private readonly Dictionary<CabinClass, double> _classLoads = new Dictionary<CabinClass, double>();
+        private RouteIssues _issues;
         private bool _oversupplied;
         private int _roundTrips;
         private double _loadValue = double.NaN;
@@ -83,7 +80,7 @@ namespace AeroDynasty.ViewModels.Routes
 
         // What the filter chips look at
         public bool NeedsAttention => _flags.Count > 0;
-        public bool IsLosingMoney => _roundTrips > 0 && _balance < 0;
+        public bool IsLosingMoney => _issues.HasFlag(RouteIssues.LosingMoney);
         public bool HasNoRoundTrips => _roundTrips == 0;
 
         /// <summary>Passengers and seats over the same window as <see cref="LoadValue"/>, for the network total.</summary>
@@ -160,6 +157,7 @@ namespace AeroDynasty.ViewModels.Routes
 
             TrendBrush = ThemeBrushes.Get(months.Count > 1 && months[months.Count - 1] < months[0] ? "ExpenseBrush" : "IncomeBrush");
             _margin12 = stats.Last12Months.Margin;
+            _issues = RouteMarketAnalysis.GetPerformanceIssues(Route, stats);
 
             RebuildFlags();
         }
@@ -174,16 +172,7 @@ namespace AeroDynasty.ViewModels.Routes
             double share = Route.GetMarketShare(s => s.RecentMonths);
             ShareText = _roundTrips > 0 ? $"{share:N0}%" : "-";
 
-            _oversupplied = false;
-
-            foreach (CabinClass cabin in CabinClassInfo.AllClasses.Where(c => Route.IsClassEnabled(c)))
-            {
-                int all = RouteMarketAnalysis.GetWeeklySeats(Route, cabin) + RouteMarketAnalysis.GetCompetitorWeeklySeats(Route, cabin);
-                double demand = RouteMarketAnalysis.GetWeeklyBaseDemand(weeklyDemandTotal, cabin);
-
-                if (all > 0 && RouteMarketAnalysis.GetSupplyLevel(all, demand) == SupplyLevel.Oversupplied)
-                    _oversupplied = true;
-            }
+            _oversupplied = RouteMarketAnalysis.IsOversupplied(Route, weeklyDemandTotal);
 
             RebuildFlags();
         }
@@ -195,16 +184,16 @@ namespace AeroDynasty.ViewModels.Routes
             List<RouteFlag> flags = new List<RouteFlag>();
             bool hasLoad = !double.IsNaN(_loadValue);
 
-            if (_roundTrips == 0)
+            if (_issues.HasFlag(RouteIssues.NoRoundTrips))
             {
                 flags.Add(new RouteFlag { Text = "No round trips yet", Severity = NoticeSeverity.Warning });
             }
             else
             {
-                if (_balance < 0)
+                if (_issues.HasFlag(RouteIssues.LosingMoney))
                     flags.Add(new RouteFlag { Text = "Losing money", Severity = NoticeSeverity.Critical });
 
-                if (hasLoad && _loadValue < LowLoad)
+                if (_issues.HasFlag(RouteIssues.LowLoad))
                     flags.Add(new RouteFlag { Text = "Low load", Severity = NoticeSeverity.Warning });
 
                 if (_oversupplied)
@@ -217,7 +206,7 @@ namespace AeroDynasty.ViewModels.Routes
 
             EdgeBrush = _roundTrips == 0
                 ? ThemeBrushes.Get("WarningBrush")
-                : (_balance < 0 ? ThemeBrushes.Get("AccentBrush") : LoadBrush(hasLoad ? _loadValue : GoodLoad));
+                : (_balance < 0 ? ThemeBrushes.Get("AccentBrush") : LoadBrush(hasLoad ? _loadValue : RouteMarketAnalysis.GoodLoadPercentage));
 
             OnPropertyChanged(nameof(NeedsAttention));
             OnPropertyChanged(nameof(IsLosingMoney));
@@ -230,10 +219,10 @@ namespace AeroDynasty.ViewModels.Routes
 
         private static Brush LoadBrush(double load)
         {
-            if (load >= GoodLoad)
+            if (load >= RouteMarketAnalysis.GoodLoadPercentage)
                 return ThemeBrushes.Get("IncomeBrush");
 
-            return load >= LowLoad ? ThemeBrushes.Get("WarningBrush") : ThemeBrushes.Get("AccentBrush");
+            return load >= RouteMarketAnalysis.LowLoadPercentage ? ThemeBrushes.Get("WarningBrush") : ThemeBrushes.Get("AccentBrush");
         }
 
         private static string Place(Airport airport)

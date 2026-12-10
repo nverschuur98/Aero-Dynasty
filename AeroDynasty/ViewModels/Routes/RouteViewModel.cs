@@ -462,8 +462,6 @@ namespace AeroDynasty.ViewModels.Routes
         private int _refreshCount;
 
         // Load colouring for timetable blocks: green / gold / coral, grey while a round trip has no data yet.
-        private const double _goodLoad = 75;
-        private const double _fairLoad = 60;
 
         // Competitor colours in the market-share bars (the player's own airline is always the accent colour).
         private static readonly string[] _competitorBrushKeys = { "ChartBrush6", "ChartBrush7", "ChartBrush8", "ChartBrush9", "ChartBrush10" };
@@ -575,10 +573,10 @@ namespace AeroDynasty.ViewModels.Routes
             if (double.IsNaN(load))
                 return ThemeBrushes.Get("ControlBorderBrush");
 
-            if (load >= _goodLoad)
+            if (load >= RouteMarketAnalysis.GoodLoadPercentage)
                 return ThemeBrushes.Get("IncomeColor", 0.7);
 
-            return load >= _fairLoad ? ThemeBrushes.Get("WarningColor", 0.6) : ThemeBrushes.Get("AccentColor", 0.6);
+            return load >= RouteMarketAnalysis.LowLoadPercentage ? ThemeBrushes.Get("WarningColor", 0.6) : ThemeBrushes.Get("AccentColor", 0.6);
         }
 
         private void BuildPricingPanel()

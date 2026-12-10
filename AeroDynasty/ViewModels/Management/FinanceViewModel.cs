@@ -7,6 +7,7 @@ using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Models.RouteModels;
+using AeroDynasty.Core.Services;
 using AeroDynasty.Core.Utilities;
 using AeroDynasty.ViewModels.Shared;
 using AeroDynasty.WPF.Views.Shared;
@@ -24,6 +25,8 @@ namespace AeroDynasty.ViewModels.Management
     /// </summary>
     public class FinanceViewModel : _BaseViewModel
     {
+        private readonly IRouteService _routeService = new RouteService();
+
         // How many company lines the plan has that nothing records yet (staff, loans, leasing, marketing, overhead, landing fees).
         private const int UntrackedCompanyLines = 6;
 
@@ -108,11 +111,8 @@ namespace AeroDynasty.ViewModels.Management
             Airline player = GameData.Instance.UserData.Airline;
             bool compact = _isCompactNumbers;
 
-            List<Route> routes = player == null
-                ? new List<Route>()
-                : GameData.Instance.Routes.Where(r => r.Owner == player).ToList();
-
-            RouteStatistics agg = RouteStatistics.Aggregate(routes.Select(r => r.RouteStatistics));
+            List<Route> routes = _routeService.GetRoutes(player).ToList();
+            RouteStatistics agg = _routeService.GetNetworkStatistics(player);
 
             HistorySeries research = player?.Finances[AirlineFinances.ResearchCosts] ?? new HistorySeries();
 

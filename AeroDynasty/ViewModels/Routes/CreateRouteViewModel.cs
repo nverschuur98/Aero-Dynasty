@@ -43,8 +43,7 @@ namespace AeroDynasty.ViewModels.Routes
         private Airport _selectedDestination;
         private bool _onlyInRange = true;
         private bool _hideServed = true;
-        private Dictionary<Airport, double> _demandFromOrigin = new Dictionary<Airport, double>();
-        private Dictionary<Airport, int> _rivalsFromOrigin = new Dictionary<Airport, int>();
+        private IReadOnlyList<DestinationCandidate> _candidates = new List<DestinationCandidate>();
         private Route _previewRoute;
         private AirportCardViewModel _originCard = new AirportCardViewModel(null);
         private AirportCardViewModel _destinationCard = new AirportCardViewModel(null);
@@ -205,13 +204,7 @@ namespace AeroDynasty.ViewModels.Routes
         /// <summary>Everything that depends on which airport we fly from: the demand table for it, the ranking, the map.</summary>
         private void RebuildForOrigin()
         {
-            _demandFromOrigin = _selectedOrigin == null
-                ? new Dictionary<Airport, double>()
-                : RouteMarketAnalysis.GetWeeklyDemandFrom(_selectedOrigin);
-
-            _rivalsFromOrigin = _selectedOrigin == null
-                ? new Dictionary<Airport, int>()
-                : RouteMarketAnalysis.GetRivalCountsFrom(_selectedOrigin, _owner);
+            _candidates = RouteMarketAnalysis.GetDestinations(_owner, _selectedOrigin);
 
             OnPropertyChanged(nameof(HasOrigin));
             OnPropertyChanged(nameof(RankingTitle));
@@ -229,28 +222,20 @@ namespace AeroDynasty.ViewModels.Routes
                 List<Airliner> owned = OwnedAirliners();
                 // The fit depends on the model alone, so each model is judged once per destination.
                 var ownedModels = owned.GroupBy(a => a.Model).Select(g => new { Model = g.Key, Count = g.Count() }).ToList();
-                HashSet<Airport> served = new HashSet<Airport>(GameData.Instance.Routes
-                    .Where(r => r.Owner == _owner && (r.Origin == _selectedOrigin || r.Destination == _selectedOrigin))
-                    .Select(r => r.Origin == _selectedOrigin ? r.Destination : r.Origin));
 
-                double biggest = _demandFromOrigin.Count == 0 ? 0 : _demandFromOrigin.Values.Max();
+                // Candidates come most demand first.
+                double biggest = _candidates.Count == 0 ? 0 : _candidates[0].WeeklyDemand;
                 System.Windows.Media.Brush bar = ThemeBrushes.Get("SecondaryBrush");
                 System.Windows.Media.Brush track = ThemeBrushes.Get("ControlBorderBrush");
 
-                foreach (KeyValuePair<Airport, double> candidate in _demandFromOrigin.OrderByDescending(kv => kv.Value))
+                foreach (DestinationCandidate candidate in _candidates)
                 {
-                    Airport airport = candidate.Key;
-
-                    if (airport == _selectedOrigin || !airport.IsActive)
-                        continue;
-
+                    Airport airport = candidate.Airport;
                     bool isSelected = airport == _selectedDestination;
-                    bool isServed = served.Contains(airport);
 
-                    if (_hideServed && isServed && !isSelected)
+                    if (_hideServed && candidate.IsServed && !isSelected)
                         continue;
 
-                    double km = GeoUtilities.CalculateDistance(_selectedOrigin.Coordinates, airport.Coordinates);
                     int fitting = ownedModels
                         .Where(m => Route.GetAirlinerProblem(_selectedOrigin, airport, m.Model) == null)
                         .Sum(m => m.Count);
@@ -258,9 +243,7 @@ namespace AeroDynasty.ViewModels.Routes
                     if (_onlyInRange && owned.Count > 0 && fitting == 0 && !isSelected)
                         continue;
 
-                    _rivalsFromOrigin.TryGetValue(airport, out int rivals);
-
-                    Destinations.Add(new DestinationRowViewModel(airport, km, candidate.Value, biggest, rivals, fitting, owned.Count, isServed, bar, track)
+                    Destinations.Add(new DestinationRowViewModel(airport, candidate.DistanceKm, candidate.WeeklyDemand, biggest, candidate.Rivals, fitting, owned.Count, candidate.IsServed, bar, track)
                     {
                         IsSelected = isSelected
                     });
@@ -364,7 +347,7 @@ namespace AeroDynasty.ViewModels.Routes
                 .ToList();
 
             // Demand, per researched cabin, and the price cards (they read the throwaway route)
-            _demandFromOrigin.TryGetValue(_selectedDestination, out double weeklyDemand);
+            double weeklyDemand = _candidates.FirstOrDefault(c => c.Airport == _selectedDestination)?.WeeklyDemand ?? 0;
 
             Cabins = CabinClassInfo.AllClasses
                 .Where(c => _owner.UnlockedCabinClasses.Contains(c))
