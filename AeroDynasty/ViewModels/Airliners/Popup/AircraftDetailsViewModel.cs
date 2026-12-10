@@ -78,14 +78,19 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
                 new Field("Km flown", details.KmFlown?.ToString("N0", CultureInfo.CurrentCulture))
             };
 
-            Performance = new[]
+            var performance = new List<Field>
             {
                 new Field("Range", $"{model.maxRange:N0} km"),
                 new Field("Cruise speed", $"{model.CruisingSpeed:N0} km/h"),
                 new Field("Runway needed", $"{model.minRunwayLength:N0} m"),
-                new Field("Fuel use", $"{model.FuelConsumptionRate:N2} L/km"),
-                new Field("Cargo", model.maxCargo > 0 ? $"{model.maxCargo:N0} kg" : null)
+                new Field("Fuel use", $"{model.FuelConsumptionRate:N2} L/km")
             };
+
+            // A freighter has no cabin to show; what it carries is what matters
+            if (model.SeatsAbreast == 0)
+                performance.Add(new Field("Cargo", $"{model.maxCargo:N0} kg"));
+
+            Performance = performance;
 
             Price cashAfter = details.Price == null ? null : GameData.Instance.UserData.Airline.CashBalance - details.Price;
 

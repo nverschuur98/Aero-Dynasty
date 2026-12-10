@@ -5,7 +5,8 @@ scope: AeroDynasty (all projects)
 
 # Used airliner market - design and build plan
 
-**Status (2026-12-10): proposal. Waiting for the user's answers (see "Needs approval"). No code yet.**
+**Status (2026-12-10): approved with the proposed answers. Phase 0 is committed, so this plan can start.
+No code of its own yet.**
 
 Sketch: boards "2b. Used Aircrafts" and "3. Aircraft details" in https://claude.ai/artifact/R6sQWjxHe3Q27YfQFDiUQK.
 Companion plan: [airliner_pages_plan.md](airliner_pages_plan.md). **Its Phase 0 must be committed before this plan starts**; after that the two run in parallel.
