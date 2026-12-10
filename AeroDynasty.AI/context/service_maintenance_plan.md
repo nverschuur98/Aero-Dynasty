@@ -1,7 +1,7 @@
 ---
 title: Service levels and Maintenance screen - implementation plan
 scope: AeroDynasty.Core (service levels, costs, demand, save), AeroDynasty (two Management pages, popups)
-status: PROPOSAL, written 2026-12-10. Screens agreed with the user on the sketch. Nothing built. Ask the decisions in part 3 before the phase that needs them.
+status: IN PROGRESS. Phase 0 answered and phase 1 written 2026-12-10 (not compiled or run; waiting for the user to test).
 ---
 
 # Service levels and Maintenance
@@ -59,6 +59,8 @@ Design canvas: https://claude.ai/artifact/LVNNBLxxZpcrPuiRju75DD (artboards `Ser
 The level matrix has no existing component (`StatementTable` and `RecordTable` do not take dropdowns per cell). Build it as plain XAML (an `ItemsControl` of level columns beside a label column) inside the App view; no new WPF component without asking. With more than three or four levels the page must scroll sideways, as Finance does.
 
 ## 3. Decisions to ask the user
+
+**Answered 2026-12-10:** D1 and D2 as recommended. **D3 differs from the recommendation:** the `hot_meal_service` reputation bonus applies only on routes with catering Basic or Full (do this in phase 3). Bug #39 no longer happens. D4 is still open.
 
 **D1. How service affects passengers (before phase 3).** Important: `DemandAllocationEngine` gives an airline that is alone on a city pair the same passengers whatever its reputation score. A score factor alone would make "no crew, no catering" free money on every monopoly route.
 Recommendation, per cabin: `stars = 3.0 + crew (None -1.0, Reduced -0.5, Standard 0, Extra +0.5) + catering (None -0.5, Basic 0, Full +1.0)`, clamped 1-5. `factor = 1 + 0.1 x (stars - 3)`. Multiply the pull score by it, and below 3 stars also multiply the cabin's `DemandMultiplier` by it. Standard = exactly today's behaviour. The column shows the cabins' average weighted by `_classDemandShare`.
