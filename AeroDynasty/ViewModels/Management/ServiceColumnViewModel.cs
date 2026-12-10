@@ -61,7 +61,10 @@ namespace AeroDynasty.ViewModels.Management
                 OnPropertyChanged(nameof(Crew));
 
                 if (isChoice)
+                {
+                    UpdateServed();
                     OnSettingChanged();
+                }
             }
         }
 
@@ -94,6 +97,7 @@ namespace AeroDynasty.ViewModels.Management
                 .Select(c => new ServiceCateringCellViewModel(c, level.GetCatering(c),
                     !airline.UnlockedCabinClasses.Contains(c), OnSettingChanged))
                 .ToList();
+            UpdateServed();
 
             RefreshRouteCount();
 
@@ -112,6 +116,12 @@ namespace AeroDynasty.ViewModels.Management
         {
             return new ServiceLevel(Id, Name, Crew.Value,
                 Catering.ToDictionary(c => c.CabinClass, c => c.Selected.Value));
+        }
+
+        private void UpdateServed()
+        {
+            foreach (ServiceCateringCellViewModel cell in Catering)
+                cell.SetServed(Crew.Value != CabinCrewLevel.None);
         }
 
         private void OnSettingChanged()

@@ -149,6 +149,7 @@
                                                         <Border Style="{StaticResource MatrixRow}">
                                                             <Grid>
                                                                 <Form:ComboInput ItemSource="{Binding Options}" SelectedItem="{Binding Selected}" DisplayMemberPath="Name" VerticalAlignment="Center"
+                                                                                 IsEnabled="{Binding IsServed}"
                                                                                  Visibility="{Binding IsUnlocked, Converter={StaticResource BoolToVisibility}}"/>
                                                                 <TextBlock Text="Locked" Style="{StaticResource MatrixLabel}"
                                                                            Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibility}}"/>

@@ -20,6 +20,9 @@ namespace AeroDynasty.ViewModels.Management
 
         public IReadOnlyList<ServiceOption<CateringLevel>> Options { get; }
 
+        /// <summary>False while the level has no cabin crew: catering is then None and cannot be chosen.</summary>
+        public bool IsServed { get; private set; } = true;
+
         public ServiceOption<CateringLevel> Selected
         {
             get => _selected;
@@ -34,6 +37,22 @@ namespace AeroDynasty.ViewModels.Management
 
                 if (isChoice)
                     _changed();
+            }
+        }
+
+        /// <summary>
+        /// Follows the column's crew choice. Without crew the cell drops to None, and it stays there when
+        /// crew returns, until the player picks something.
+        /// </summary>
+        public void SetServed(bool isServed)
+        {
+            IsServed = isServed;
+            OnPropertyChanged(nameof(IsServed));
+
+            if (!isServed)
+            {
+                _selected = Options.First(o => o.Value == CateringLevel.None);
+                OnPropertyChanged(nameof(Selected));
             }
         }
 

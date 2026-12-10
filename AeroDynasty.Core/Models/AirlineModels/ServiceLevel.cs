@@ -24,7 +24,10 @@ namespace AeroDynasty.Core.Models.AirlineModels
 
         public bool IsStandard => Id == StandardId;
 
-        /// <param name="catering">A cabin left out gets Basic.</param>
+        /// <param name="catering">
+        /// A cabin left out gets Basic. Ignored when <paramref name="crew"/> is None: with nobody to serve
+        /// it, every cabin's catering is None.
+        /// </param>
         public ServiceLevel(string id, string name, CabinCrewLevel crew, IReadOnlyDictionary<CabinClass, CateringLevel> catering = null)
         {
             Id = id;
@@ -32,7 +35,8 @@ namespace AeroDynasty.Core.Models.AirlineModels
             Crew = crew;
             _catering = Enum.GetValues(typeof(CabinClass)).Cast<CabinClass>().ToDictionary(
                 cabin => cabin,
-                cabin => catering != null && catering.TryGetValue(cabin, out CateringLevel level) ? level : CateringLevel.Basic);
+                cabin => crew == CabinCrewLevel.None ? CateringLevel.None
+                    : catering != null && catering.TryGetValue(cabin, out CateringLevel level) ? level : CateringLevel.Basic);
         }
 
         public CateringLevel GetCatering(CabinClass cabinClass) => _catering[cabinClass];
