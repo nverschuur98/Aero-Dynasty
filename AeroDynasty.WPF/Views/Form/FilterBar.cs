@@ -3,6 +3,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Media;
 using AeroDynasty.Core.Utilities;
 using AeroDynasty.WPF.Views.Menu;
 
@@ -13,16 +14,12 @@ using TextField = AeroDynasty.WPF.Views.Form.TextInput;
 namespace AeroDynasty.WPF.Views.Form
 {
     /// <summary>
-    /// A search field with its filter buttons as one unit, for the top of a table. It is built from the
-    /// existing TextInput and compact MenuButtons: the buttons sit flush beside the field and are given its
-    /// height, so the two never share a row at different heights. With no <see cref="Filters"/> it is just
+    /// A search field with its filter buttons on a row of their own below it, for the top of a table. It is
+    /// built from the existing TextInput and compact MenuButtons. With no <see cref="Filters"/> it is just
     /// the search field.
     /// </summary>
     public class FilterBar : UserControl
     {
-        // MenuButton's template has a 1px top margin, so 35 gives a visible 34px box - the height of the field.
-        private const double ButtonHeight = 35;
-
         public static readonly DependencyProperty LabelProperty =
             DependencyProperty.Register(nameof(Label), typeof(string), typeof(FilterBar), new PropertyMetadata("Search"));
 
@@ -63,6 +60,7 @@ namespace AeroDynasty.WPF.Views.Form
         }
 
         private readonly StackPanel _buttons;
+        private readonly StackPanel _filterRow;
 
         public FilterBar()
         {
@@ -75,12 +73,30 @@ namespace AeroDynasty.WPF.Views.Form
                 UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged
             });
 
-            _buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom };
+            _buttons = new StackPanel { Orientation = Orientation.Horizontal };
 
-            StackPanel row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
-            row.Children.Add(search);
-            row.Children.Add(_buttons);
-            Content = row;
+            // Captioned like the search field, so the buttons read as filters and not as actions
+            TextBlock caption = new TextBlock
+            {
+                Text = "FILTER",
+                FontFamily = new FontFamily("Montserrat"),
+                FontSize = 10.5,
+                FontWeight = FontWeights.SemiBold,
+                Opacity = 0.7,
+                Margin = new Thickness(0, 8, 0, 3)
+            };
+            caption.SetResourceReference(TextBlock.ForegroundProperty, "LightAccentBrush");
+
+            _filterRow = new StackPanel { Visibility = Visibility.Collapsed };
+            _filterRow.Children.Add(caption);
+            _filterRow.Children.Add(_buttons);
+
+            search.HorizontalAlignment = HorizontalAlignment.Left;
+
+            StackPanel rows = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left };
+            rows.Children.Add(search);
+            rows.Children.Add(_filterRow);
+            Content = rows;
         }
 
         private static void OnFiltersChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -97,6 +113,7 @@ namespace AeroDynasty.WPF.Views.Form
         {
             List<FilterOption> options = Filters == null ? new List<FilterOption>() : Filters.ToList();
             List<MenuButton> existing = _buttons.Children.OfType<MenuButton>().ToList();
+            _filterRow.Visibility = options.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
             // Same buttons with new counts (a page that refreshes while the game runs): only relabel them,
             // so a click is never lost to a button swapped out under the mouse.
@@ -116,7 +133,6 @@ namespace AeroDynasty.WPF.Views.Form
                 MenuButton button = new MenuButton
                 {
                     Label = option.Label,
-                    Height = ButtonHeight,
                     IsCompact = true,
                     Tag = key,
                     Command = new RelayCommand(() => SelectedKey = key)

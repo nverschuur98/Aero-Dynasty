@@ -29,9 +29,20 @@
                                     BorderThickness="{TemplateBinding BorderThickness}"
                                     Margin="1,1,1,0"
                                     Padding="{TemplateBinding Padding}">
-                                <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                <Grid>
+                                    <ContentPresenter x:Name="LabelPresenter" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                                    <!-- Line icons (see Icons.xaml), drawn in the button's text colour. -->
+                                    <Path x:Name="IconPath" Data="{Binding Icon, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                          Stroke="{TemplateBinding Foreground}" StrokeThickness="1.4" StrokeLineJoin="Round"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stretch="Uniform" Width="15" Height="15"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Grid>
                             </Border>
                             <ControlTemplate.Triggers>
+                                <DataTrigger Binding="{Binding Icon, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="{x:Null}">
+                                    <Setter TargetName="IconPath" Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+
                                 <!-- Compact buttons are chips that sit on a card: a teal wash and a teal outline, so they read
                                      as buttons instead of fading into the card. Placed first so hover/active/primary override it. -->
                                 <DataTrigger Binding="{Binding IsCompact, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">

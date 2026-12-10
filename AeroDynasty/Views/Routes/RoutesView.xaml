@@ -63,13 +63,13 @@
                 <StackPanel>
                     <Page:WrapperTitle Title="Your routes"/>
 
-                    <!-- Search and filters as one unit, the sort field beside it at the same height -->
+                    <!-- Search with its filters below, the sort field beside the search box -->
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,10">
                         <Form:FilterBar Label="Search route"
                                         SearchText="{Binding SearchString, UpdateSourceTrigger=PropertyChanged}"
                                         Filters="{Binding Filters}"
                                         SelectedKey="{Binding SelectedFilterKey}"/>
-                        <Form:ComboInput Width="240" Margin="14,0,0,0" VerticalAlignment="Bottom" Label="Sort by"
+                        <Form:ComboInput Width="240" Margin="14,0,0,0" VerticalAlignment="Top" Label="Sort by"
                                          ItemSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}" DisplayMemberPath="Label"/>
                     </StackPanel>
 

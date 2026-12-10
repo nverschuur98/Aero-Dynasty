@@ -73,6 +73,23 @@ namespace AeroDynasty.WPF.Views.Menu
                 typeof(MenuButton),
                 new PropertyMetadata(false));
 
+        /// <summary>
+        /// A line icon shown instead of a label (leave <see cref="Label"/> unset, and set a ToolTip that says
+        /// what the button does).
+        /// </summary>
+        public static readonly DependencyProperty IconProperty =
+            DependencyProperty.Register(
+                "Icon",
+                typeof(Geometry),
+                typeof(MenuButton),
+                new PropertyMetadata(null));
+
+        public Geometry Icon
+        {
+            get => (Geometry)GetValue(IconProperty);
+            set => SetValue(IconProperty, value);
+        }
+
         public bool IsDestructive
         {
             get => (bool)GetValue(IsDestructiveProperty);
