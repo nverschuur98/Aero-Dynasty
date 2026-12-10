@@ -7,7 +7,22 @@
              xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu"
              mc:Ignorable="d"
              d:DesignHeight="450" d:DesignWidth="800">
-    <Border Background="{StaticResource DarkTransparentBackgroundBrush}" BorderThickness="0" Padding="8" Margin="5">
+    <Border>
+        <!-- A panel of its own on a page; flat (IsFlat) inside a popup, which already is one. -->
+        <Border.Style>
+            <Style TargetType="Border">
+                <Setter Property="Background" Value="{StaticResource DarkTransparentBackgroundBrush}"/>
+                <Setter Property="Padding" Value="8"/>
+                <Setter Property="Margin" Value="5"/>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsFlat, RelativeSource={RelativeSource AncestorType=local:Wizard}}" Value="True">
+                        <Setter Property="Background" Value="Transparent"/>
+                        <Setter Property="Padding" Value="0"/>
+                        <Setter Property="Margin" Value="0"/>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Border.Style>
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -17,7 +32,7 @@
 
             <!-- Milestone strip. Its columns and markers are generated in code-behind (BuildHeader),
                  not declared here. -->
-            <Grid x:Name="HeaderHost" Grid.Row="0" Margin="4,4,4,16"/>
+            <Grid x:Name="HeaderHost" Grid.Row="0" Margin="4,4,4,12"/>
 
             <!-- Every step is hosted here at once; only the active one is Visible. Steps are moved in
                  from the Steps collection at load time (SyncSteps) rather than bound through a

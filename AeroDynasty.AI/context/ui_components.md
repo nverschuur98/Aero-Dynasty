@@ -289,3 +289,5 @@ Top view of an airliner with its seats, nose left. `Sections` (front to back: `L
 - `CabinPresentation` (App): class colour, `CabinMap` sections and the "F4 Y24" class counts.
 - `NumberInput` without a `Label` hides the label row, for use in a table cell.
 
+
+`Wizard.IsFlat` (2026-12-10) drops the wizard's own panel for use inside a popup (the cabin configurator, which also shows one row per cabin class and the compact `CabinMap`).

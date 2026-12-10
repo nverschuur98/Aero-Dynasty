@@ -22,7 +22,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Page:Wizard FinishLabel="{Binding FinishLabel}"
+    <Page:Wizard IsFlat="True" FinishLabel="{Binding FinishLabel}"
                  FinishCommand="{Binding FinishCommand}"
                  CanFinish="{Binding IsLayoutValid}"
                  CancelCommand="{Binding CancelCommand}">
@@ -30,52 +30,55 @@
             <Page:WizardStep Header="Cabin layout" IsValid="{Binding IsLayoutValid}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <Border Style="{StaticResource Panel}">
-                            <DockPanel LastChildFill="False">
-                                <Form:ComboInput DockPanel.Dock="Left" Label="Configurations" Width="360" IsSearchable="False"
-                                                 DisplayMemberPath="Label"
-                                                 ItemSource="{Binding Configurations}"
-                                                 SelectedItem="{Binding SelectedConfiguration}"/>
-                                <Menu:MenuButton DockPanel.Dock="Right" Label="Save current" VerticalAlignment="Bottom"
-                                                 Command="{Binding SaveCommand}"/>
-                                <Form:TextInput DockPanel.Dock="Right" Label="Name this setup" Width="220" Margin="0,0,8,0"
-                                                Value="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"/>
-                            </DockPanel>
-                        </Border>
+                        <DockPanel LastChildFill="False">
+                            <Form:ComboInput DockPanel.Dock="Left" Label="Configurations" Width="360" IsSearchable="False"
+                                             DisplayMemberPath="Label"
+                                             ItemSource="{Binding Configurations}"
+                                             SelectedItem="{Binding SelectedConfiguration}"/>
+                            <Menu:MenuButton DockPanel.Dock="Right" Label="Save current" VerticalAlignment="Bottom"
+                                             Command="{Binding SaveCommand}"/>
+                            <Form:TextInput DockPanel.Dock="Right" Label="Name this setup" Width="220" Margin="0,0,8,0"
+                                            Value="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"/>
+                        </DockPanel>
 
-                        <!-- Four columns whatever is unlocked, so a panel keeps its width -->
-                        <ItemsControl ItemsSource="{Binding Panels}" Margin="-6,10,-6,0" Focusable="False">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <UniformGrid Columns="4"/>
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
+                        <!-- One row per unlocked class -->
+                        <ItemsControl ItemsSource="{Binding Panels}" Margin="0,4,0,0" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Style="{StaticResource Panel}" Margin="6,0">
-                                        <StackPanel>
-                                            <DockPanel>
-                                                <Border DockPanel.Dock="Left" Width="12" Height="12" Background="{Binding Colour}" Margin="0,0,8,0"/>
-                                                <TextBlock DockPanel.Dock="Right" Text="{Binding SeatsText}" Style="{StaticResource TableCellSecondary}"/>
-                                                <TextBlock Text="{Binding Name}" Style="{StaticResource TableCellPrimary}"/>
-                                            </DockPanel>
-                                            <Form:NumberInput Label="Rows" Width="130" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                    <Border Style="{StaticResource Panel}" Padding="10,6" Margin="0,4,0,0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="140"/>
+                                                <ColumnDefinition Width="130"/>
+                                                <ColumnDefinition Width="1.4*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Border Width="12" Height="12" Background="{Binding Colour}" Margin="0,0,8,0"/>
+                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource TableCellPrimary}"/>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding SeatsText}" Style="{StaticResource TableCellSecondary}" Margin="20,2,0,0"/>
+                                            </StackPanel>
+                                            <Form:NumberInput Grid.Column="1" Label="Rows" VerticalAlignment="Bottom" Margin="0,0,8,0"
                                                               Maximum="{Binding MaximumRows}" Value="{Binding Rows}"/>
-                                            <Form:ComboInput Label="Seat" Margin="0,8,0,0" IsSearchable="False" DisplayMemberPath="Label"
+                                            <Form:ComboInput Grid.Column="2" Label="Seat" Margin="0,0,8,0" IsSearchable="False" DisplayMemberPath="Label"
                                                              ItemSource="{Binding SeatChoices}" SelectedItem="{Binding Seat}"/>
-                                            <Form:ComboInput Label="Tray table" Margin="0,8,0,0" IsSearchable="False" DisplayMemberPath="Label"
+                                            <Form:ComboInput Grid.Column="3" Label="Tray table" Margin="0,0,8,0" IsSearchable="False" DisplayMemberPath="Label"
                                                              ItemSource="{Binding TrayChoices}" SelectedItem="{Binding Tray}"/>
-                                            <Form:ComboInput Label="TV screen" Margin="0,8,0,0" IsSearchable="False" DisplayMemberPath="Label"
+                                            <Form:ComboInput Grid.Column="4" Label="TV screen" Margin="0,0,8,0" IsSearchable="False" DisplayMemberPath="Label"
                                                              ItemSource="{Binding ScreenChoices}" SelectedItem="{Binding Screen}"/>
-                                            <Form:ComboInput Label="Reading light" Margin="0,8,0,0" IsSearchable="False" DisplayMemberPath="Label"
+                                            <Form:ComboInput Grid.Column="5" Label="Reading light" IsSearchable="False" DisplayMemberPath="Label"
                                                              ItemSource="{Binding LightChoices}" SelectedItem="{Binding Light}"/>
-                                        </StackPanel>
+                                        </Grid>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <Shared:CabinMap Margin="0,10,0,0" MaxHeight="320"
+                        <Shared:CabinMap Margin="0,8,0,0" MaxHeight="190" IsCompact="True"
                                          CabinLength="{Binding CabinLength}" Sections="{Binding CabinSections}"/>
 
                         <DockPanel Margin="0,8,0,4">
@@ -86,7 +89,7 @@
 
                         <Shared:NoticeBar Text="{Binding LayoutProblem}" Severity="Critical" Margin="0,8,0,0"/>
 
-                        <UniformGrid Columns="3" Margin="0,12,0,0">
+                        <UniformGrid Columns="3" Margin="0,8,0,0">
                             <StackPanel>
                                 <TextBlock Text="TOTAL SEATS" Style="{StaticResource SectionTitle}"/>
                                 <TextBlock Text="{Binding TotalSeats, Mode=OneWay}" Style="{StaticResource TableCellPrimary}" FontSize="20"/>
@@ -107,7 +110,7 @@
             <Page:WizardStep Header="Review" IsValid="{Binding IsLayoutValid}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <Shared:CabinMap MaxHeight="320" CabinLength="{Binding CabinLength}" Sections="{Binding CabinSections}"/>
+                        <Shared:CabinMap MaxHeight="190" IsCompact="True" CabinLength="{Binding CabinLength}" Sections="{Binding CabinSections}"/>
 
                         <Shared:RecordTable ItemsSource="{Binding ReviewRows}" Margin="0,10,0,0">
                             <Shared:RecordTable.Columns>

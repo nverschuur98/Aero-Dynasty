@@ -129,6 +129,16 @@ namespace AeroDynasty.WPF.Views.Page
         /// Extra gate on the Finish action, on top of the last step's <see cref="WizardStep.IsValid"/>.
         /// Bind this to a "whole form is valid" flag when the last step is a read-only review.
         /// </summary>
+        /// <summary>No panel of its own (no background or inset), for a wizard inside a popup.</summary>
+        public static readonly DependencyProperty IsFlatProperty =
+            DependencyProperty.Register(nameof(IsFlat), typeof(bool), typeof(Wizard), new PropertyMetadata(false));
+
+        public bool IsFlat
+        {
+            get => (bool)GetValue(IsFlatProperty);
+            set => SetValue(IsFlatProperty, value);
+        }
+
         public static readonly DependencyProperty CanFinishProperty =
             DependencyProperty.Register(nameof(CanFinish), typeof(bool), typeof(Wizard), new PropertyMetadata(true, OnNavPropertyChanged));
 
