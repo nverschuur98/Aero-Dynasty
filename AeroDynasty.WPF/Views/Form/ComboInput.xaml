@@ -87,7 +87,7 @@
                                      Background="Transparent"
                                      BorderThickness="0"
                                      Margin="0"
-                                     Padding="8,0"
+                                     Padding="8,0,26,0"
                                      VerticalContentAlignment="Center"
                                      FontFamily="Montserrat"
                                      FontSize="13"
@@ -95,6 +95,18 @@
                                      Foreground="{StaticResource LightAccentBrush}"
                                      CaretBrush="{StaticResource LightAccentBrush}"
                                      SelectionBrush="{StaticResource AccentBrush}"/>
+
+                            <!-- Says the field opens; points up while it is open. Not hit-testable, so a click on it
+                                 reaches the TextBox underneath, which opens the list. -->
+                            <Path x:Name="Arrow"
+                                  Data="M 0,0 L 4,4 L 8,0"
+                                  Stroke="{StaticResource LightAccentBrush}"
+                                  StrokeThickness="1.5"
+                                  Opacity="0.7"
+                                  HorizontalAlignment="Right"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,10,0"
+                                  IsHitTestVisible="False"/>
 
                             <!-- Popup containing the items -->
                             <Popup x:Name="Popup"
@@ -117,6 +129,11 @@
                                 </Grid>
                             </Popup>
                         </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsDropDownOpen" Value="True">
+                                <Setter TargetName="Arrow" Property="Data" Value="M 0,4 L 4,0 L 8,4"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </ComboBox.Template>
                 <ComboBox.ItemsPanel>
