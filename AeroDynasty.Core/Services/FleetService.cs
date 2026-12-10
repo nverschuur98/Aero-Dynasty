@@ -38,12 +38,17 @@ namespace AeroDynasty.Core.Services
 
         public AirlinerMaintenance GetMaintenance(Airliner airliner)
         {
+            return GetMaintenance(airliner.Model, airliner.ProductionDate);
+        }
+
+        public AirlinerMaintenance GetMaintenance(AircraftModel model, DateTime productionDate)
+        {
             CostEnvironment environment = FlightInputs.GetCostEnvironment(GameState.Instance.CurrentDate);
 
             return new AirlinerMaintenance(
-                _flightCosts.GetAgeFactor(airliner.ProductionDate, environment.Date, environment.Rates),
-                _flightCosts.GetProductionFactor(airliner.Model, environment.Date, environment.Rates),
-                _flightCosts.GetMaintenanceCost(airliner.Model, airliner.ProductionDate, 1.0, environment));
+                _flightCosts.GetAgeFactor(productionDate, environment.Date, environment.Rates),
+                _flightCosts.GetProductionFactor(model, environment.Date, environment.Rates),
+                _flightCosts.GetMaintenanceCost(model, productionDate, 1.0, environment));
         }
 
         public double GetWeeklyUtilisation(Airliner airliner)

@@ -164,6 +164,12 @@
     <Color x:Key="ChartColor13">#F0A9C9</Color>
     <SolidColorBrush x:Key="ChartBrush13" Color="{StaticResource ChartColor13}" />
 
+    <!-- Cabin classes on the seat map and its key. -->
+    <SolidColorBrush x:Key="CabinFirstBrush" Color="#CFAB59" />
+    <SolidColorBrush x:Key="CabinBusinessBrush" Color="#C77DBB" />
+    <SolidColorBrush x:Key="CabinPremiumEconomyBrush" Color="#7FB77E" />
+    <SolidColorBrush x:Key="CabinEconomyBrush" Color="#48ABCA" />
+
     <!-- Radial Gradient Background using Primary and Secondary Colors -->
     <RadialGradientBrush x:Key="BackgroundGradient" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
         <GradientStop Color="{StaticResource PrimaryColor}" Offset="0.0"/>

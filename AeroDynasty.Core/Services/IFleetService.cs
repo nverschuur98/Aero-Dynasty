@@ -2,6 +2,7 @@ using AeroDynasty.Core.Models.AircraftModels;
 using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.RouteModels;
+using System;
 using System.Collections.Generic;
 
 namespace AeroDynasty.Core.Services
@@ -25,6 +26,9 @@ namespace AeroDynasty.Core.Services
 
         /// <summary>What maintaining this airliner costs at today's prices, and why.</summary>
         AirlinerMaintenance GetMaintenance(Airliner airliner);
+
+        /// <summary>The same for an airframe that is not an airliner yet, e.g. one on the used market.</summary>
+        AirlinerMaintenance GetMaintenance(AircraftModel model, DateTime productionDate);
 
         /// <summary>The order holds something, every model is on sale and the cash covers the total.</summary>
         string CheckPurchase(Airline buyer, IReadOnlyList<(AircraftModel Model, int Count)> order);
