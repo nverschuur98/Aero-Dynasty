@@ -38,6 +38,8 @@ namespace AeroDynasty.Core.Utilities
             // single route just to say so again; the grouping key says it once per airline instead.
             public Dictionary<string, List<Route>> Routes { get; set; }
 
+            public List<UsedAircraftListing> UsedMarket { get; set; }
+
             public void LoadFromGame()
             {
                 UserData = GameData.Instance.UserData;
@@ -45,6 +47,7 @@ namespace AeroDynasty.Core.Utilities
                 Airlines = GameData.Instance.Airlines.ToList();
                 Airliners = GameData.Instance.Airliners.ToList();
                 Routes = GameData.Instance.Routes.GroupBy(r => r.Owner.Name).ToDictionary(g => g.Key, g => g.ToList());
+                UsedMarket = GameData.Instance.UsedListings.ToList();
             }
 
         }
@@ -256,6 +259,7 @@ namespace AeroDynasty.Core.Utilities
                     {
 
                         new AirlinerConverter(),
+                        new UsedAircraftListingConverter(),
                         new CountryConverter(),
                         new AirportConverter(),
                         new RouteConverter(),
@@ -449,7 +453,18 @@ namespace AeroDynasty.Core.Utilities
 
                     RestoreHubs(data.GetProperty("Airlines"));
 
-                    new UsedMarketService().Refresh();
+                    // A save from before the used market has none: it starts with a freshly filled one.
+                    if (data.TryGetProperty("UsedMarket", out JsonElement usedMarket))
+                    {
+                        var listingOptions = new JsonSerializerOptions();
+                        listingOptions.Converters.Add(new UsedAircraftListingConverter());
+
+                        JsonSerializer.Deserialize<List<UsedAircraftListing>>(usedMarket.GetRawText(), listingOptions);
+                    }
+                    else
+                    {
+                        new UsedMarketService().Refresh();
+                    }
 
 #if DEBUG
                     Debug.WriteLine($"[SaveGameManager] LoadGame: done in {stopwatch.ElapsedMilliseconds} ms - {airliners.Count} airliners, {GameData.Instance.Routes.Count} routes.");
@@ -843,6 +858,65 @@ namespace AeroDynasty.Core.Utilities
             }
             writer.WriteEndArray();
 
+            writer.WriteEndObject();
+        }
+    }
+
+    public class UsedAircraftListingConverter : JsonConverter<UsedAircraftListing>
+    {
+        public override UsedAircraftListing Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            using (JsonDocument doc = JsonDocument.ParseValue(ref reader))
+            {
+                var root = doc.RootElement;
+                string modelName = root.GetProperty("Model").GetString();
+
+                // A listing is only an offer: one for a type that no longer exists is dropped, not fatal.
+                AircraftModel model = GameData.Instance.AircraftModels.FirstOrDefault(m => m.Name == modelName);
+                if (model == null)
+                {
+                    GameLogger.Log($"LoadGame: skipping a used listing of unknown model {modelName}.");
+                    return null;
+                }
+
+                DateTime Date(string name) =>
+                    DateTime.ParseExact(root.GetProperty(name).GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+                JsonElement seats = root.GetProperty("Seats");
+                var listing = new UsedAircraftListing(
+                    model,
+                    Date("ProductionDate"),
+                    root.GetProperty("KmFlown").GetDouble(),
+                    new CabinLayout(c => seats[(int)Array.IndexOf(Enum.GetValues(typeof(CabinClass)), c)].GetInt32()),
+                    root.GetProperty("SellerName").GetString(),
+                    root.GetProperty("SellerRegistration").GetString(),
+                    Date("ListedOn"),
+                    new Price(root.GetProperty("AskingPrice").GetDouble()));
+
+                // Add to the GameData singleton, like the airliners
+                GameData.Instance.UsedListings.Add(listing);
+                return listing;
+            }
+        }
+
+        public override void Write(Utf8JsonWriter writer, UsedAircraftListing value, JsonSerializerOptions options)
+        {
+            writer.WriteStartObject();
+            writer.WriteString("Model", value.Model.Name);
+            writer.WriteString("ProductionDate", value.ProductionDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            writer.WriteNumber("KmFlown", value.KmFlown);
+
+            // [Economy, PremiumEconomy, Business, First], as for an airliner. No fit: listed cabins are
+            // always standard seats without options (see UsedMarketService.CreateCabin).
+            writer.WriteStartArray("Seats");
+            foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
+                writer.WriteNumberValue(value.Cabin.GetSeats(cabinClass));
+            writer.WriteEndArray();
+
+            writer.WriteString("SellerName", value.SellerName);
+            writer.WriteString("SellerRegistration", value.SellerRegistration);
+            writer.WriteString("ListedOn", value.ListedOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            writer.WriteNumber("AskingPrice", value.AskingPrice.Amount);
             writer.WriteEndObject();
         }
     }
