@@ -45,9 +45,6 @@
     </DataTemplate>
 
     <!--#region POPUPS-->
-    <DataTemplate DataType="{x:Type vmRoutesPopup:AddAirlinerToRoutePopupViewModel}">
-        <vRoutesPopup:AddAirlinerToRoutePopupView/>
-    </DataTemplate>
     <DataTemplate DataType="{x:Type vmRoutesPopup:RoutePlannerViewModel}">
         <vRoutesPopup:RoutePlannerView/>
     </DataTemplate>

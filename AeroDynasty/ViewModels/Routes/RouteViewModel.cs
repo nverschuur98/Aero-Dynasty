@@ -17,6 +17,7 @@ using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.AirportModels;
 using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Models.RouteModels;
+using AeroDynasty.Core.Services;
 using AeroDynasty.Core.Utilities;
 using AeroDynasty.ViewModels.Routes.Popup;
 using AeroDynasty.ViewModels.Shared;
@@ -32,6 +33,7 @@ namespace AeroDynasty.ViewModels.Routes
     public class RouteViewModel :_BaseViewModel
     {
         // Private vars
+        private readonly IRouteService _routeService = new RouteService();
         private Route _route;
 
         // Public vars
@@ -125,7 +127,6 @@ namespace AeroDynasty.ViewModels.Routes
         // Command and event binding
         public ICommand EditRouteCommand { get; }
         public ICommand DeleteRouteCommand { get; }
-        public ICommand OpenAddAirlinerCommand { get; }
         public ICommand RemoveAirlinerCommand { get; }
         public ICommand OpenScheduleCommand { get; }
         public ICommand OpenAirportCommand { get; }
@@ -140,7 +141,6 @@ namespace AeroDynasty.ViewModels.Routes
             // Bind commands
             EditRouteCommand = new RelayCommand(EditRoute);
             DeleteRouteCommand = new RelayCommand(DeleteRoute);
-            OpenAddAirlinerCommand = new RelayCommand(OpenAddAirliner);
             RemoveAirlinerCommand = new RelayCommand(RemoveAirliner);
             OpenScheduleCommand = new RelayCommand(OpenSchedule);
             OpenAirportCommand = new RelayCommand(OpenAirport);
@@ -719,14 +719,8 @@ namespace AeroDynasty.ViewModels.Routes
 
         private void ConfirmDeleteRoute()
         {
-            // Unassign every airliner - this also clears their scheduled flights on this route
-            foreach (Airliner airliner in Route.AssignedAirliners.ToList())
-            {
-                Route.RemoveAirliner(airliner);
-            }
-
-            // Remove the route
-            GameData.Instance.Routes.Remove(Route);
+            // Takes the airliners and their round trips off, then removes the route
+            _routeService.Close(Route);
 
             // Raise the event to delete the route
             CloseRequest?.Invoke();
@@ -736,14 +730,6 @@ namespace AeroDynasty.ViewModels.Routes
         {
             if (parameter is Airport selectedAirport)
                 AirportOpenRequest?.Invoke(selectedAirport);
-        }
-
-        private void OpenAddAirliner()
-        {
-            var popupContent = new AddAirlinerToRoutePopupViewModel(Route);
-            popupContent.AssignAirlinerRequest += AssignAirliner;
-            popupContent.CloseRequest += ModalService.Instance.Close;
-            ModalService.Instance.Show("Assign airliner to route " + Route.Name, popupContent);
         }
 
         /// <summary>
@@ -759,7 +745,7 @@ namespace AeroDynasty.ViewModels.Routes
                 "Remove airliner",
                 new ConfirmationViewModel(
                     $"Remove {airliner.Registration.ReturnValue} from this route? Its scheduled flights on this route will also be removed.",
-                    () => Route.RemoveAirliner(airliner),
+                    () => _routeService.Unassign(Route, airliner),
                     confirmLabel: "Remove"));
         }
 
@@ -780,12 +766,6 @@ namespace AeroDynasty.ViewModels.Routes
             };
 
             ModalService.Instance.Show("Plan round trips - " + Route.Name, planner, isLarge: true);
-        }
-
-        // Event handling
-        private void AssignAirliner(Airliner airliner)
-        {
-            Route.AssignAirliner(airliner);
         }
 
     }

@@ -36,6 +36,13 @@ verified: 2026-08-22 (full deep-dive of Core, WPF, and App projects)
 - WPF → Core: **not allowed** per the rule, but WPF components do bind to Core model types in their DPs (e.g. `MapView.Airport` is typed `AeroDynasty.Core.Models.AirportModels.Airport`, `RouteSchedule.RouteScheduleItem` is typed `AeroDynasty.Core.Models.RouteModels.RouteSchedule`). This is a **type-level reference to Core models**, not a call into Core game logic/services — WPF components don't call `GameData.Instance` or any Core method beyond reading properties on the model they're handed. Treat "WPF → Core not allowed" as "WPF must not depend on Core services/game logic," not as "WPF components can never be typed against a Core model" — the latter is already how the app works throughout.
 - Core → WPF: not allowed; confirmed true except for the two `System.Windows.Data` usages noted above.
 
+## Core services (`Core/Services`, added 2026-12-10)
+The actions an airline performs live here, so the player's screens and (later) competitor airlines play by the same rules. Stateless, instantiable classes behind interfaces; view models create their own.
+- `IRouteService` / `RouteService`: open and close a route, assign and unassign airliners, set fares, add and remove round trips. `CloseRoutesForClosedAirports` closes through it too.
+- Contract: a `Check...` method changes nothing and returns a readable problem or null; the action runs it itself, returns an `OperationResult` and does all or nothing. Nothing in a service reads `UserData.Airline`. UI thread only (bound `ObservableCollection`s).
+- App code must not edit `GameData.Routes`, `Route.ScheduledFlights` or `Route.AssignedAirliners` itself. The one exception is `CreateRouteViewModel`'s throwaway preview route. Save loading (`RouteConverter`) builds routes directly on purpose.
+- Buying aircraft still lives in `AircraftCartItem` (phase 3 of [core_operations_plan.md](core_operations_plan.md)).
+
 ## Simulation rules
 - All simulation logic lives in Core (true, aside from the model-embedded logic noted above, which is still within Core).
 - `GameState` drives ticks (`RegisterDailyTask`/`RegisterMonthlyTask`, `StartGameTimer` loop advancing ~1 in-game day per 250ms real time while unpaused).

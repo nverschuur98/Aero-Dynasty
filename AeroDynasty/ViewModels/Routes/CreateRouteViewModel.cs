@@ -4,6 +4,7 @@ using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.AirportModels;
 using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Models.RouteModels;
+using AeroDynasty.Core.Services;
 using AeroDynasty.Core.Utilities;
 using AeroDynasty.ViewModels.Routes.Popup;
 using AeroDynasty.ViewModels.Shared;
@@ -37,6 +38,7 @@ namespace AeroDynasty.ViewModels.Routes
         private const int _maxDestinations = 25;
 
         // Private vars
+        private readonly IRouteService _routeService = new RouteService();
         private Airport _selectedOrigin;
         private Airport _selectedDestination;
         private bool _onlyInRange = true;
@@ -50,7 +52,7 @@ namespace AeroDynasty.ViewModels.Routes
         private IReadOnlyList<RouteAirlinerFit> _airlinerFits = new List<RouteAirlinerFit>();
         private IReadOnlyList<RouteRivalRow> _rivals = new List<RouteRivalRow>();
         private IReadOnlyList<CabinPriceRowViewModel> _cabins = new List<CabinPriceRowViewModel>();
-        private string _servedNotice, _fleetNotice, _runwayNotice, _demandNote;
+        private string _servedNotice, _fleetNotice, _runwayNotice, _demandNote, _createProblem;
 
         private readonly Airline _owner = GameData.Instance.UserData.Airline;
 
@@ -137,6 +139,9 @@ namespace AeroDynasty.ViewModels.Routes
         public bool HasRivals => _rivals.Count > 0;
         public IReadOnlyList<CabinPriceRowViewModel> Cabins { get => _cabins; private set { _cabins = value; OnPropertyChanged(nameof(Cabins)); } }
         public string DemandNote { get => _demandNote; private set { _demandNote = value; OnPropertyChanged(nameof(DemandNote)); } }
+
+        /// <summary>Why pressing Create was refused (a fare that cannot be sold); null until it is.</summary>
+        public string CreateProblem { get => _createProblem; private set { _createProblem = value; OnPropertyChanged(nameof(CreateProblem)); } }
 
         /// <summary>Blocks creating: the player already flies this pair (either direction).</summary>
         public string ServedNotice { get => _servedNotice; private set { _servedNotice = value; OnPropertyChanged(nameof(ServedNotice)); OnPropertyChanged(nameof(CanCreate)); } }
@@ -301,6 +306,8 @@ namespace AeroDynasty.ViewModels.Routes
         /// <summary>Everything that depends on having both airports: the throwaway route, fits, rivals, the price cards, the notices.</summary>
         private void RebuildPreview()
         {
+            CreateProblem = null;
+
             if (_selectedOrigin == null || _selectedDestination == null || _selectedOrigin == _selectedDestination)
             {
                 PreviewRoute = null;
@@ -370,9 +377,7 @@ namespace AeroDynasty.ViewModels.Routes
             // Runways, and the block on a pair you already fly
             RunwayNotice = $"Longest runways: {_selectedOrigin.ICAO} {_selectedOrigin.LongestRunwayLength:N0} m, {_selectedDestination.ICAO} {_selectedDestination.LongestRunwayLength:N0} m.";
 
-            ServedNotice = RouteMarketAnalysis.IsPairServed(_owner, _selectedOrigin, _selectedDestination)
-                ? $"You already fly {_selectedOrigin.ICAO} and {_selectedDestination.ICAO} (in one direction or the other). Open that route from your routes list instead."
-                : null;
+            ServedNotice = _routeService.CheckCreate(_owner, _selectedOrigin, _selectedDestination);
         }
 
         private void RaisePreviewText()
@@ -388,17 +393,16 @@ namespace AeroDynasty.ViewModels.Routes
             if (!CanCreate)
                 return;
 
-            CabinPriceRowViewModel economy = Cabins.First(c => c.CabinClass == CabinClass.Economy);
-            Route route = new Route(_selectedOrigin, _selectedDestination, _owner, new Price(economy.Price));
+            OperationResult<Route> result = _routeService.Create(_owner, _selectedOrigin, _selectedDestination,
+                Cabins.Select(row => new CabinFare(row.CabinClass, new Price(row.Price), row.IsEnabled)).ToList());
 
-            foreach (CabinPriceRowViewModel row in Cabins)
+            if (!result.Success)
             {
-                route.SetTicketPrice(row.CabinClass, new Price(row.Price));
-                route.SetClassEnabled(row.CabinClass, row.IsEnabled);
+                CreateProblem = result.Reason;
+                return;
             }
 
-            GameData.Instance.Routes.Add(route);
-            RouteCreated?.Invoke(route, planRoundTrips);
+            RouteCreated?.Invoke(result.Value, planRoundTrips);
         }
     }
 }

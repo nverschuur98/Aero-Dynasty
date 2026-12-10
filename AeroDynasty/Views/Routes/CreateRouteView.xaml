@@ -236,6 +236,7 @@
 
                                     <!-- Blocks creating -->
                                     <Shared:NoticeBar Text="{Binding ServedNotice}" Severity="Critical" Margin="0,0,0,8"/>
+                                    <Shared:NoticeBar Text="{Binding CreateProblem}" Severity="Critical" Margin="0,0,0,8"/>
 
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Style="{StaticResource CreateText}" FontSize="18" FontWeight="SemiBold" Text="{Binding PreviewTitle}"/>

@@ -1,6 +1,7 @@
 using AeroDynasty.Core.Enums;
 using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.RouteModels;
+using AeroDynasty.Core.Services;
 using AeroDynasty.Core.Utilities;
 using AeroDynasty.ViewModels.Shared;
 using AeroDynasty.WPF.Views.Form;
@@ -31,6 +32,7 @@ namespace AeroDynasty.ViewModels.Routes.Popup
         private const int SuggestionCount = 4;
         private static readonly TimeSpan _defaultDeparture = TimeSpan.FromHours(8);
 
+        private readonly IRouteService _routeService = new RouteService();
         private readonly Route _route;
         private readonly double _weeklyDemandTotal;
 
@@ -306,7 +308,13 @@ namespace AeroDynasty.ViewModels.Routes.Popup
                 return;
 
             Airliner added = AirlinerToAdd;
-            _route.AssignAirliner(added);
+            OperationResult result = _routeService.Assign(_route, added);
+
+            if (!result.Success)
+            {
+                CheckText = result.Reason;
+                return;
+            }
 
             IsAddingAirliner = false;
             AirlinerToAdd = null;
@@ -323,7 +331,7 @@ namespace AeroDynasty.ViewModels.Routes.Popup
             Airliner removed = _removalCandidate.Airliner;
             bool wasSelected = _selectedRow != null && _selectedRow.Airliner == removed;
 
-            _route.RemoveAirliner(removed);
+            _routeService.Unassign(_route, removed);
             RemovalCandidate = null;
 
             RebuildAirliners();
@@ -671,7 +679,7 @@ namespace AeroDynasty.ViewModels.Routes.Popup
             if (airliner == null || days.Count == 0)
                 return;
 
-            IReadOnlyList<(DayOfWeek Day, string Reason)> failures = _route.AddSchedules(airliner, days, _departureTime);
+            IReadOnlyList<(DayOfWeek Day, string Reason)> failures = _routeService.AddRoundTrips(_route, airliner, days, _departureTime);
 
             if (failures.Count > 0)
             {
@@ -690,8 +698,7 @@ namespace AeroDynasty.ViewModels.Routes.Popup
             if (!(parameter is PlannerPattern pattern))
                 return;
 
-            foreach (RouteSchedule schedule in pattern.Schedules)
-                _route.ScheduledFlights.Remove(schedule);
+            _routeService.RemoveRoundTrips(_route, pattern.Schedules);
 
             RebuildAirliners();
             SelectRow(Airliners.FirstOrDefault(r => _selectedRow != null && r.Airliner == _selectedRow.Airliner));

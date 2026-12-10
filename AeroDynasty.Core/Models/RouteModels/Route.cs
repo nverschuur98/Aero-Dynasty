@@ -468,6 +468,10 @@ namespace AeroDynasty.Core.Models.RouteModels
 
                 try
                 {
+                    // Only the add path: loading a save goes through AddSchedule and is not judged here.
+                    if (airliner.Owner != Owner)
+                        throw new ApplicationException("This airliner belongs to another airline.");
+
                     (Route Route, RouteSchedule Schedule)? conflict = FindAirlinerConflict(candidate, true);
                     if (conflict.HasValue)
                         throw new ApplicationException(DescribeConflict(conflict.Value));

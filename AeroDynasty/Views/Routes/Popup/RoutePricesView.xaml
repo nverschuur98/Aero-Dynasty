@@ -110,13 +110,16 @@
         </Grid>
         </ScrollViewer>
 
-        <Page:PopupFooter Grid.Row="1" Margin="5,6,5,0"
-                          PrimaryLabel="Apply prices" PrimaryCommand="{Binding SaveCommand}"
-                          SecondaryLabel="Cancel" SecondaryCommand="{Binding CancelCommand}">
-            <Page:PopupFooter.Summary>
-                <TextBlock Style="{StaticResource PriceFaintText}" TextWrapping="Wrap" MaxWidth="560"
-                           Text="Demand captured is the share of a flight's demand your price wins. At or below the market rate it is 100%; it falls the further above it you go."/>
-            </Page:PopupFooter.Summary>
-        </Page:PopupFooter>
+        <StackPanel Grid.Row="1">
+            <Shared:NoticeBar Text="{Binding SaveProblem}" Severity="Critical" Margin="5,6,5,0"/>
+            <Page:PopupFooter Margin="5,6,5,0"
+                              PrimaryLabel="Apply prices" PrimaryCommand="{Binding SaveCommand}"
+                              SecondaryLabel="Cancel" SecondaryCommand="{Binding CancelCommand}">
+                <Page:PopupFooter.Summary>
+                    <TextBlock Style="{StaticResource PriceFaintText}" TextWrapping="Wrap" MaxWidth="560"
+                               Text="Demand captured is the share of a flight's demand your price wins. At or below the market rate it is 100%; it falls the further above it you go."/>
+                </Page:PopupFooter.Summary>
+            </Page:PopupFooter>
+        </StackPanel>
     </Grid>
 </UserControl>

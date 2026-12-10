@@ -5,6 +5,7 @@ using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.AirportModels;
 using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Models.RouteModels;
+using AeroDynasty.Core.Services;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -434,9 +435,7 @@ namespace AeroDynasty.Core.Utilities
 
         /// <summary>
         /// Closes every route (any airline's) that uses one of the given now-inactive airports as its
-        /// Origin or Destination - unassigns every airliner (Route.RemoveAirliner also clears their
-        /// scheduled flights on that route) and removes the route itself, same cleanup
-        /// RouteViewModel.DeleteRoute already does for a player-initiated delete.
+        /// Origin or Destination, through RouteService.Close - the same cleanup as a player-initiated delete.
         ///
         /// This is the actual fix for a route being able to reference a closed airport at all: an
         /// airport's active/inactive state is purely a function of its _PeriodModel dates, so without
@@ -461,13 +460,10 @@ namespace AeroDynasty.Core.Utilities
             if (affectedRoutes.Count == 0)
                 return;
 
-            foreach (Route route in affectedRoutes)
-            {
-                foreach (Airliner airliner in route.AssignedAirliners.ToList())
-                    route.RemoveAirliner(airliner);
+            IRouteService routeService = new RouteService();
 
-                GameData.Instance.Routes.Remove(route);
-            }
+            foreach (Route route in affectedRoutes)
+                routeService.Close(route);
 
             GameLogger.Log($"CheckAirportActivations: closed {affectedRoutes.Count} route(s) using now-inactive airport(s) {string.Join(", ", closedAirports.Select(a => a.ICAO))}: {string.Join(", ", affectedRoutes.Select(r => r.Name))}.");
         }

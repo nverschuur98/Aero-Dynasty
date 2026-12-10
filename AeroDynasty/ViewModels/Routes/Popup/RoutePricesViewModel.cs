@@ -1,6 +1,7 @@
 using AeroDynasty.Core.Enums;
 using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Models.RouteModels;
+using AeroDynasty.Core.Services;
 using AeroDynasty.Core.Utilities;
 using AeroDynasty.ViewModels.Shared;
 using System;
@@ -23,7 +24,9 @@ namespace AeroDynasty.ViewModels.Routes.Popup
     public class RoutePricesViewModel : _BaseViewModel
     {
         // Private vars
+        private readonly IRouteService _routeService = new RouteService();
         private readonly Route _route;
+        private string _saveProblem;
 
         // Public vars
         public Route Route => _route;
@@ -35,6 +38,13 @@ namespace AeroDynasty.ViewModels.Routes.Popup
 
         /// <summary>Seats per week, competitors' seats and demand for each cabin the airline can sell (both directions).</summary>
         public IReadOnlyList<PlannerMarketRow> MarketRows { get; }
+
+        /// <summary>Why Apply was refused; null until it is.</summary>
+        public string SaveProblem
+        {
+            get => _saveProblem;
+            private set { _saveProblem = value; OnPropertyChanged(nameof(SaveProblem)); }
+        }
 
         // Commands and events
         public ICommand MatchMarketCommand { get; }
@@ -99,15 +109,14 @@ namespace AeroDynasty.ViewModels.Routes.Popup
         // Command handling
         private void Save()
         {
-            foreach (CabinPriceRowViewModel row in Cabins)
-            {
-                // A cabin the airline has not researched can't be switched on (Route.SetClassEnabled
-                // refuses it too), so its card is read-only and never changes anything here.
-                if (!row.IsUnlocked)
-                    continue;
+            // Cabins holds only researched cabins (see the constructor).
+            OperationResult result = _routeService.SetFares(_route,
+                Cabins.Select(row => new CabinFare(row.CabinClass, new Price(row.Price), row.IsEnabled)).ToList());
 
-                _route.SetClassEnabled(row.CabinClass, row.IsEnabled);
-                _route.SetTicketPrice(row.CabinClass, new Price(row.Price));
+            if (!result.Success)
+            {
+                SaveProblem = result.Reason;
+                return;
             }
 
             CloseRequest?.Invoke();
