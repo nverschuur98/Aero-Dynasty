@@ -1,7 +1,7 @@
 ---
 title: Service levels and Maintenance screen - implementation plan
 scope: AeroDynasty.Core (service levels, costs, demand, save), AeroDynasty (two Management pages, popups)
-status: IN PROGRESS. Phases 0-2 done and tested; phases 3, 4 and 5 written 2026-12-10 (not compiled or run; waiting for the user to test, for phase 5: move, create, delete with routes). Phase 6 not started.
+status: BUILT. Phases 0-6 done 2026-12-10. Phases 0-2 tested; 3-5 got a first user test whose five findings are fixed but not compiled or run.
 ---
 
 # Service levels and Maintenance
@@ -115,6 +115,13 @@ New service, model and save fields are proposal-gated: the user's request to imp
 | 4 | Service page: matrix, Save, estimates, stars | Yes |
 | 5 | The three popups | Yes: move, create, delete with routes |
 | 6 | Finalize: update `data_models.md`, `simulation.md`, `workflow.md`, `ui_components.md`, this file's status, `overview.md`; mark bugs | - |
+
+## Changes after the phase 5 test (2026-12-10)
+
+- Combo boxes showed class names (known_bugs #69).
+- Cabin crew None forces catering None in every cabin, in Core and on the page (#70).
+- Routes popup shows airport names; a click opens the route, asking first if the page has unsaved edits.
+- Delete buttons are red (`MenuButton.IsDestructive`); Save and Create are primary.
 
 ## Out of scope
 

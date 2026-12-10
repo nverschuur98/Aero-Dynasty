@@ -40,6 +40,11 @@ Cash methods: `addCash(double|Price)` (camelCase — inconsistent), `SufficientC
 - `ResearchedTechnologyIDs` (`HashSet<string>`, get-only) — the only record of what this airline has unlocked. Seeded from `TechnologyData.json` `IsResearched:true` by `GameData.SeedResearchState()`; round-tripped by `AirlineConverter`.
 - `UnlockedCabinClasses` (`HashSet<CabinClass>`, get-only) — seeded `{ Economy }`, grown by `TechnologyEffectType.UnlocksCabinClass` effects; gates `Route.SetClassEnabled` for non-Economy classes. Also saved by `AirlineConverter`.
 
+**Service levels (added 2026-12-10):** `ServiceLevels` (`IReadOnlyList<ServiceLevel>`, always holds Standard, first; swapped whole, never edited in place) and `GetServiceLevel(id)`. Saved by `AirlineConverter` as `"ServiceLevels": [{ "Id", "Name", "Crew", "Catering": [Economy, PremiumEconomy, Business, First] }]`; an older save has none and gets Standard.
+
+### ServiceLevel (`AirlineModels/ServiceLevel.cs`, added 2026-12-10)
+Immutable: `Id` (what routes and saves refer to; Standard is `"standard"`), `Name`, `Crew` (`CabinCrewLevel`), `GetCatering(CabinClass)`. A cabin left out gets Basic. **With `Crew` None every cabin's catering is None**, enforced in the constructor, so created, saved and loaded levels all agree. Change levels through `ServiceLevelService`.
+
 ### AirlineHub (`AirlineModels/AirlineHub.cs`, added 2026-12-10)
 Immutable: `Airport`, `Since` (the game date the airline got it). A relocation replaces the entry and keeps `Since`.
 
@@ -118,6 +123,7 @@ Base: `_BaseModel`. Single property: `Airline` (notifies). Represents the human 
 ## RouteModels
 ### Route (`RouteModels/Route.cs`)
 Base: `_BaseModel`. Computed `Distance` (via `GeoUtilities`), computed `Name` (`"{Origin.ICAO} - {Destination.ICAO}"`), `Owner` (`Airline`, read-only post-ctor), `Origin`/`Destination` (`Airport`, notify), `TicketPrice` (`Price`, notifies), `ScheduledFlights` (`ObservableCollection<RouteSchedule>`, notifies only on reassignment, not on collection mutation), `AssignedAirliners` (`ObservableCollection<Airliner>`, same caveat), `RouteStatistics` (notifies). Also computed (added 2026-08-22, see [simulation.md](simulation.md)'s "Route pricing" section): `TargetTicketPrice` (`Price` - advisory market rate from distance/fuel/market-size) and `DemandMultiplier` (`double`, 0-1 - how much of the shared daily demand pool this route's actual `TicketPrice` earns it, consumed by `GameTasks.CalculateRouteExecutions`).
+`ServiceLevelId` (notifies; defaults to Standard; saved as `"ServiceLevel"` on the route) and computed `ServiceLevel` (from the owner's list). Set it through `ServiceLevelService.Assign`.
 Real business logic on the model:
 - `EnsureAirlinerRequirementsMet(RouteSchedule)` (renamed from `IsAirlinerRequirementsMet` 2026-08-22, was `bool`-returning) — checks assigned airliner's `minRunwayLength` against the longest runway at both endpoints, and `maxRange >= Distance`; throws an `ApplicationException` naming the *specific* failed requirement (which airport's runway, by how much, or range vs. distance) instead of a generic "requirements not met" — the player had no way to tell runway length and range apart from the old message alone.
 - `FindAirlinerConflict(RouteSchedule, checkOtherRoutes)` (rewritten 2026-12-09, was `IsAirlinerAvailable`/`SchedulesOverlap`, fixes known bugs #43/#44) — finds a booked round trip that needs the same airliner at the same time, across **every route** by default (the airliner can be on several), using `RouteSchedule.ConflictsWith` (circular-week minute intervals, the schedule's own `TurnaroundTime` instead of a second hardcoded 30).
@@ -159,6 +165,7 @@ Contract and usage rules: [architecture.md](architecture.md#core-services-corese
 - `IRouteService` / `RouteService`: `GetRoutes`, `GetNetworkStatistics`, `CheckCreate`/`Create`, `Close`, `CheckAssign`/`Assign`/`Unassign`, `CheckFares`/`SetFares`, `AddRoundTrips`/`RemoveRoundTrips`.
 - `IFleetService` / `FleetService`: `GetModelsOnSale` (in its period **and** still in production, `date.Year <= ProductionEndYear`; the purchase check uses the same rule), `GetFleet`, `GetAssignable`, `GetWeeklyUtilisation` (0 to 1), `CheckPurchase`/`Purchase`.
 - `IHubService` / `HubService`: `GetCandidates` (airports open on any date, optionally only a nation's), `CheckEstablish`/`Establish`.
+- `IServiceLevelService` / `ServiceLevelService`: `CheckCreate`/`Create`, `CheckSave`/`Save`, `CheckDelete`/`Delete` (Standard cannot go; its routes move first), `Assign`, `GetRoutes`, `GetCrew`, `GetAppeal`/`GetAverageAppeal` (stars 1-5), `GetCrewCostPerPassengerHour`, `GetCateringCostPerPassenger` (screen estimates).
 - `OperationResult` / `OperationResult<T>`: `Success`, `Reason`, `Value`.
 - `CabinFare`: cabin, price, offered.
 - `IDemandAllocationEngine.Allocate(totalDemand, offers)`: passengers per `DemandOffer` per cabin. A `DemandOffer` is one flight; its `CabinDemandOffer`s hold seats, reputation score, price ratio (market rate / fare) and demand multiplier.
@@ -180,6 +187,7 @@ Base: `_BaseModel`. Per-airline; a zero budget means it does not research. `Mont
 - **AircraftEnums.cs**: `AircraftType` (`Passenger, Cargo, Mixed`), `EngineType` (`Prop, TurboProp, Jet`).
 - **AirportEnums.cs**: `AirportType` (`International, Regional, Domestic`), `AirportSize` (`Largest, VeryLarge, Large, Medium, Small, VerySmall, Smallest`), `AirportExpansionType` (`ChangeAirportName, ChangeAirportType, ChangeAirportTown, ChangeAirportSize, NewRunway, ChangeRunway, ChangeRunwayName, CloseRunway, NewTerminal` — `NewTerminal` still unused; `ChangeAirportSize` added & wired 2026-08-28), `RunwaySurface` (`Asphalt, Gravel, Water, Grass, Concrete, Sand, Bitumen, Dirt, Turf, PSP, Soil, Clay, Coral, Wood`).
 - **CoreEnums.cs**: `FocusSeason` (`AllYear, Summer, Winter`).
+- **ServiceEnums.cs** (added 2026-12-10): `CabinCrewLevel` (`None, Reduced, Standard, Extra`), `CateringLevel` (`None, Basic, Full`).
 - **TechnologyEnums.cs** (added 2026-08-29): `TechnologyBranch` (`Seating, Entertainment, CabinComfort, Catering, Distribution, Airport, Loyalty, FlightOperations, Sustainability`), `TechnologyEffectType` (`UnlocksCabinClass, Reputation, ClassReputation`).
 
 ## Loading rules (intended, mostly followed)

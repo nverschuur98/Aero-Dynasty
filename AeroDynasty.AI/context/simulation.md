@@ -79,6 +79,15 @@ Simulates one day of flights and updates airline cash.
 
 One known, accepted timing nuance: this and `CheckIsActive` (which owns the January route-demand swap, see `RouteDemandScheduler` below) are both daily tasks started concurrently, not sequenced - on the exact swap day, this method could capture either the pre- or post-swap `RouteDemands` reference depending on timing. Self-corrects the next day; judged not worth restructuring the daily-task model to fix.
 
+### Service levels in a flight (added 2026-12-10)
+A route's `ServiceLevel` reaches the simulation and the route estimate only through `FlightInputs` (the estimate uses Standard).
+- **Cost:** cabin crew aboard = the model's typical crew for Standard, one fewer for Reduced, one more for Extra, 0 for None (a type with no cabin crew stays at 0). Catering is charged on passengers weighted per cabin by `CostData.json` `CateringLevelFactor` (None 0, Basic 1.0, Full 2.4). Handling still uses real passengers.
+- **Appeal:** stars per cabin = 3 + crew (None -1, Reduced -0.5, Extra +0.5) + catering (None -0.5, Full +1), clamped 1-5.
+- **Demand:** factor = `1 + 0.1 * (stars - 3)`. It multiplies the pull score; below 1 it also multiplies the cabin's demand multiplier, so poor service loses passengers on a monopoly route too. Standard changes nothing.
+- **Hot meals:** the `hot_meal_service` reputation bonus does not count on a cabin with catering None.
+- Without crew, catering is None everywhere (see `ServiceLevel` in [data_models.md](data_models.md)).
+- Each airline's research standing (`FlightInputs.AirlineStanding`) is read once before the parallel route groups (known_bugs #37).
+
 ### CalculateFuelPrice (daily)
 `GameData.Instance.GlobalModifiers.UpdateFuelPrice(GameState.Instance.CurrentDate.Year)` — see `GlobalModifiers` below.
 
