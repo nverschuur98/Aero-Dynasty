@@ -10,7 +10,7 @@ namespace AeroDynasty.WPF.Views.Shared
     /// </summary>
     public class RecordColumn
     {
-        /// <summary>Column title, shown upper-cased. Put units here ("Range km"), not in every cell.</summary>
+        /// <summary>Column title, shown upper-cased. Units go in <see cref="Unit"/>/<see cref="Prefix"/>, or here ("Range km").</summary>
         public string Header { get; set; }
 
         /// <summary>Name by which <see cref="RecordTable.HiddenColumns"/> can leave this column out. Optional.</summary>
@@ -30,6 +30,15 @@ namespace AeroDynasty.WPF.Views.Shared
 
         /// <summary>What a plain-text cell shows (may carry a StringFormat). Ignored when CellTemplate is set.</summary>
         public BindingBase Binding { get; set; }
+
+        /// <summary>
+        /// A unit written muted before a plain-text value, taken from the row (a currency symbol, "from $").
+        /// Optional.
+        /// </summary>
+        public BindingBase Prefix { get; set; }
+
+        /// <summary>A unit written muted after a plain-text value ("km/h"). Optional.</summary>
+        public string Unit { get; set; }
 
         /// <summary>Text style of a plain-text cell. Defaults to TableCellText, or TableCellNumber when right-aligned.</summary>
         public Style TextStyle { get; set; }

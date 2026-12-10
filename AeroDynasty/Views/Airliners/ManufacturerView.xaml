@@ -93,15 +93,15 @@
                             </Shared:RecordColumn>
                             <Shared:RecordColumn Header="Engine" SortKey="Engine" Width="100" Binding="{Binding Engine}"/>
                             <Shared:RecordColumn Group="Capacity" Header="Seats" Width="80" Alignment="Right" SortKey="Seats" Binding="{Binding Seats}"/>
-                            <Shared:RecordColumn Header="Cargo kg" Width="110" Alignment="Right" SortKey="Cargo" Binding="{Binding Cargo}"/>
-                            <Shared:RecordColumn Group="Performance" Header="Range km" Width="110" Alignment="Right" SortKey="Range" Binding="{Binding Range}"/>
-                            <Shared:RecordColumn Header="Cruise km/h" Width="110" Alignment="Right" SortKey="Cruise" Binding="{Binding Cruise}"/>
-                            <Shared:RecordColumn Header="Runway m" Width="100" Alignment="Right" SortKey="Runway" Binding="{Binding Runway}"/>
-                            <Shared:RecordColumn Group="Running costs" Header="MTOW t" Width="95" Alignment="Right" SortKey="TakeoffWeight" Binding="{Binding TakeoffWeight}"/>
-                            <Shared:RecordColumn Header="Fuel L/km" Width="95" Alignment="Right" SortKey="Fuel" Binding="{Binding Fuel}"/>
+                            <Shared:RecordColumn Header="Cargo" Unit="kg" Width="120" Alignment="Right" SortKey="Cargo" Binding="{Binding Cargo}"/>
+                            <Shared:RecordColumn Group="Performance" Header="Range" Unit="km" Width="120" Alignment="Right" SortKey="Range" Binding="{Binding Range}"/>
+                            <Shared:RecordColumn Header="Cruise" Unit="km/h" Width="110" Alignment="Right" SortKey="Cruise" Binding="{Binding Cruise}"/>
+                            <Shared:RecordColumn Header="Runway" Unit="m" Width="100" Alignment="Right" SortKey="Runway" Binding="{Binding Runway}"/>
+                            <Shared:RecordColumn Group="Running costs" Header="MTOW" Unit="t" Width="100" Alignment="Right" SortKey="TakeoffWeight" Binding="{Binding TakeoffWeight}"/>
+                            <Shared:RecordColumn Header="Fuel" Unit="L/km" Width="120" Alignment="Right" SortKey="Fuel" Binding="{Binding Fuel}"/>
                             <Shared:RecordColumn Group="Crew" Header="Cockpit" Width="85" Alignment="Right" SortKey="FlightCrew" Binding="{Binding FlightCrew}"/>
                             <Shared:RecordColumn Header="Cabin" Width="70" Alignment="Right" SortKey="CabinCrew" Binding="{Binding CabinCrew}"/>
-                            <Shared:RecordColumn Header="Price" Width="140" Alignment="Right" SortKey="Price" Binding="{Binding Price}"/>
+                            <Shared:RecordColumn Header="Price" Width="140" Alignment="Right" SortKey="Price" Prefix="{Binding PricePrefix}" Binding="{Binding Price}"/>
                         </Shared:RecordTable.Columns>
                     </Shared:RecordTable>
                 </ScrollViewer>

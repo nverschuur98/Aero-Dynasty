@@ -57,6 +57,8 @@ namespace AeroDynasty.ViewModels.Airliners
         public string FlightCrew { get; }
         public string CabinCrew { get; }
         public string Price { get; }
+        /// <summary>Written before <see cref="Price"/>: the currency symbol, with "from" on a family heading.</summary>
+        public string PricePrefix { get; }
 
         /// <summary>One aircraft model.</summary>
         public AircraftRowViewModel(AircraftModel model, bool isVariant)
@@ -82,7 +84,8 @@ namespace AeroDynasty.ViewModels.Airliners
             Fuel = Litres(model.FuelConsumptionRate);
             FlightCrew = Number(model.FlightCrew);
             CabinCrew = Number(model.CabinCrew);
-            Price = model.Price.Currency.FormatWhole(model.Price.Amount);
+            PricePrefix = model.Price.Currency.Symbol;
+            Price = Number(model.Price.Amount);
         }
 
         /// <summary>A family heading: each column shows the spread of its variants.</summary>
@@ -107,7 +110,8 @@ namespace AeroDynasty.ViewModels.Airliners
             CabinCrew = Spread(models.Select(m => (double)m.CabinCrew), Number);
 
             var cheapest = models.OrderBy(m => m.Price.Amount).First().Price;
-            Price = "from " + cheapest.Currency.FormatWhole(cheapest.Amount);
+            PricePrefix = "from " + cheapest.Currency.Symbol;
+            Price = Number(cheapest.Amount);
         }
 
         /// <summary>Reorders a family's variants. The table has to be rebuilt to show it.</summary>

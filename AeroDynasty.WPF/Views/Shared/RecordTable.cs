@@ -362,7 +362,56 @@ namespace AeroDynasty.WPF.Views.Shared
             if (column.Binding != null)
                 text.SetBinding(TextBlock.TextProperty, column.Binding);
 
-            return new DataTemplate { VisualTree = text };
+            if (column.Prefix == null && string.IsNullOrEmpty(column.Unit))
+                return new DataTemplate { VisualTree = text };
+
+            return BuildUnitTemplate(column, text);
+        }
+
+        // The value with its unit in muted text beside it. A cell with nothing in it (the lone en dash)
+        // shows no unit.
+        private static DataTemplate BuildUnitTemplate(RecordColumn column, FrameworkElementFactory value)
+        {
+            FrameworkElementFactory line = new FrameworkElementFactory(typeof(StackPanel));
+            line.SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
+            line.SetValue(FrameworkElement.HorizontalAlignmentProperty, column.Alignment);
+
+            List<string> units = new List<string>();
+
+            if (column.Prefix != null)
+            {
+                FrameworkElementFactory prefix = BuildUnit("Prefix", new Thickness(0));
+                prefix.SetBinding(TextBlock.TextProperty, column.Prefix);
+                line.AppendChild(prefix);
+                units.Add("Prefix");
+            }
+
+            line.AppendChild(value);
+
+            if (!string.IsNullOrEmpty(column.Unit))
+            {
+                FrameworkElementFactory unit = BuildUnit("Unit", new Thickness(3, 0, 0, 0));
+                unit.SetValue(TextBlock.TextProperty, column.Unit);
+                line.AppendChild(unit);
+                units.Add("Unit");
+            }
+
+            DataTemplate template = new DataTemplate { VisualTree = line };
+
+            DataTrigger empty = new DataTrigger { Binding = column.Binding, Value = "\u2013" };
+            foreach (string name in units)
+                empty.Setters.Add(new Setter(UIElement.VisibilityProperty, Visibility.Collapsed, name));
+            template.Triggers.Add(empty);
+
+            return template;
+        }
+
+        private static FrameworkElementFactory BuildUnit(string name, Thickness margin)
+        {
+            FrameworkElementFactory unit = new FrameworkElementFactory(typeof(TextBlock), name);
+            unit.SetValue(FrameworkElement.StyleProperty, FindStyle("TableCellUnit"));
+            unit.SetValue(FrameworkElement.MarginProperty, margin);
+            return unit;
         }
 
         private static Style FindStyle(string key) => Application.Current?.Resources[key] as Style;

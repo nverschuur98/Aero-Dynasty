@@ -112,6 +112,11 @@
         <Setter Property="Opacity" Value="0.55"/>
     </Style>
 
+    <!-- A unit beside a value ("km", "$"): muted, so the value is what the eye finds. -->
+    <Style x:Key="TableCellUnit" TargetType="TextBlock" BasedOn="{StaticResource TableCellText}">
+        <Setter Property="Opacity" Value="0.45"/>
+    </Style>
+
     <Style x:Key="TableCellNumber" TargetType="TextBlock" BasedOn="{StaticResource TableCellText}">
         <Setter Property="TextAlignment" Value="Right"/>
         <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
