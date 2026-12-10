@@ -829,6 +829,9 @@ namespace AeroDynasty.Core.Utilities
                 aircraft.GetProperty("SeatsAbreast").GetInt32(),
                 manufacturer);
 
+            if (aircraft.TryGetProperty("TotalBuilt", out JsonElement totalBuilt))
+                aircraftModel.TotalBuilt = totalBuilt.GetInt32();
+
             DateTime startDate;
             DateTime endDate;
 

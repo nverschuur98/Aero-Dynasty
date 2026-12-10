@@ -41,6 +41,11 @@ namespace AeroDynasty.Core.Models.AircraftModels
         public int CabinLength { get; private set; }
         /// <summary>Economy seats side by side. 0 for a type without a passenger cabin.</summary>
         public int SeatsAbreast { get; private set; }
+        /// <summary>
+        /// How many were built over the type's whole production run. Only weighs how often it turns up on the
+        /// used market. 0 when unknown, which keeps it off that market.
+        /// </summary>
+        public int TotalBuilt { get; set; }
         public Manufacturer Manufacturer { get; private set; }
         public string FormattedIntroductionDate => StartDate.ToString("dd-MMM-yyyy");
         public string FormattedRetirementDate => EndDate.ToString("dd-MMM-yyyy");
