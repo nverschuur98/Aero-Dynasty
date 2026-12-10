@@ -137,6 +137,8 @@ Entries are numbered in the rough order they were found; numbering is stable onc
 
 65. ~~**Route page donut labelled all ticket income "Ticket Income (Economy)"** (`RouteViewModel.BuildFinancialDonutSlices`): the slice holds every cabin class's income.~~ **Fixed 2026-12-10**, relabelled "Ticket Income" (found and fixed while adding the per-category cost slices).
 
+66. **Open - found 2026-12-10 working out a flight cost check (read from source, not reproduced).** `GlobalModifiers.UpdateFuelPrice` rounds the new fuel price to 4 decimals, but stores it in `CurrentFuelPrice.Amount`, and the `Price.Amount` setter rounds to 2. The price therefore moves only in whole cents, and a daily nudge under half a cent is lost. In 1946 (0.04) one step changes fuel cost by 25%. A fix changes simulation results, so ask first.
+
 ## Pending / easy to lose track of (not bugs)
 
 - **`AirportData.json` `HistoricalAccurate` flag — JSON-only, deliberately not wired.** Optional top-level `"HistoricalAccurate": true` marks an entry whose history (dates, name changes, runway timeline, size) has been fact-checked against real sources (vs. the approximate bulk seed data). Author-side filter only — nothing reads it, no `Airport` property, no game behaviour. Absent ⇒ unverified. Wiring it (model + `TryGetProperty` loader read + a UI filter) is proposal-gated; **don't** use `GetProperty` for it (throws on the ~4650 entries without the key). See [data_models.md](data_models.md)'s Airport section.
