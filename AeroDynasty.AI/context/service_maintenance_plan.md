@@ -1,7 +1,7 @@
 ---
 title: Service levels and Maintenance screen - implementation plan
 scope: AeroDynasty.Core (service levels, costs, demand, save), AeroDynasty (two Management pages, popups)
-status: IN PROGRESS. Phase 0 answered and phase 1 written 2026-12-10 (not compiled or run; waiting for the user to test).
+status: IN PROGRESS. Phases 0-1 done and tested; phase 2 written 2026-12-10 (not compiled or run; waiting for the user to test).
 ---
 
 # Service levels and Maintenance

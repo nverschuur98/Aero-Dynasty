@@ -50,6 +50,29 @@ namespace AeroDynasty.Core.Models.AirlineModels
         }
         public Country Country { get; set; }
 
+        private IReadOnlyList<ServiceLevel> _serviceLevels = new[] { ServiceLevel.CreateStandard() };
+
+        /// <summary>
+        /// This airline's service levels, Standard always among them. Replaced as a whole, never edited in
+        /// place; change it through ServiceLevelService.
+        /// </summary>
+        public IReadOnlyList<ServiceLevel> ServiceLevels
+        {
+            get => _serviceLevels;
+            internal set
+            {
+                _serviceLevels = value;
+                OnPropertyChanged(nameof(ServiceLevels));
+            }
+        }
+
+        /// <summary>The level with this id, or Standard if there is none.</summary>
+        public ServiceLevel GetServiceLevel(string id)
+        {
+            IReadOnlyList<ServiceLevel> levels = _serviceLevels;
+            return levels.FirstOrDefault(l => l.Id == id) ?? levels.First(l => l.IsStandard);
+        }
+
         /// <summary>
         /// This airline's hubs, the first one being the home hub. Grant one through HubService, so the
         /// rules for opening a hub apply to every airline alike.

@@ -577,6 +577,10 @@ namespace AeroDynasty.Core.Utilities
                     foreach (JsonProperty line in finances.EnumerateObject())
                         ReadHistorySeriesInto(airline.Finances.GetOrAdd(line.Name), line.Value);
 
+                // A save from before service levels has none: the airline keeps its seeded Standard
+                if (root.TryGetProperty("ServiceLevels", out JsonElement serviceLevels))
+                    airline.ServiceLevels = ReadServiceLevels(serviceLevels);
+
                 // Ensure that this airline is added to the GameData singleton
                 //GameData.Instance.Airlines.Add(airline);
 
@@ -610,6 +614,22 @@ namespace AeroDynasty.Core.Utilities
             }
             writer.WriteEndArray();
 
+            // Catering is [Economy, PremiumEconomy, Business, First]
+            writer.WriteStartArray("ServiceLevels");
+            foreach (ServiceLevel level in value.ServiceLevels)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("Id", level.Id);
+                writer.WriteString("Name", level.Name);
+                writer.WriteString("Crew", level.Crew.ToString());
+                writer.WriteStartArray("Catering");
+                foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
+                    writer.WriteStringValue(level.GetCatering(cabinClass).ToString());
+                writer.WriteEndArray();
+                writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
+
             writer.WriteStartArray("ResearchedTechnologyIDs");
             foreach (string id in value.ResearchedTechnologyIDs)
                 writer.WriteStringValue(id);
@@ -635,6 +655,30 @@ namespace AeroDynasty.Core.Utilities
             writer.WriteEndObject();
 
             writer.WriteEndObject();
+        }
+
+        private static List<ServiceLevel> ReadServiceLevels(JsonElement array)
+        {
+            CabinClass[] cabinClasses = (CabinClass[])Enum.GetValues(typeof(CabinClass));
+            List<ServiceLevel> levels = new List<ServiceLevel>();
+
+            foreach (JsonElement element in array.EnumerateArray())
+            {
+                Enum.TryParse(element.GetProperty("Crew").GetString(), out CabinCrewLevel crew);
+
+                JsonElement cateringArray = element.GetProperty("Catering");
+                Dictionary<CabinClass, CateringLevel> catering = new Dictionary<CabinClass, CateringLevel>();
+                for (int i = 0; i < cabinClasses.Length && i < cateringArray.GetArrayLength(); i++)
+                    if (Enum.TryParse(cateringArray[i].GetString(), out CateringLevel level))
+                        catering[cabinClasses[i]] = level;
+
+                levels.Add(new ServiceLevel(element.GetProperty("Id").GetString(), element.GetProperty("Name").GetString(), crew, catering));
+            }
+
+            if (!levels.Any(l => l.IsStandard))
+                levels.Insert(0, ServiceLevel.CreateStandard());
+
+            return levels;
         }
 
         // Compact positional arrays ([["yyyy-MM", value], ...] / [["yyyy", value], ...]), zero entries
@@ -883,6 +927,10 @@ namespace AeroDynasty.Core.Utilities
                         route.SetClassEnabled(cabinClasses[i], enabledClassesArray[i].GetBoolean());
                 }
 
+                // An older save, or an id its airline no longer has, reads as Standard
+                if (root.TryGetProperty("ServiceLevel", out JsonElement serviceLevelId))
+                    route.ServiceLevelId = serviceLevelId.GetString();
+
                 // Add assigned airliners to route
                 foreach(var value in assignedAirliners)
                 {
@@ -933,6 +981,8 @@ namespace AeroDynasty.Core.Utilities
             foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
                 writer.WriteBooleanValue(value.IsClassEnabled(cabinClass));
             writer.WriteEndArray();
+
+            writer.WriteString("ServiceLevel", value.ServiceLevelId);
 
             // Write all assigned airliners
             writer.WriteStartArray("AssignedAirliners");

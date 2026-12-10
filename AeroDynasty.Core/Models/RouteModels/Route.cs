@@ -80,6 +80,22 @@ namespace AeroDynasty.Core.Models.RouteModels
         public string Name { get => (Origin?.ICAO ?? string.Empty) + " - " + (Destination?.ICAO ?? string.Empty); }
         public Airline Owner { get => _owner; }
 
+        private string _serviceLevelId = ServiceLevel.StandardId;
+
+        /// <summary>Which of the owner's service levels this route flies with; set it through ServiceLevelService.</summary>
+        public string ServiceLevelId
+        {
+            get => _serviceLevelId;
+            internal set
+            {
+                _serviceLevelId = value;
+                OnPropertyChanged(nameof(ServiceLevelId));
+                OnPropertyChanged(nameof(ServiceLevel));
+            }
+        }
+
+        public ServiceLevel ServiceLevel => Owner.GetServiceLevel(ServiceLevelId);
+
         /// <summary>
         /// What passengers are expected to be willing to pay on average for Economy on this route,
         /// given its distance, current fuel price, and the origin/destination airports' market size.
