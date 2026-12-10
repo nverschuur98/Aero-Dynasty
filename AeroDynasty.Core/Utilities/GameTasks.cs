@@ -94,6 +94,7 @@ namespace AeroDynasty.Core.Utilities
             Price currentFuelPrice = GameData.Instance.GlobalModifiers.CurrentFuelPrice;
             DateTime currentDate = GameState.Instance.CurrentDate;
             DayOfWeek currentDay = currentDate.DayOfWeek;
+            double priceLevel = GameData.Instance.GlobalModifiers.InflationIndex;
             List<RouteDemand> routeDemands = GameData.Instance.RouteDemands;
 
             // Check if routeDemands is not empty or null
@@ -153,7 +154,7 @@ namespace AeroDynasty.Core.Utilities
             // batch touches an airline's cash: each leg only queues its balance here.
             ConcurrentQueue<(Airline Owner, Price Balance)> legBalances = new ConcurrentQueue<(Airline Owner, Price Balance)>();
 
-            await RunBatched(groupedLegs, group => ProcessRouteGroup(group, currentDay, currentDate, currentFuelPrice, routeDemandLookup, legBalances));
+            await RunBatched(groupedLegs, group => ProcessRouteGroup(group, currentDay, currentDate, currentFuelPrice, priceLevel, routeDemandLookup, legBalances));
 
             // Every batch has finished - book one total per airline, on this thread only.
             foreach (var ownerBalances in legBalances.GroupBy(l => l.Owner))
@@ -181,7 +182,7 @@ namespace AeroDynasty.Core.Utilities
         /// </summary>
         private static void ProcessRouteGroup(
             IGrouping<(Airport Origin, Airport Destination), (Route Route, RouteSchedule Schedule, RouteLeg Leg)> group,
-            DayOfWeek currentDay, DateTime currentDate, Price currentFuelPrice,
+            DayOfWeek currentDay, DateTime currentDate, Price currentFuelPrice, double priceLevel,
             Dictionary<(Airport, Airport), RouteDemand> routeDemandLookup,
             ConcurrentQueue<(Airline Owner, Price Balance)> legBalances)
         {
@@ -230,7 +231,7 @@ namespace AeroDynasty.Core.Utilities
                 Dictionary<CabinClass, ClassBoardingResult> classResults = classResultsByLeg[leg];
 
                 Price fuelCosts = _flightCosts.GetFuelCosts(route.Distance, leg.AssignedAirliner.Model, currentFuelPrice);
-                Price airlinerCosts = _flightCosts.GetAirlinerCosts();
+                Price airlinerCosts = _flightCosts.GetAirlinerCosts(priceLevel);
 
                 // Update this specific flight's own statistics - Route.RouteStatistics is now a
                 // computed rollup of every ScheduledFlights entry's Statistics (see

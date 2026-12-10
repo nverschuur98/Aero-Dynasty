@@ -11,7 +11,10 @@ namespace AeroDynasty.Core.Services
     {
         Price GetFuelCosts(double distance, AircraftModel model, Price fuelPrice);
 
-        /// <summary>Everything a leg costs besides fuel.</summary>
-        Price GetAirlinerCosts();
+        /// <summary>
+        /// Everything a leg costs besides fuel, at the given price level (GlobalModifiers.InflationIndex).
+        /// Fuel takes none: its price history already includes inflation.
+        /// </summary>
+        Price GetAirlinerCosts(double priceLevel);
     }
 }

@@ -75,6 +75,13 @@ namespace AeroDynasty.Core.Utilities
                 GameState.Instance.CurrentDate = new DateTime(startYear, 1, 1);
 
                 GameData.Instance.SetupGameData();
+
+                // The data files hold 1946 money: bring the price level and every airline's cash to the
+                // start year.
+                GameData.Instance.GlobalModifiers.InflationIndex = GlobalModifiers.GetPriceLevel(GameData.Instance.Inflations, startYear);
+                foreach (Airline airline in GameData.Instance.Airlines)
+                    airline.CashBalance = airline.GetStartingCapital(startYear);
+
                 GameData.Instance.UserData.Airline = GameData.Instance.Airlines.First(a => a.Name == userAirline.Name);
 
                 GameState.Instance.PauseCommand.Execute(null);
@@ -373,14 +380,16 @@ namespace AeroDynasty.Core.Utilities
 
                     // Deserialize each JSON element separately using the corresponding converter
                     var gameState = JsonSerializer.Deserialize<GameState>(state.GetProperty("State").GetRawText(), options);
-                    var airlines = JsonSerializer.Deserialize<List<Airline>>(data.GetProperty("Airlines").GetRawText(), options);
-                    var userData = JsonSerializer.Deserialize<UserData>(data.GetProperty("UserData").GetRawText(), options);
 
                     // Restores CurrentFuelPrice/CurrentGlobalPassengers to their exact saved values -
                     // both are smoothed, path-dependent values that drift slowly over real gameplay
                     // (see GlobalModifiers.UpdateFuelPrice/UpdateGlobalPassengers), so this has to be a
-                    // real restore, not a reset to the year's raw baseline.
+                    // real restore, not a reset to the year's raw baseline. Read before the airlines:
+                    // their research budget cap follows the restored InflationIndex.
                     var globalModifiers = JsonSerializer.Deserialize<GlobalModifiers>(data.GetProperty("GlobalModifiers").GetRawText(), options);
+
+                    var airlines = JsonSerializer.Deserialize<List<Airline>>(data.GetProperty("Airlines").GetRawText(), options);
+                    var userData = JsonSerializer.Deserialize<UserData>(data.GetProperty("UserData").GetRawText(), options);
 
 #if DEBUG
                     Debug.WriteLine($"[SaveGameManager] LoadGame: core data (state/airlines/userData/globalModifiers) deserialized at {stopwatch.ElapsedMilliseconds} ms - {airlines.Count} airlines, date {gameState.CurrentDate:yyyy-MM-dd}.");

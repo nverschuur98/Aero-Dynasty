@@ -1,6 +1,7 @@
 ﻿using AeroDynasty.Core.Enums;
 using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Models.TechnologyModels;
+using AeroDynasty.Core.Utilities;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -75,6 +76,15 @@ namespace AeroDynasty.Core.Models.AirlineModels
             }
         }
 
+        /// <summary>The cash from the data file, in <see cref="GlobalModifiers.PriceBaseYear"/> money. Never changes.</summary>
+        private readonly double _seedCapital;
+
+        /// <summary>The cash a game starting in <paramref name="startYear"/> gives this airline, inflation included.</summary>
+        public Price GetStartingCapital(int startYear)
+        {
+            return new Price(_seedCapital) * GlobalModifiers.GetPriceLevel(GameData.Instance.Inflations, startYear);
+        }
+
         public Price CashBalance
         {
             get
@@ -100,6 +110,7 @@ namespace AeroDynasty.Core.Models.AirlineModels
             Name = name;
             Country = country;
             CashBalance = cashbalance;
+            _seedCapital = cashbalance.Amount;
             OverallReputation = new Rating(overallReputation);
 
             foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))

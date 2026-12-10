@@ -2,6 +2,7 @@ using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.AirportModels;
 using AeroDynasty.Core.Services;
 using AeroDynasty.Core.Utilities;
+using AeroDynasty.Core.Models.Core;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -76,6 +77,7 @@ namespace AeroDynasty.ViewModels.Settings
                 _selectedStartingYear = value;
                 OnPropertyChanged(nameof(SelectedStartingYear));
                 OnPropertyChanged(nameof(EraCaption));
+                OnPropertyChanged(nameof(StartingCapital));
                 RaiseStepValidity();
                 RebuildHubAirports(); // the hub list is scoped to airports active in this year
             }
@@ -187,12 +189,16 @@ namespace AeroDynasty.ViewModels.Settings
             {
                 _selectedAirline = value;
                 OnPropertyChanged(nameof(SelectedAirline));
+                OnPropertyChanged(nameof(StartingCapital));
                 OnPropertyChanged(nameof(HubFilterLabel));
                 RaiseStepValidity();
                 SelectedHub = null;    // a different airline means a different hub
                 RebuildHubAirports();
             }
         }
+
+        /// <summary>The cash the selected airline starts with in the selected year, inflation included.</summary>
+        public Price StartingCapital => _selectedAirline?.GetStartingCapital(_selectedStartingYear);
 
         // ---- Step 4: Home hub ------------------------------------------------------------
 

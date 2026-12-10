@@ -15,7 +15,11 @@ namespace AeroDynasty.Core.Models.AircraftModels
     {
         public string Name { get; private set; }
         public string Family { get; private set; }
-        public Price Price { get; private set; }
+        /// <summary>The price at introduction, as written in the data file.</summary>
+        public Price ListPrice { get; private set; }
+
+        /// <summary>What the aircraft costs today: <see cref="ListPrice"/> plus the inflation since its introduction.</summary>
+        public Price Price => ListPrice * GetInflationSinceIntroduction();
         public AircraftType Type { get; private set; }
         public EngineType EngineType { get; private set; }
         public int CruisingSpeed { get; private set; } //in km/h
@@ -46,7 +50,7 @@ namespace AeroDynasty.Core.Models.AircraftModels
         {
             Name = name;
             Family = family;
-            Price = price;
+            ListPrice = price;
             Type = type;
             EngineType = engineType;
             CruisingSpeed = cruisingSpeed;
@@ -57,6 +61,19 @@ namespace AeroDynasty.Core.Models.AircraftModels
             FuelConsumptionRate = fuelConsumptionRate;
             OperatingCostRate = operatingCostRate;
             Manufacturer = manufacturer;
+        }
+
+        // 1.0 in the year of introduction (and before it). There are no inflation figures before
+        // GlobalModifiers.PriceBaseYear, so an older type's list price counts as that year's money.
+        private double GetInflationSinceIntroduction()
+        {
+            int introductionYear = Math.Max(StartDate.Year, GlobalModifiers.PriceBaseYear);
+
+            if (GameState.Instance.CurrentDate.Year <= introductionYear)
+                return 1.0;
+
+            return GameData.Instance.GlobalModifiers.InflationIndex
+                / GlobalModifiers.GetPriceLevel(GameData.Instance.Inflations, introductionYear);
         }
 
         /// <summary>

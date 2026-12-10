@@ -1,4 +1,6 @@
 using AeroDynasty.Core.Models.Core;
+using AeroDynasty.Core.Utilities;
+using System;
 
 namespace AeroDynasty.Core.Models.TechnologyModels
 {
@@ -10,11 +12,17 @@ namespace AeroDynasty.Core.Models.TechnologyModels
     /// </summary>
     public class ResearchProgram : _BaseModel
     {
-        /// <summary>Research points produced per dollar of monthly budget. $60k/mo ≈ 300 pts/mo. Tunable.</summary>
+        /// <summary>Research points per 1946 dollar of monthly budget. $60k/mo ≈ 300 pts/mo in 1946. Tunable.</summary>
         public const double PointsPerDollar = 0.005;
 
-        /// <summary>Most an airline can spend per month; also the end of the Research screen's slider.</summary>
-        public const double BudgetMax = 250000;
+        private const double _baseBudgetMax = 250000; // in 1946 money
+
+        /// <summary>
+        /// Most an airline can spend per month today; also the end of the Research screen's slider.
+        /// Follows inflation, rounded to the slider's $10,000 step.
+        /// </summary>
+        public static double BudgetMax =>
+            Math.Round(_baseBudgetMax * GameData.Instance.GlobalModifiers.InflationIndex / 10000) * 10000;
 
         private Price _monthlyBudget = new Price(0);
         private double _researchPoints;
@@ -49,7 +57,11 @@ namespace AeroDynasty.Core.Models.TechnologyModels
             }
         }
 
-        /// <summary>Research points this budget yields in one month. The single money-to-points unit boundary.</summary>
-        public double MonthlyPointYield() => MonthlyBudget.Amount * PointsPerDollar;
+        /// <summary>
+        /// Research points this budget yields in one month. The single money-to-points unit boundary.
+        /// The budget is deflated first, so inflation does not make research cheaper.
+        /// </summary>
+        public double MonthlyPointYield() =>
+            MonthlyBudget.Amount / GameData.Instance.GlobalModifiers.InflationIndex * PointsPerDollar;
     }
 }

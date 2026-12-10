@@ -34,11 +34,15 @@ namespace AeroDynasty.Core.Models.Core
             }
         }
 
+        /// <summary>The year whose money every amount in the data files is written in: price level 1.0.</summary>
+        public const int PriceBaseYear = 1946;
+
         private double _inflationIndex = 1.0;
         /// <summary>
-        /// Cumulative price level since the game started (1.0 at Jan 1946). Compounds by each year's
-        /// inflation rate every January (see GameTasks.CalculateInflation). Path-dependent - restored
-        /// from the save, never reset. Route.GetTargetTicketPrice scales by this so advisory fares keep
+        /// Price level relative to <see cref="PriceBaseYear"/>, whatever year the game started: New Game
+        /// seeds it with <see cref="GetPriceLevel"/> and it then compounds by each year's inflation rate
+        /// every January (see GameTasks.CalculateInflation). Restored from the save, never reset.
+        /// Route.GetTargetTicketPrice scales by this so advisory fares keep
         /// pace with inflation for everyone; the "inflation_indexed_pricing" tech does the same for the
         /// player's actual set prices.
         /// </summary>
@@ -129,6 +133,25 @@ namespace AeroDynasty.Core.Models.Core
             newGlobalPassengers = Math.Min(max, Math.Max(min, newGlobalPassengers));
 
             this.CurrentGlobalPassengers = Math.Round(newGlobalPassengers, 2);
+        }
+
+        /// <summary>
+        /// The price level of <paramref name="year"/>: the compounded rates of every year after
+        /// <see cref="PriceBaseYear"/> up to and including it (1.0 for the base year or earlier). The same
+        /// steps <see cref="ApplyInflation"/> takes in play, so a late start and a played-through game agree.
+        /// A year without a rate is skipped.
+        /// </summary>
+        public static double GetPriceLevel(IReadOnlyDictionary<int, double> annualRatesPercent, int year)
+        {
+            double level = 1.0;
+
+            for (int y = PriceBaseYear + 1; y <= year; y++)
+            {
+                if (annualRatesPercent.TryGetValue(y, out double rate))
+                    level *= 1.0 + rate / 100.0;
+            }
+
+            return level;
         }
 
         /// <summary>Compounds <see cref="InflationIndex"/> by one year's inflation rate (a percentage, e.g. 3.5).</summary>

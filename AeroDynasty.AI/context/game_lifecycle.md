@@ -123,6 +123,7 @@ public static async void NewGame(Airline userAirline, int startYear, Airport hub
         GameState.Instance.SetupGameState();                              // sync
         GameState.Instance.CurrentDate = new DateTime(startYear, 1, 1);   // sync
         GameData.Instance.SetupGameData();                                // sync - reloads EVERYTHING again
+        // seeds InflationIndex for startYear and scales every airline's cash by it
         GameData.Instance.UserData.Airline =
             GameData.Instance.Airlines.First(a => a.Name == userAirline.Name);   // sync
         GameState.Instance.PauseCommand.Execute(null);      // sync

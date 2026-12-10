@@ -141,6 +141,7 @@ namespace AeroDynasty.ViewModels.Management
 
         public void Refresh()
         {
+            OnPropertyChanged(nameof(BudgetMax));
             OnPropertyChanged(nameof(ResearchPoints));
             OnPropertyChanged(nameof(PointsPerMonth));
             OnPropertyChanged(nameof(PointsSummary));

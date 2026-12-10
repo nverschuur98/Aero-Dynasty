@@ -28,7 +28,7 @@ optional `IsResearched` (pre-researched baseline nodes), `Effects[]`. Loaded by
 **Models** (`AeroDynasty.Core/Models/`): `TechnologyModels/Technology.cs` (`_BaseModel`; only
 `IsResearched` mutates at runtime), `TechnologyModels/TechnologyEffect.cs` (`Type` +
 `CabinClass?` + `Amount`), `TechnologyModels/ResearchProgram.cs` (`MonthlyBudget` `Price`,
-`ResearchPoints` `double`, `MonthlyPointYield()`; consts `PointsPerDollar = 0.005`, `BudgetMax = 250000`),
+`ResearchPoints` `double`, `MonthlyPointYield()`; `PointsPerDollar = 0.005` per 1946 dollar, `BudgetMax` = 250,000 x `InflationIndex`),
 `Core/HistorySeries.cs` (see "Generalised history model" below), `AirlineModels/AirlineFinances.cs`.
 Enums in `Enums/TechnologyEnums.cs`: `TechnologyBranch`, `TechnologyEffectType`
 (`UnlocksCabinClass`, `Reputation`, `ClassReputation` — the only effect types wired in v1).
@@ -62,7 +62,7 @@ Enums in `Enums/TechnologyEnums.cs`: `TechnologyBranch`, `TechnologyEffectType`
   from parallel batches while `Research` can mutate the set — race, low probability, cheap hoist
   fix noted in `known_bugs.md`.
 
-**World inflation** (step 8): `GlobalModifiers.InflationIndex` (`double`, 1.0 at Jan 1946) compounds by
+**World inflation** (step 8): `GlobalModifiers.InflationIndex` (`double`, price level relative to 1946, seeded from the start year) compounds by
 each year's rate every January via `GameTasks.CalculateInflation` (monthly task, acts in January
 only), reading `GameData.Inflations` (`LoadInflations()` ← `Assets/InflationData.json`'s
 `inflation_data` map). `Route.GetTargetTicketPrice(class)` is multiplied by `InflationIndex` so the
@@ -144,8 +144,8 @@ lever, not a comfort standard — no lag penalty for skipping it), no prerequisi
 **Design questions — resolved as built** (see "As built (v1)" above):
 1. *Player-only or whole-economy?* → **whole-economy**: `Route.GetTargetTicketPrice` × `InflationIndex`
    for every airline, so the advisory rate never drifts away from the player's escalating fares. The
-   node adds the player's *own* `GetTicketPrice` escalation on top. (The hardcoded $1000/flight
-   `airlinerCosts` and future staff/loan costs do **not** inflate yet — post-v1.)
+   node adds the player's *own* `GetTicketPrice` escalation on top. (Since 2026-12-10 the flat
+   $1000/flight, aircraft prices, starting cash and research money follow the index too.)
 2. *Cadence* → **annual, each January** (`GameTasks.CalculateInflation` + `ResearchManager` both act on `Month == 1`).
 3. *Scope* → every `GetTicketPrice(class)` on the routes of an airline that researched it.
 

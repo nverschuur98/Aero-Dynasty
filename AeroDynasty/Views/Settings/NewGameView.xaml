@@ -338,7 +338,7 @@
 
                                             <TextBlock Grid.Row="1" Grid.Column="0" Style="{StaticResource SpecLabel}" Text="Starting capital"/>
                                             <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource SpecValue}"
-                                                       Text="{Binding SelectedAirline.CashBalance.Amount, StringFormat={}{0:C0}}"/>
+                                                       Text="{Binding StartingCapital.Amount, StringFormat={}{0:C0}}"/>
 
                                             <TextBlock Grid.Row="2" Grid.Column="0" Style="{StaticResource SpecLabel}" Text="Reputation"/>
                                             <Shared:StarRating Grid.Row="2" Grid.Column="1" HorizontalAlignment="Left"

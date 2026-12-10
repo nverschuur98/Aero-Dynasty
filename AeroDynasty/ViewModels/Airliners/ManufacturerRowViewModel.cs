@@ -24,7 +24,7 @@ namespace AeroDynasty.ViewModels.Airliners
         /// <summary>Models introduced and not yet retired on the current game date.</summary>
         public string OrderableText { get; }
 
-        /// <summary>The lowest list price among the orderable models.</summary>
+        /// <summary>The lowest current price among the orderable models.</summary>
         public string CheapestText { get; }
 
         /// <summary>How many of the player's airliners are theirs.</summary>
