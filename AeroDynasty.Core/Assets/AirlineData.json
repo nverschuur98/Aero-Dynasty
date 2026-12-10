@@ -1,61 +1,61 @@
 [
   {
     "Name": "Pan American World Airways",
-    "Cash Balance": 5000000,
+    "Cash Balance": 1250000,
     "Reputation": 4.5,
     "CountryCode": "US"
   },
   {
     "Name": "Trans World Airlines (TWA)",
-    "Cash Balance": 4500000,
+    "Cash Balance": 1130000,
     "Reputation": 4.0,
     "CountryCode": "US"
   },
   {
     "Name": "British Overseas Airways Corporation (BOAC)",
-    "Cash Balance": 4000000,
+    "Cash Balance": 1000000,
     "Reputation": 4.0,
     "CountryCode": "GB"
   },
   {
     "Name": "American Airlines",
-    "Cash Balance": 4800000,
+    "Cash Balance": 1200000,
     "Reputation": 4.5,
     "CountryCode": "US"
   },
   {
     "Name": "KLM Royal Dutch Airlines",
-    "Cash Balance": 4200000,
+    "Cash Balance": 1050000,
     "Reputation": 4.0,
     "CountryCode": "NL"
   },
   {
     "Name": "Air France",
-    "Cash Balance": 4100000,
+    "Cash Balance": 1030000,
     "Reputation": 4.0,
     "CountryCode": "FR"
   },
   {
     "Name": "Lufthansa",
-    "Cash Balance": 3500000,
+    "Cash Balance": 880000,
     "Reputation": 3.5,
     "CountryCode": "DE"
   },
   {
     "Name": "Qantas Empire Airways",
-    "Cash Balance": 3700000,
+    "Cash Balance": 930000,
     "Reputation": 4.0,
     "CountryCode": "AU"
   },
   {
     "Name": "Scandinavian Airlines System (SAS)",
-    "Cash Balance": 3600000,
+    "Cash Balance": 900000,
     "Reputation": 3.5,
     "CountryCode": "SE"
   },
   {
     "Name": "United Airlines",
-    "Cash Balance": 4700000,
+    "Cash Balance": 1180000,
     "Reputation": 4.5,
     "CountryCode": "US"
   }
