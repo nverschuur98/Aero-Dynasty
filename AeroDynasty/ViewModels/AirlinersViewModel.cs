@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -33,7 +34,9 @@ namespace AeroDynasty.ViewModels
 
         // The sidebar under the menu: who is being bought from, and the basket on the buying pages.
         public Manufacturer SidebarManufacturer => (_currentDetailContent as ManufacturerViewModel)?.Manufacturer;
-        public bool ShowBasket => IsManufacturersActive || IsUsedMarketActive;
+        // Only with something in it, or something to say (a used airliner that dropped out of it)
+        public bool ShowBasket => (IsManufacturersActive || IsUsedMarketActive)
+            && (BasketCard.Basket.Count > 0 || BasketCard.Basket.Notice != null);
         public BasketCardViewModel BasketCard { get; } = new BasketCardViewModel();
 
         // Sidebar highlight - "Manufacturers" stays lit while viewing one manufacturer's catalog too.
@@ -54,9 +57,13 @@ namespace AeroDynasty.ViewModels
             NavigateFleetCommand = new RelayCommand(NavigateFleet);
             NavigateUsedMarketCommand = new RelayCommand(() => CurrentDetailContent = new UsedMarketViewModel());
             NavigateManufacturersCommand = new RelayCommand(NavigateManufacturers);
+
+            // Weakly, as the basket outlives this screen. An empty name means every property.
+            PropertyChangedEventManager.AddHandler(BasketCard.Basket, OnBasketChanged, string.Empty);
         }
 
         // Private funcs
+        private void OnBasketChanged(object sender, PropertyChangedEventArgs e) => OnPropertyChanged(nameof(ShowBasket));
 
 
         // Public funcs
