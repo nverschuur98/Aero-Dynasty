@@ -22,7 +22,7 @@ namespace AeroDynasty.ViewModels.Routes
     /// <summary>
     /// Creating a new route (replaces EditRouteViewModel, whose four cascading dropdowns, $0 default
     /// price and missing duplicate check were known bugs #47/#48). One page, no steps: pick the From
-    /// airport, then see the destinations ranked by how many passengers want to go there (with distance,
+    /// airport (the home hub is preselected), then see the destinations ranked by how many passengers want to go there (with distance,
     /// rivals and which of your airliners can fly it), pick one, check the preview, set the starting
     /// prices (all researched cabins, preset to the market rate), and create - optionally straight into
     /// the planner.
@@ -177,6 +177,11 @@ namespace AeroDynasty.ViewModels.Routes
 
             BuildFlownAirports();
             RebuildMap();
+
+            // Start from the home hub; the player can still pick any other airport.
+            Airport hub = _owner.HomeHub?.Airport;
+            if (hub != null && hub.IsActive)
+                SelectedOrigin = hub;
         }
 
         // Private funcs
