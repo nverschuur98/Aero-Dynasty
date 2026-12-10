@@ -79,7 +79,7 @@ namespace AeroDynasty.ViewModels.Management
 
             DateTime today = GameState.Instance.CurrentDate;
             AverageAgeText = fleet.Count == 0
-                ? "–"
+                ? "â€“"
                 : fleet.Average(a => (today - a.ProductionDate).TotalDays / 365.25).ToString("0.0", CultureInfo.CurrentCulture) + " years";
 
             Rows = _allRows;
