@@ -51,6 +51,8 @@ Per [rules/token_optimization.md](../rules/token_optimization.md): the `rules/` 
 | Flight cost data: MTOW, crew, production end, historical cost trends and curve values, with sources (**research**) | [flight_costs_data_research.md](flight_costs_data_research.md) | 1 |
 | Service levels and Maintenance screen: sketch, decisions, phases (**closed** 2026-12-10, built and tested; as-built: data_models.md, simulation.md, workflow.md) | [service_maintenance_plan.md](service_maintenance_plan.md) | 1 |
 | Airline hubs: plan, built 2026-12-10 (as-built: data_models.md, game_lifecycle.md) | [hubs_plan.md](hubs_plan.md) | 1 |
+| Airliner buying pages: manufacturer, cabin configurator, basket, fleet (**proposal**, ask its approvals first) | [airliner_pages_plan.md](airliner_pages_plan.md) | 1 |
+| Used airliner market: mechanic design and page (**proposal**, needs Phase 0 of the pages plan) | [used_market_plan.md](used_market_plan.md) | 1 |
 | Every reusable AeroDynasty.WPF component + the color/icon/style system | [ui_components.md](ui_components.md) | 1 |
 | Navigation mechanism, ViewModel hierarchy, per-screen behavior | [workflow.md](workflow.md) | 1 |
 | Technology/Research system — as-built (v1 shipped 2026-08-29) + design backlog | [technology.md](technology.md) | 1 |
