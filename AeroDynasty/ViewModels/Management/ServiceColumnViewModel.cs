@@ -118,6 +118,18 @@ namespace AeroDynasty.ViewModels.Management
                 Catering.ToDictionary(c => c.CabinClass, c => c.Selected.Value));
         }
 
+        /// <summary>Whether the draft differs from the stored level.</summary>
+        public bool HasChanges
+        {
+            get
+            {
+                ServiceLevel stored = _airline.GetServiceLevel(Id);
+
+                return Name != stored.Name || Crew.Value != stored.Crew
+                    || Catering.Any(c => c.Selected.Value != stored.GetCatering(c.CabinClass));
+            }
+        }
+
         private void UpdateServed()
         {
             foreach (ServiceCateringCellViewModel cell in Catering)

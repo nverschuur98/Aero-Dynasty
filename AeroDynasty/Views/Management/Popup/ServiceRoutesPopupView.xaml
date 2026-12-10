@@ -7,26 +7,42 @@
              xmlns:Form="clr-namespace:AeroDynasty.WPF.Views.Form;assembly=AeroDynasty.WPF"
              xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
              mc:Ignorable="d"
-             d:DesignHeight="420" d:DesignWidth="600">
-    <StackPanel Width="600">
-        <DockPanel Margin="5,0,5,10">
-            <Menu:MenuButton DockPanel.Dock="Right" Label="Close" IsCompact="True" Command="{Binding CloseCommand}"/>
-            <TextBlock Text="Change a route's level in its row" Style="{StaticResource TableCellText}" Opacity="0.7"/>
-        </DockPanel>
+             d:DesignHeight="420" d:DesignWidth="780">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+    </UserControl.Resources>
 
-        <!-- The height limit keeps the table virtualized: the modal's own scroller gives it no bound -->
-        <Shared:RecordTable ItemsSource="{Binding Rows}" EmptyText="No routes use this level." MinHeight="90" MaxHeight="440">
-            <Shared:RecordTable.Columns>
-                <Shared:RecordColumn Header="Route" Width="250" Binding="{Binding Names}" TextStyle="{StaticResource TableCellPrimary}"/>
-                <Shared:RecordColumn Header="Code" Width="110" Binding="{Binding Code}"/>
-                <Shared:RecordColumn Header="Service level" Width="220">
-                    <Shared:RecordColumn.CellTemplate>
-                        <DataTemplate>
-                            <Form:ComboInput Width="200" ItemSource="{Binding Levels}" SelectedItem="{Binding Level}" DisplayMemberPath="Name"/>
-                        </DataTemplate>
-                    </Shared:RecordColumn.CellTemplate>
-                </Shared:RecordColumn>
-            </Shared:RecordTable.Columns>
-        </Shared:RecordTable>
-    </StackPanel>
+    <Grid Width="780">
+        <StackPanel Visibility="{Binding IsListing, Converter={StaticResource BoolToVisibility}}">
+            <DockPanel Margin="5,0,5,10">
+                <Menu:MenuButton DockPanel.Dock="Right" Label="Close" IsCompact="True" Command="{Binding CloseCommand}"/>
+                <TextBlock Text="Click a route to open it, or change its level in its row" Style="{StaticResource TableCellText}" Opacity="0.7"/>
+            </DockPanel>
+
+            <!-- The height limit keeps the table virtualized: the modal's own scroller gives it no bound -->
+            <Shared:RecordTable ItemsSource="{Binding Rows}" RowCommand="{Binding OpenRouteCommand}" EmptyText="No routes use this level."
+                                MinHeight="90" MaxHeight="440">
+                <Shared:RecordTable.Columns>
+                    <Shared:RecordColumn Header="Route" Width="430" Binding="{Binding Names}" TextStyle="{StaticResource TableCellPrimary}"/>
+                    <Shared:RecordColumn Header="Code" Width="110" Binding="{Binding Code}"/>
+                    <Shared:RecordColumn Header="Service level" Width="220">
+                        <Shared:RecordColumn.CellTemplate>
+                            <DataTemplate>
+                                <Form:ComboInput Width="200" ItemSource="{Binding Levels}" SelectedItem="{Binding Level}" DisplayMemberPath="Name"/>
+                            </DataTemplate>
+                        </Shared:RecordColumn.CellTemplate>
+                    </Shared:RecordColumn>
+                </Shared:RecordTable.Columns>
+            </Shared:RecordTable>
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding IsConfirming, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="The Service page has unsaved changes. Opening the route drops them." TextWrapping="Wrap"
+                       Style="{StaticResource TableCellText}" Margin="5,0"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="5,10,5,0">
+                <Menu:MenuButton Label="Stay here" Command="{Binding StayCommand}" Margin="0,0,5,0"/>
+                <Menu:MenuButton Label="Discard and open" Command="{Binding LeaveCommand}"/>
+            </StackPanel>
+        </StackPanel>
+    </Grid>
 </UserControl>

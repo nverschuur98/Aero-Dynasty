@@ -1,4 +1,6 @@
+using System;
 using System.Windows.Input;
+using AeroDynasty.Core.Models.RouteModels;
 using AeroDynasty.Core.Utilities;
 using AeroDynasty.ViewModels.Management;
 
@@ -38,6 +40,9 @@ namespace AeroDynasty.ViewModels
         public ICommand NavigateServiceCommand { get; }
         public ICommand NavigateMaintenanceCommand { get; }
 
+        // Bubbled up from the Service page so MainWindowViewModel can switch to the Routes section
+        public event Action<Route> RouteOpenRequest;
+
         public ManagementViewModel()
         {
             NavigateFinanceCommand = new RelayCommand(NavigateFinance);
@@ -53,7 +58,12 @@ namespace AeroDynasty.ViewModels
 
         private void NavigateResearch() => CurrentDetailContent = new ResearchViewModel();
 
-        private void NavigateService() => CurrentDetailContent = new ServiceViewModel();
+        private void NavigateService()
+        {
+            var content = new ServiceViewModel();
+            content.RouteOpenRequest += route => RouteOpenRequest?.Invoke(route);
+            CurrentDetailContent = content;
+        }
 
         private void NavigateMaintenance() => CurrentDetailContent = new MaintenanceViewModel();
     }

@@ -10,6 +10,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using AeroDynasty.WPF.Views.Form;
 
 namespace AeroDynasty.WPF.Views.Shared
 {
@@ -158,6 +159,7 @@ namespace AeroDynasty.WPF.Views.Shared
         private readonly ListView _list;
         private readonly TextBlock _empty;
         private GridView _view;
+        private ListViewItem _pressedRow;
         private readonly List<RecordColumn> _shown = new List<RecordColumn>(); // index-aligned with _view.Columns
         private readonly List<TextBlock> _titles = new List<TextBlock>();       // likewise, for the sort mark
 
@@ -178,6 +180,7 @@ namespace AeroDynasty.WPF.Views.Shared
             _list.SetBinding(ItemsControl.ItemsSourceProperty, new Binding(nameof(ItemsSource)) { Source = this });
             _list.SetBinding(Selector.SelectedItemProperty, new Binding(nameof(SelectedItem)) { Source = this, Mode = BindingMode.TwoWay });
 
+            _list.PreviewMouseLeftButtonDown += (s, e) => _pressedRow = FindClickedRow(e.OriginalSource);
             _list.PreviewMouseLeftButtonUp += List_MouseUp;
             _list.KeyDown += List_KeyDown;
             _list.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(List_Click));
@@ -443,24 +446,38 @@ namespace AeroDynasty.WPF.Views.Shared
 
         private void List_MouseUp(object sender, MouseButtonEventArgs e)
         {
-            DependencyObject source = e.OriginalSource as DependencyObject;
+            ListViewItem row = FindClickedRow(e.OriginalSource);
 
-            // Walk up from what was clicked: a button inside a cell keeps its own click; otherwise find the row.
+            // The press must have been on the same row: the click that closes a cell's open dropdown is
+            // pressed on the dropdown and released over a row, and must not open that row.
+            bool isClick = row != null && row == _pressedRow;
+            _pressedRow = null;
+
+            if (isClick)
+                RunRowCommand(row.DataContext);
+        }
+
+        // Walks up from what was clicked: a button or dropdown inside a cell keeps its own click (null);
+        // otherwise the row it is in.
+        private static ListViewItem FindClickedRow(object originalSource)
+        {
+            DependencyObject source = originalSource as DependencyObject;
+
             while (source != null && !(source is ListViewItem))
             {
-                if (source is ButtonBase)
-                    return;
+                if (source is ButtonBase || source is ComboBox || source is ComboInput)
+                    return null;
 
                 source = source is Visual ? VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source);
             }
 
-            if (source is ListViewItem row)
-                RunRowCommand(row.DataContext);
+            return source as ListViewItem;
         }
 
         private void List_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Enter && _list.SelectedItem != null)
+            // Enter typed into a cell's text field belongs to that field
+            if (e.Key == Key.Enter && _list.SelectedItem != null && !(e.OriginalSource is TextBoxBase))
             {
                 RunRowCommand(_list.SelectedItem);
                 e.Handled = true;

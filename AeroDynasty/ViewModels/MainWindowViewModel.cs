@@ -8,6 +8,7 @@ using System.Windows.Input;
 using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.AirportModels;
 using AeroDynasty.Core.Models.Core;
+using AeroDynasty.Core.Models.RouteModels;
 using AeroDynasty.Core.Utilities;
 
 namespace AeroDynasty.ViewModels
@@ -159,6 +160,19 @@ namespace AeroDynasty.ViewModels
             content.ShowAirport(airport);
             CurrentContent = content;
         }
+
+        /// <summary>
+        /// Cross-section navigation: the Routes section already showing one route's page, e.g. from the
+        /// routes of a service level under Management.
+        /// </summary>
+        private void NavigateToRoute(Route route)
+        {
+            var content = new RoutesViewModel();
+            content.AirportOpenRequest += NavigateToAirport;
+            content.ShowRoute(route);
+            CurrentContent = content;
+        }
+
         private void NavigateAirliners()
         {
             CurrentContent = new AirlinersViewModel();
@@ -172,6 +186,7 @@ namespace AeroDynasty.ViewModels
         {
             var content = new ManagementViewModel();
             content.ShowFinance();
+            content.RouteOpenRequest += NavigateToRoute;
             CurrentContent = content;
         }
 

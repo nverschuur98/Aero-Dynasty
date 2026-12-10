@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Input;
 using AeroDynasty.Core.Models.AirlineModels;
+using AeroDynasty.Core.Models.RouteModels;
 using AeroDynasty.Core.Services;
 using AeroDynasty.Core.Utilities;
 using AeroDynasty.ViewModels.Management.Popup;
@@ -26,6 +28,9 @@ namespace AeroDynasty.ViewModels.Management
 
         /// <summary>The row labels of the catering block, in the order of each column's cells.</summary>
         public IReadOnlyList<string> CabinLabels { get; }
+
+        /// <summary>A route clicked in the routes popup. Bubbles up, since its page is in another section.</summary>
+        public event Action<Route> RouteOpenRequest;
 
         public ICommand SaveCommand { get; }
         public ICommand NewLevelCommand { get; }
@@ -59,7 +64,8 @@ namespace AeroDynasty.ViewModels.Management
             ServiceLevel level = _player.GetServiceLevel(column.Id);
 
             ModalService.Instance.Show($"Assigned routes: {level.Name}",
-                new ServiceRoutesPopupViewModel(_serviceLevels, _player, level, RefreshRouteCounts));
+                new ServiceRoutesPopupViewModel(_serviceLevels, _player, level, RefreshRouteCounts,
+                    () => Levels.Any(c => c.HasChanges), route => RouteOpenRequest?.Invoke(route)));
         }
 
         private void OpenNewLevel()

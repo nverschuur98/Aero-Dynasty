@@ -59,6 +59,9 @@ namespace AeroDynasty.ViewModels
 
         // Public funcs
 
+        /// <summary>Opens this section on one route's page, for a link from another section.</summary>
+        public void ShowRoute(Route route) => NavigateRoute(route);
+
         // Command and event handling
         private void NavigateRoutes()
         {
