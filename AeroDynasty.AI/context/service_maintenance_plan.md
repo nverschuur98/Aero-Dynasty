@@ -1,7 +1,7 @@
 ---
 title: Service levels and Maintenance screen - implementation plan
 scope: AeroDynasty.Core (service levels, costs, demand, save), AeroDynasty (two Management pages, popups)
-status: BUILT. Phases 0-6 done 2026-12-10. Phases 0-2 tested; 3-5 got a first user test whose five findings are fixed but not compiled or run.
+status: CLOSED 2026-12-10. Phases 0-6 built; the user confirmed all testing completed. Standard stays not deletable, as built. Anything further (see Out of scope, and D4) is new work.
 ---
 
 # Service levels and Maintenance
