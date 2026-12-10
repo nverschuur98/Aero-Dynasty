@@ -71,7 +71,7 @@ namespace AeroDynasty.Core.Models.AirportModels
             {
                 date = DateTime.ParseExact(expansion.GetProperty("Date").ToString(), "dd-MM-yyyy", null);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 Console.WriteLine($"Error on {expansion.GetProperty("Date").ToString()}");
             }
@@ -85,17 +85,17 @@ namespace AeroDynasty.Core.Models.AirportModels
     /// </summary>
     public class ChangeAirportTypeExpansion : AirportExpansion
     {
-        public AirportType Type { get; private set; }
+        public AirportType NewType { get; private set; }
 
         public ChangeAirportTypeExpansion(AirportType type, DateTime date) : base(date, AirportExpansionType.ChangeAirportType)
         {
-            Type = type;
+            NewType = type;
         }
 
         public override void Execute(Airport airport)
         {
             // Change the airport type
-            airport.Type = Type;
+            airport.Type = NewType;
         }
 
         public static ChangeAirportTypeExpansion TryReadJson(JsonElement expansion)
@@ -106,7 +106,7 @@ namespace AeroDynasty.Core.Models.AirportModels
             try
             {
                 date = DateTime.ParseExact(expansion.GetProperty("Date").ToString(), "dd-MM-yyyy", null);
-            }catch (Exception ex)
+            }catch (Exception)
             {
                 Console.WriteLine($"Error on {expansion.GetProperty("Date").ToString()}");
             }
@@ -142,7 +142,7 @@ namespace AeroDynasty.Core.Models.AirportModels
             {
                 date = DateTime.ParseExact(expansion.GetProperty("Date").ToString(), "dd-MM-yyyy", null);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 Console.WriteLine($"Error on {expansion.GetProperty("Date").ToString()}");
             }
@@ -178,7 +178,7 @@ namespace AeroDynasty.Core.Models.AirportModels
             {
                 date = DateTime.ParseExact(expansion.GetProperty("Date").ToString(), "dd-MM-yyyy", null);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 Console.WriteLine($"Error on {expansion.GetProperty("Date").ToString()}");
             }
@@ -216,7 +216,7 @@ namespace AeroDynasty.Core.Models.AirportModels
             {
                 date = DateTime.ParseExact(expansion.GetProperty("Date").ToString(), "dd-MM-yyyy", null);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 Console.WriteLine($"Error on {expansion.GetProperty("Date").ToString()}");
             }
@@ -270,7 +270,7 @@ namespace AeroDynasty.Core.Models.AirportModels
             {
                 date = DateTime.ParseExact(expansion.GetProperty("Date").ToString(), "dd-MM-yyyy", null);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 Console.WriteLine($"Error on {expansion.GetProperty("Date").ToString()}");
             }
@@ -315,7 +315,7 @@ namespace AeroDynasty.Core.Models.AirportModels
             {
                 date = DateTime.ParseExact(expansion.GetProperty("Date").ToString(), "dd-MM-yyyy", null);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 Console.WriteLine($"Error on {expansion.GetProperty("Date").ToString()}");
             }
@@ -356,7 +356,7 @@ namespace AeroDynasty.Core.Models.AirportModels
             {
                 date = DateTime.ParseExact(expansion.GetProperty("Date").ToString(), "dd-MM-yyyy", null);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 Console.WriteLine($"Error on {expansion.GetProperty("Date").ToString()}");
             }

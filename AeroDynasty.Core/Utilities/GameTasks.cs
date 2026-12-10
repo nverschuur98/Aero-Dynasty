@@ -202,8 +202,9 @@ namespace AeroDynasty.Core.Utilities
 
             List<(Route Route, RouteSchedule Schedule, RouteLeg Leg)> legs = group.ToList();
 
+            List<DemandOffer> offers = legs.Select(l => BuildDemandOffer(l.Route, l.Leg)).ToList();
             IReadOnlyList<IReadOnlyDictionary<CabinClass, int>> passengers =
-                _demandEngine.Allocate(totalDemand, legs.Select(l => BuildDemandOffer(l.Route, l.Leg)).ToList());
+                _demandEngine.Allocate(totalDemand, offers);
 
             // Every leg's own per-class results, written to Statistics/cash below.
             Dictionary<RouteLeg, Dictionary<CabinClass, ClassBoardingResult>> classResultsByLeg =
@@ -213,13 +214,14 @@ namespace AeroDynasty.Core.Utilities
             {
                 Route route = legs[i].Route;
                 RouteLeg leg = legs[i].Leg;
+                DemandOffer offer = offers[i];
 
                 classResultsByLeg[leg] = passengers[i].ToDictionary(p => p.Key, p => new ClassBoardingResult
                 {
                     Passengers = p.Value,
                     AvailableSeats = leg.AssignedAirliner.GetSeats(p.Key),
                     TicketIncome = p.Value * route.GetTicketPrice(p.Key),
-                    DemandMultiplier = route.GetDemandMultiplier(p.Key)
+                    DemandMultiplier = offer.Cabins[p.Key].DemandMultiplier
                 });
             }
 
@@ -256,7 +258,7 @@ namespace AeroDynasty.Core.Utilities
             Dictionary<CabinClass, CabinDemandOffer> cabins = new Dictionary<CabinClass, CabinDemandOffer>();
 
             // Effective overall reputation is the earned value minus the "outdated technology"
-            // drag (0 for AI airlines in v1 - see ResearchManager.GetOutdatedTechDrag), so
+            // drag (see ResearchManager.GetOutdatedTechDrag), so
             // falling behind on expected-date research actually costs demand share here.
             double overall = Math.Max(0.0, route.Owner.OverallReputation.Value - ResearchManager.GetOutdatedTechDrag(route.Owner));
 
@@ -272,7 +274,12 @@ namespace AeroDynasty.Core.Utilities
                 double classReputation = route.Owner.GetReputation(cabinClass).Value;
                 double score = Math.Sqrt(overall * overall + classReputation * classReputation);
 
-                cabins[cabinClass] = new CabinDemandOffer(seats, score, route.GetDemandMultiplier(cabinClass));
+                // The market rate is the same whichever way round the route was opened; how sharply
+                // overpricing bites depends on where this particular flight is going.
+                Price fare = route.GetTicketPrice(cabinClass);
+                double priceRatio = fare.Amount > 0 ? route.GetTargetTicketPrice(cabinClass).Amount / fare.Amount : 0;
+
+                cabins[cabinClass] = new CabinDemandOffer(seats, score, priceRatio, route.GetDemandMultiplier(cabinClass, fare, leg.Destination));
             }
 
             return new DemandOffer(cabins);

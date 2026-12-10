@@ -40,8 +40,9 @@ namespace AeroDynasty.Core.Utilities
             _execute(parameter);
         }
 
-        // Removed the CanExecuteChanged event
-        public event EventHandler CanExecuteChanged;
+        // Required by ICommand, but never raised: this command does not announce CanExecute changes.
+        // The empty accessors say so explicitly, so subscribers are not stored for an event that never fires.
+        public event EventHandler CanExecuteChanged { add { } remove { } }
     }
 
     // Generic version of RelayCommand for parameterized commands
@@ -88,7 +89,8 @@ namespace AeroDynasty.Core.Utilities
             _execute((T)parameter);
         }
 
-        // Removed the CanExecuteChanged event
-        public event EventHandler CanExecuteChanged;
+        // Required by ICommand, but never raised: this command does not announce CanExecute changes.
+        // The empty accessors say so explicitly, so subscribers are not stored for an event that never fires.
+        public event EventHandler CanExecuteChanged { add { } remove { } }
     }
 }

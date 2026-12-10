@@ -299,7 +299,6 @@ namespace AeroDynasty.Core.Utilities
                             default:
                                 Console.WriteLine("No such expansion implemented");
                                 continue;
-                                break;
                         }
 
                         expansions.Add(_expansion);
@@ -418,7 +417,7 @@ namespace AeroDynasty.Core.Utilities
                     }
                 }
 
-                bool isResearched = node.TryGetProperty("IsResearched", out JsonElement researchedElement)
+                bool isBaseline = node.TryGetProperty("IsResearched", out JsonElement researchedElement)
                     && researchedElement.ValueKind == JsonValueKind.True;
 
                 technologies.Add(new Technology
@@ -433,7 +432,7 @@ namespace AeroDynasty.Core.Utilities
                     AvailableDate = availableDate,
                     ExpectedDate = expectedDate,
                     ResearchCost = node.GetProperty("ResearchCost").GetDouble(),
-                    IsResearched = isResearched,
+                    IsBaseline = isBaseline,
                     Effects = ParseTechnologyEffects(node, id)
                 });
             }
@@ -487,14 +486,13 @@ namespace AeroDynasty.Core.Utilities
 
         /// <summary>
         /// Seeds every airline's <see cref="Models.AirlineModels.Airline.ResearchedTechnologyIDs"/> from
-        /// the technologies flagged pre-researched in the data file (e.g. Economy Class). The human
-        /// player isn't known yet at load time, so all airlines are seeded; a loaded game overwrites the
-        /// player's set from the save (see SaveGameManager) then calls ResearchManager.SyncPlayerResearchMirror.
+        /// the technologies flagged pre-researched in the data file (e.g. Economy Class). A loaded game
+        /// then adds what each airline researched itself (see SaveGameManager.AirlineConverter).
         /// </summary>
         private void SeedResearchState()
         {
             foreach (Airline airline in Airlines)
-                foreach (Technology tech in Technologies.Where(t => t.IsResearched))
+                foreach (Technology tech in Technologies.Where(t => t.IsBaseline))
                     airline.ResearchedTechnologyIDs.Add(tech.ID);
         }
 
@@ -570,7 +568,7 @@ namespace AeroDynasty.Core.Utilities
             {
                 CountryMap = Countries.ToDictionary(c => c.ID, c => c);
             }
-            catch (ArgumentException ex)
+            catch (ArgumentException)
             {
                 // Find the duplicate ID by grouping
                 var duplicateIds = Countries.GroupBy(c => c.ID)

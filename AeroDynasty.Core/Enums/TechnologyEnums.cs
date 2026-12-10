@@ -1,5 +1,16 @@
 namespace AeroDynasty.Core.Enums
 {
+    /// <summary>Where one technology stands for one airline (see ResearchManager.GetState).</summary>
+    public enum TechnologyState
+    {
+        Researched,
+
+        /// <summary>Date reached and prerequisites researched.</summary>
+        Available,
+
+        Locked
+    }
+
     /// <summary>
     /// Top-level grouping / swim-lane for a <see cref="Models.TechnologyModels.Technology"/> on the
     /// technology tree. See AeroDynasty.AI/context/technology.md for what each branch covers and for

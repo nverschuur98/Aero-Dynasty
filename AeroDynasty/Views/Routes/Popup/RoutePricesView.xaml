@@ -117,7 +117,7 @@
                               SecondaryLabel="Cancel" SecondaryCommand="{Binding CancelCommand}">
                 <Page:PopupFooter.Summary>
                     <TextBlock Style="{StaticResource PriceFaintText}" TextWrapping="Wrap" MaxWidth="560"
-                               Text="Demand captured is the share of a flight's demand your price wins. At or below the market rate it is 100%; it falls the further above it you go."/>
+                               Text="Demand captured is the share of a flight's demand your price wins. At or below the market rate it is 100%; it falls the further above it you go. Against rivals, a lower fare also wins you a bigger share."/>
                 </Page:PopupFooter.Summary>
             </Page:PopupFooter>
         </StackPanel>

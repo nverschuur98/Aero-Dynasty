@@ -117,7 +117,7 @@ Real business logic on the model:
 - `AddSchedule(DayOfWeek, TimeSpan, Airliner)` — convenience overload.
 - `AddSchedules(Airliner, IEnumerable<DayOfWeek>, TimeSpan)` (2026-12-09) — one departure time on several days, **all or nothing**; returns the failing days with a reason each (empty = all added). Used by the route planner.
 - `GetAirlinerSchedules(Airliner)` — the airliner's round trips on all routes. `GetFreeDepartureSlots(Airliner, days, count, from)` — chained free departure times on a 5-minute grid that fit on every given day.
-- `GetDemandMultiplier(CabinClass, Price)` — the elasticity formula for a candidate price (the one-argument overload passes the stored price); lets the price popup preview "demand captured".
+- `GetDemandMultiplier(CabinClass, Price, Airport flightDestination)` — the single implementation of the overpricing formula, for one flight. `(CabinClass, Price)` averages the route's two directions for a candidate price (price popup "demand captured"); `(CabinClass)` passes the stored price.
 - `AssignAirliner`/`RemoveAirliner` — mutate `AssignedAirliners`/`ScheduledFlights`. `AssignedAirliners` is genuinely independent of `ScheduledFlights` (not derivable from it) - `AssignAirliner` just adds to the pool, with no requirement that the airliner has any scheduled flights yet (the UI's "Schedule" row action exists precisely for an assigned-but-not-yet-scheduled airliner), so both need to be saved separately.
 - `SetClassEnabled(CabinClass, bool)` — since 2026-08-29, silently returns without enabling a non-Economy class the `Owner` hasn't unlocked (`enabled && class != Economy && !Owner.UnlockedCabinClasses.Contains(class)`). See [simulation.md](simulation.md)'s Cabin classes section; `UnlockedCabinClasses` is grown by tech effects (`ResearchManager.ApplyEffects`).
 Persistence (2026-08-23): `GameDataHolder.Routes` groups routes by owning airline name (`Dictionary<string, List<Route>>`) rather than a flat list, so `RouteConverter` no longer writes `"Owner"` per route - it's said once per airline (the dictionary key) instead. `LoadGame` deserializes each airline's route list separately, giving `RouteConverter` that airline as read context (see the converter-resolution gotcha above) rather than parsing an `"Owner"` field back out of each route.
@@ -152,7 +152,7 @@ Contract and usage rules: [architecture.md](architecture.md#core-services-corese
 - `IFleetService` / `FleetService`: `GetModelsOnSale`, `GetFleet`, `GetAssignable`, `GetWeeklyUtilisation` (0 to 1), `CheckPurchase`/`Purchase`.
 - `OperationResult` / `OperationResult<T>`: `Success`, `Reason`, `Value`.
 - `CabinFare`: cabin, price, offered.
-- `IDemandAllocationEngine.Allocate(totalDemand, offers)`: passengers per `DemandOffer` per cabin. A `DemandOffer` is one flight; its `CabinDemandOffer`s hold seats, reputation score and price multiplier.
+- `IDemandAllocationEngine.Allocate(totalDemand, offers)`: passengers per `DemandOffer` per cabin. A `DemandOffer` is one flight; its `CabinDemandOffer`s hold seats, reputation score, price ratio (market rate / fare) and demand multiplier.
 - `IFlightCostService`: `GetFuelCosts`, `GetAirlinerCosts` (both negative `Price`s).
 
 ## TechnologyModels (`Models/TechnologyModels/`, added 2026-08-29)

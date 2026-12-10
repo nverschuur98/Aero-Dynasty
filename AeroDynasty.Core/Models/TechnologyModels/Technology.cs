@@ -10,13 +10,11 @@ namespace AeroDynasty.Core.Models.TechnologyModels
     /// belongs in the planned research subsystem, not here (see AeroDynasty.AI/context/technology.md
     /// for the full design and the node inventory).
     ///
-    /// Only <see cref="IsResearched"/> changes at runtime, which is why this derives from
-    /// <see cref="_BaseModel"/> - every other property is set once at load and never mutated.
+    /// Nothing here changes after loading. What an airline has researched lives on the airline
+    /// (Airline.ResearchedTechnologyIDs); ask ResearchManager.
     /// </summary>
-    public class Technology : _BaseModel
+    public class Technology
     {
-        private bool _isResearched;
-
         // --- Identity ----------------------------------------------------------------
 
         /// <summary>
@@ -89,23 +87,9 @@ namespace AeroDynasty.Core.Models.TechnologyModels
         /// </summary>
         public List<TechnologyEffect> Effects { get; set; } = new List<TechnologyEffect>();
 
-        // --- Runtime state -----------------------------------------------------------
+        // --- Starting state ----------------------------------------------------------
 
-        /// <summary>
-        /// True once the player has spent the research points to unlock this node. Persisted in the
-        /// save game. The only mutable property on this type.
-        /// </summary>
-        public bool IsResearched
-        {
-            get => _isResearched;
-            set
-            {
-                if (_isResearched == value)
-                    return;
-
-                _isResearched = value;
-                OnPropertyChanged(nameof(IsResearched));
-            }
-        }
+        /// <summary>Every airline starts with this one researched ("IsResearched" in the data file).</summary>
+        public bool IsBaseline { get; set; }
     }
 }

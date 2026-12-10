@@ -166,21 +166,14 @@ namespace AeroDynasty.Core.Models.RouteModels
         {
             get
             {
-                try
-                {
-                    var validMonths = Months
-                        .Where(m => m.Date.Year == GameState.Instance.CurrentDate.Year && !double.IsNaN(m.FillingPercentage))
-                        .ToList();
+                var validMonths = Months
+                    .Where(m => m.Date.Year == GameState.Instance.CurrentDate.Year && !double.IsNaN(m.FillingPercentage))
+                    .ToList();
 
-                    if (validMonths.Count == 0)
-                        return 0.0; // Return 0 if no valid months exist to avoid division by zero
+                if (validMonths.Count == 0)
+                    return 0.0; // Return 0 if no valid months exist to avoid division by zero
 
-                    return validMonths.Sum(m => m.FillingPercentage) / validMonths.Count;
-                }
-                catch (Exception ex)
-                {
-                    throw; // Avoid rethrowing 'ex' directly (preserves stack trace)
-                }
+                return validMonths.Sum(m => m.FillingPercentage) / validMonths.Count;
             }
         }
 

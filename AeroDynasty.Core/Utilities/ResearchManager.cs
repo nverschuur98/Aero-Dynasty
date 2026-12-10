@@ -7,21 +7,22 @@ using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Models.RouteModels;
 using AeroDynasty.Core.Models.TechnologyModels;
+using AeroDynasty.Core.Services;
 
 namespace AeroDynasty.Core.Utilities
 {
     /// <summary>
     /// The research subsystem: monthly research-point accrual + budget charge, the unlock action,
     /// effect application, and the "outdated technology" reputation drag. Registered as a monthly task
-    /// by <see cref="GameData"/>.RegisterGameTasks. v1 drives only the human player's airline. Static -
-    /// mirrors <see cref="GameTasks"/>' task-method style; it holds no state, everything lives on
-    /// <see cref="Airline"/>. See AeroDynasty.AI/context/technology_plan.md.
+    /// by <see cref="GameData"/>.RegisterGameTasks. Every airline plays by the same rules: it spends on
+    /// research through <see cref="ResearchProgram.MonthlyBudget"/> (zero = does not research) and
+    /// unlocks with <see cref="Research"/>. Static - mirrors <see cref="GameTasks"/>' task-method style;
+    /// it holds no state, everything lives on <see cref="Airline"/>.
+    /// See AeroDynasty.AI/context/technology.md.
     ///
-    /// (Inflation-indexed pricing - the January price escalation for the "inflation_indexed_pricing"
-    /// node - is added here in step 8, once GameData.Inflations exists.)
-    ///
-    /// Public (not internal like GameTasks) because the Research screen in the App project drives
-    /// TryResearch / GetOutdatedTechDrag / OutdatedTechnologies directly.
+    /// Public (not internal like GameTasks) because the Research screen and, later, competitor airlines
+    /// drive it. Same contract as the classes in Services: a Check changes nothing, the action does
+    /// everything or nothing, and actions are called from the UI thread only.
     /// </summary>
     public static class ResearchManager
     {
@@ -29,24 +30,27 @@ namespace AeroDynasty.Core.Utilities
         private const double MaxDrag = 1.0;
         private const string InflationTechId = "inflation_indexed_pricing";
 
-        /// <summary>Monthly: accrue points from the budget and charge the budget as a company cost.</summary>
+        /// <summary>Monthly, for every airline: accrue points from the budget and charge it as a company cost.</summary>
         internal static async Task ProcessMonthly()
         {
-            Airline player = GameData.Instance.UserData.Airline;
-            if (player == null)
-                return;
-
             DateTime now = GameState.Instance.CurrentDate;
             DateTime monthStart = new DateTime(now.Year, now.Month, 1);
 
-            player.Research.ResearchPoints += player.Research.MonthlyPointYield();
+            foreach (Airline airline in GameData.Instance.Airlines)
+            {
+                // An airline that does not research gets no points, no charge and no cost history.
+                if (airline.Research.MonthlyBudget.Amount > 0)
+                {
+                    airline.Research.ResearchPoints += airline.Research.MonthlyPointYield();
 
-            Price charge = player.Research.MonthlyBudget * -1;
-            player.addCash(charge);
-            player.Finances[AirlineFinances.ResearchCosts].Add(monthStart, charge.Amount);
+                    Price charge = airline.Research.MonthlyBudget * -1;
+                    airline.addCash(charge);
+                    airline.Finances[AirlineFinances.ResearchCosts].Add(monthStart, charge.Amount);
+                }
 
-            if (now.Month == 1)
-                ApplyInflationIndexing(player, now.Year);
+                if (now.Month == 1)
+                    ApplyInflationIndexing(airline, now.Year);
+            }
 
             await Task.CompletedTask;
         }
@@ -69,44 +73,68 @@ namespace AeroDynasty.Core.Utilities
                     route.GetTicketPrice(cabinClass).calcInflation(rate);
         }
 
-        /// <summary>
-        /// Attempts to research <paramref name="tech"/> for the human player: checks availability date,
-        /// prerequisites, and point balance; on success deducts the points, records it, flips the
-        /// convenience mirror flag, and applies the node's effects. Returns whether it happened.
-        /// </summary>
-        public static bool TryResearch(Technology tech)
+        /// <summary>Where this technology stands for this airline. Available says nothing about points.</summary>
+        public static TechnologyState GetState(Airline airline, Technology tech)
         {
-            Airline player = GameData.Instance.UserData.Airline;
-            if (player == null || tech == null || tech.IsResearched)
-                return false;
+            if (airline.ResearchedTechnologyIDs.Contains(tech.ID))
+                return TechnologyState.Researched;
+
+            bool open = GameState.Instance.CurrentDate >= tech.AvailableDate
+                && tech.RequiredTechnologyIDs.All(id => airline.ResearchedTechnologyIDs.Contains(id));
+
+            return open ? TechnologyState.Available : TechnologyState.Locked;
+        }
+
+        /// <summary>What this airline could research next, whether or not it has the points yet.</summary>
+        public static IReadOnlyList<Technology> GetAvailableTechnologies(Airline airline)
+        {
+            return GameData.Instance.Technologies
+                .Where(t => GetState(airline, t) == TechnologyState.Available)
+                .ToList();
+        }
+
+        /// <summary>Why this airline cannot research the technology now, or null when it can.</summary>
+        public static string CheckResearch(Airline airline, Technology tech)
+        {
+            if (airline == null || tech == null)
+                return "There is nothing to research.";
+
+            if (airline.ResearchedTechnologyIDs.Contains(tech.ID))
+                return $"{tech.Name} is already researched.";
 
             if (GameState.Instance.CurrentDate < tech.AvailableDate)
-                return false;
+                return $"{tech.Name} is not available before {tech.AvailableDate.Year}.";
 
-            if (!tech.RequiredTechnologyIDs.All(id => player.ResearchedTechnologyIDs.Contains(id)))
-                return false;
+            if (!tech.RequiredTechnologyIDs.All(id => airline.ResearchedTechnologyIDs.Contains(id)))
+                return $"{tech.Name} needs other technology first.";
 
-            if (player.Research.ResearchPoints < tech.ResearchCost)
-                return false;
+            if (airline.Research.ResearchPoints < tech.ResearchCost)
+                return $"{tech.Name} needs {tech.ResearchCost:N0} research points.";
 
-            player.Research.ResearchPoints -= tech.ResearchCost;
-            player.ResearchedTechnologyIDs.Add(tech.ID);
-            tech.IsResearched = true;
+            return null;
+        }
 
-            ApplyEffects(player, tech);
-            return true;
+        /// <summary>Spends the points, records the technology and applies its effects.</summary>
+        public static OperationResult Research(Airline airline, Technology tech)
+        {
+            string problem = CheckResearch(airline, tech);
+            if (problem != null)
+                return OperationResult.Fail(problem);
+
+            airline.Research.ResearchPoints -= tech.ResearchCost;
+            airline.ResearchedTechnologyIDs.Add(tech.ID);
+
+            ApplyEffects(airline, tech);
+            return OperationResult.Ok();
         }
 
         /// <summary>
         /// Star-rating penalty subtracted from a carrier's effective overall reputation for lagging on
-        /// technology past its expected date (see GameTasks.CalculateRouteExecutions). AI airlines are
-        /// exempt in v1. Capped at <see cref="MaxDrag"/>.
+        /// technology past its expected date (see GameTasks.CalculateRouteExecutions). Applies to every
+        /// airline, so not researching has a price. Capped at <see cref="MaxDrag"/>.
         /// </summary>
         public static double GetOutdatedTechDrag(Airline airline)
         {
-            if (airline != GameData.Instance.UserData.Airline)
-                return 0.0;
-
             int behind = OutdatedTechnologies(airline).Count();
             return Math.Min(MaxDrag, behind * DragPerTech);
         }
@@ -120,20 +148,6 @@ namespace AeroDynasty.Core.Utilities
                 && t.ExpectedDate.Value <= now
                 && t.AvailableDate <= now
                 && !airline.ResearchedTechnologyIDs.Contains(t.ID));
-        }
-
-        /// <summary>
-        /// Re-points <see cref="Technology.IsResearched"/> (a convenience mirror) at the human player's
-        /// researched set. Call after a load and after seeding a new game.
-        /// </summary>
-        internal static void SyncPlayerResearchMirror()
-        {
-            Airline player = GameData.Instance.UserData.Airline;
-            if (player == null)
-                return;
-
-            foreach (Technology tech in GameData.Instance.Technologies)
-                tech.IsResearched = player.ResearchedTechnologyIDs.Contains(tech.ID);
         }
 
         private static void ApplyEffects(Airline airline, Technology tech)

@@ -100,6 +100,18 @@ namespace AeroDynasty.Core.Models.Core
             return !(p1 == p2);
         }
 
+        // Equals follows ==: two prices are equal when their amounts are. Amount is mutable, so don't
+        // use a Price as a dictionary key or hash set member.
+        public override bool Equals(object obj)
+        {
+            return obj is Price other && this == other;
+        }
+
+        public override int GetHashCode()
+        {
+            return Amount.GetHashCode();
+        }
+
         public override string ToString()
         {
             return Currency.Format(Amount);

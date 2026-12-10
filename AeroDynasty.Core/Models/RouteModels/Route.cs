@@ -66,8 +66,8 @@ namespace AeroDynasty.Core.Models.RouteModels
 
         // Price elasticity per airport type - how sharply demand falls off as TicketPrice rises above
         // TargetTicketPrice. Higher = more price-sensitive. Domestic/short-haul travelers are assumed
-        // more price-sensitive than international/business travelers. Keyed off Destination.Type, the
-        // same convention RouteDemand uses for its own type weighting.
+        // more price-sensitive than international/business travelers. Keyed off the type of the airport
+        // a flight is going to, the same convention RouteDemand uses for its own type weighting.
         private static readonly Dictionary<Enums.AirportType, double> _elasticityByType = new Dictionary<Enums.AirportType, double>
         {
             { Enums.AirportType.Domestic, 2.0 },
@@ -118,24 +118,36 @@ namespace AeroDynasty.Core.Models.RouteModels
 
         /// <summary>
         /// Same as <see cref="DemandMultiplier"/> but for a specific cabin class. 1.0 at or below that
-        /// class's target price (never grows its pool - underpricing just wins it faster against
-        /// competitors), falling off toward 0 the more overpriced the route is for that class.
+        /// class's target price (underpricing never grows the pool - it only wins a bigger share
+        /// against other flights, see DemandAllocationEngine), falling off toward 0 the more overpriced
+        /// the route is for that class.
         /// </summary>
         public double GetDemandMultiplier(CabinClass cabinClass) => GetDemandMultiplier(cabinClass, GetTicketPrice(cabinClass));
 
         /// <summary>
-        /// The same price-elasticity factor as <see cref="GetDemandMultiplier(CabinClass)"/>, but for a
-        /// price the player is merely considering rather than the one currently set - so the price
-        /// popup can show "demand captured" while typing, without changing the route. This is the
-        /// single implementation of the formula; the one-argument overload just passes the stored price.
+        /// The same factor as <see cref="GetDemandMultiplier(CabinClass)"/>, but for a price the player
+        /// is merely considering rather than the one currently set - so the price popup can show "demand
+        /// captured" while typing, without changing the route. A route flies both ways, and the two can
+        /// react differently, so this is the average of its two directions.
         /// </summary>
         public double GetDemandMultiplier(CabinClass cabinClass, Price ticketPrice)
+        {
+            return (GetDemandMultiplier(cabinClass, ticketPrice, Destination)
+                  + GetDemandMultiplier(cabinClass, ticketPrice, Origin)) / 2;
+        }
+
+        /// <summary>
+        /// The factor for one flight towards <paramref name="flightDestination"/> (either end of the
+        /// route), which is what the simulation uses. This is the single implementation of the formula.
+        /// How sharply it falls depends on that airport, not on which way round the route was opened.
+        /// </summary>
+        public double GetDemandMultiplier(CabinClass cabinClass, Price ticketPrice, Airport flightDestination)
         {
             if (ticketPrice == null || ticketPrice.Amount <= 0)
                 return 0;
 
             double priceRatio = GetTargetTicketPrice(cabinClass).Amount / ticketPrice.Amount;
-            double elasticity = _elasticityByType[Destination.Type];
+            double elasticity = _elasticityByType[flightDestination.Type];
 
             return Math.Min(1.0, Math.Pow(priceRatio, elasticity));
         }

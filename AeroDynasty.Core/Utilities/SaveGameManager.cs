@@ -308,10 +308,6 @@ namespace AeroDynasty.Core.Utilities
                     // GameData.InitializeNewGameModifiers.
                     await GameData.Instance.GameLoadedTasks();
 
-                    // Re-point Technology.IsResearched (the convenience mirror) at the player's restored
-                    // researched set - the AirlineConverter above only populated Airline.ResearchedTechnologyIDs.
-                    ResearchManager.SyncPlayerResearchMirror();
-
 #if DEBUG
                     Debug.WriteLine($"[SaveGameManager] LoadGame: GameLoadedTasks (area/activation checks) done at {stopwatch.ElapsedMilliseconds} ms.");
 #endif
@@ -436,8 +432,7 @@ namespace AeroDynasty.Core.Utilities
 
                 // Research state - every block is optional so a pre-feature save still loads. The
                 // baseline researched IDs were already seeded onto this airline by GameData.SeedResearchState
-                // during SetupGameData; the HashSet dedupes, and Technology.IsResearched is re-synced to
-                // the player's set afterwards by LoadGame (ResearchManager.SyncPlayerResearchMirror).
+                // during SetupGameData; the HashSet dedupes.
                 if (root.TryGetProperty("ResearchedTechnologyIDs", out JsonElement researchedIds))
                     foreach (JsonElement idElement in researchedIds.EnumerateArray())
                         airline.ResearchedTechnologyIDs.Add(idElement.GetString());
