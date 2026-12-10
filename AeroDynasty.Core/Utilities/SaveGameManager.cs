@@ -5,6 +5,7 @@ using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.AirportModels;
 using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Models.RouteModels;
+using AeroDynasty.Core.Services;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -59,7 +60,7 @@ namespace AeroDynasty.Core.Utilities
 
         }
 
-        public static async void NewGame(Airline userAirline, int startYear)
+        public static async void NewGame(Airline userAirline, int startYear, Airport hub)
         {
 #if DEBUG
             Debug.WriteLine($"[SaveGameManager] NewGame: starting - airline '{userAirline.Name}', year {startYear}.");
@@ -90,6 +91,9 @@ namespace AeroDynasty.Core.Utilities
                 // recalculation it kicks off had actually finished.
                 await GameData.Instance.InitializeNewGameModifiers();
 
+                // Only now do airports know whether they are open, which establishing a hub requires.
+                EstablishChosenHub(GameData.Instance.UserData.Airline, hub);
+
                 Console.WriteLine($"[NewGame] after InitializeNewGameModifiers: CurrentDate={GameState.Instance.CurrentDate:yyyy-MM-dd}, " +
                     $"{GameData.Instance.Airports.Count} airports, {GameData.Instance.Airports.Count(a => a.IsActive)} active, " +
                     $"{GameData.Instance.RouteDemands.Count} route demand entries.");
@@ -108,6 +112,86 @@ namespace AeroDynasty.Core.Utilities
             {
                 LoadingIndicator.Instance.Hide();
             }
+        }
+
+        /// <summary>
+        /// Gives the player the hub picked in the wizard. <paramref name="chosen"/> is an object from
+        /// before SetupGameData reloaded every airport, so its counterpart is looked up by ICAO and
+        /// period - ICAO alone is not unique (see ResolveAirportByICAO). The name only breaks a tie
+        /// between entries sharing both; it is not required, as an expansion may have renamed the old object.
+        /// </summary>
+        private static void EstablishChosenHub(Airline airline, Airport chosen)
+        {
+            if (chosen == null)
+                return;
+
+            Airport airport = GameData.Instance.Airports
+                .Where(a => a.ICAO == chosen.ICAO && a.StartDate == chosen.StartDate && a.EndDate == chosen.EndDate)
+                .OrderByDescending(a => a.Name == chosen.Name)
+                .FirstOrDefault();
+
+            OperationResult result = new HubService().Establish(airline, airport, GameState.Instance.CurrentDate);
+
+            if (!result.Success)
+                GameLogger.Log($"NewGame: no hub set for {airline.Name} at {chosen.ICAO} - {result.Reason}");
+        }
+
+        /// <summary>
+        /// Reads every airline's hubs from the save. Separate from AirlineConverter because airlines are
+        /// read before airport activity is known, which resolving an ICAO depends on. A save from before
+        /// hubs existed has no "Hubs" at all: the player then gets the airport most of their routes touch
+        /// (none without routes), so routes have to be loaded first.
+        /// </summary>
+        private static void RestoreHubs(JsonElement airlinesElement)
+        {
+            Airline player = GameData.Instance.UserData.Airline;
+
+            foreach (JsonElement airlineElement in airlinesElement.EnumerateArray())
+            {
+                string name = airlineElement.GetProperty("Name").GetString();
+                Airline airline = GameData.Instance.Airlines.FirstOrDefault(a => a.Name == name);
+                if (airline == null)
+                    continue;
+
+                if (!airlineElement.TryGetProperty("Hubs", out JsonElement hubs))
+                {
+                    if (airline == player)
+                        EstablishBusiestAirportAsHub(airline);
+
+                    continue;
+                }
+
+                // Added directly, not through HubService: a save is restored as it was, not re-judged.
+                foreach (JsonElement hub in hubs.EnumerateArray())
+                {
+                    string icao = hub.GetProperty("ICAO").GetString();
+                    Airport airport = ResolveAirportByICAO(icao);
+
+                    if (airport == null)
+                    {
+                        GameLogger.Log($"LoadGame: skipping unresolvable hub {icao} of {airline.Name}.");
+                        continue;
+                    }
+
+                    DateTime since = DateTime.ParseExact(hub.GetProperty("Since").GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture);
+                    airline.Hubs.Add(new AirlineHub(airport, since));
+                }
+            }
+        }
+
+        private static void EstablishBusiestAirportAsHub(Airline airline)
+        {
+            Airport busiest = GameData.Instance.Routes
+                .Where(r => r.Owner == airline)
+                .SelectMany(r => new[] { r.Origin, r.Destination })
+                .Where(a => a.IsActive)
+                .GroupBy(a => a)
+                .OrderByDescending(g => g.Count())
+                .Select(g => g.Key)
+                .FirstOrDefault();
+
+            if (busiest != null)
+                new HubService().Establish(airline, busiest, GameState.Instance.CurrentDate);
         }
 
         /// <summary>
@@ -350,6 +434,8 @@ namespace AeroDynasty.Core.Utilities
                         JsonSerializer.Deserialize<List<Route>>(airlineGroup.Value.GetRawText(), routeOptions);
                     }
 
+                    RestoreHubs(data.GetProperty("Airlines"));
+
 #if DEBUG
                     Debug.WriteLine($"[SaveGameManager] LoadGame: done in {stopwatch.ElapsedMilliseconds} ms - {airliners.Count} airliners, {GameData.Instance.Routes.Count} routes.");
 #endif
@@ -366,6 +452,36 @@ namespace AeroDynasty.Core.Utilities
             {
                 LoadingIndicator.Instance.Hide();
             }
+        }
+
+        /// <summary>
+        /// Resolves a saved ICAO string back to the actual Airport object it refers to - NOT simply
+        /// `GameData.Instance.Airports.FirstOrDefault(a => a.ICAO == icao)`, because AirportData.json's
+        /// ICAO codes aren't unique: a real-world airport that relocated or was rebuilt (Frankfurt's
+        /// airfield moving from Rebstock to Rhine-Main in 1936 is the concrete case that surfaced this -
+        /// both entries carry ICAO "EDDF", one Period ending in 1936, the other starting then) is
+        /// modeled as two - or more; 191 ICAO codes across the current seed data have 2-4 entries -
+        /// separate Airport objects sharing one ICAO, each with its own Period. A plain FirstOrDefault
+        /// always returns whichever one happens to come first in the seed file, regardless of which is
+        /// actually active for the game's current date - for Frankfurt that's the long-closed 1912-1936
+        /// Rebstock field, not the airport still in use in 1959. A route loaded that way silently keeps
+        /// pointing at the wrong (inactive, differently-sized) Airport object forever: RouteDemand's
+        /// active-airports-only sweep (Airport.GetAirports) never computes demand for that stale
+        /// object's pairs, so the route's own executions read zero demand and stop carrying passengers,
+        /// while every *other* code path that looks the airport up fresh (e.g. AirportViewModel's
+        /// destination list) resolves the correct, active object and looks completely normal - exactly
+        /// the "demand silently vanished, but only for this one route" symptom that's otherwise very
+        /// hard to distinguish from an actual simulation bug.
+        ///
+        /// Prefers the currently-active match; only falls back to "whichever one exists" if none of the
+        /// ICAO's matches are active right now - preserving the exact same tolerance the comment in
+        /// RouteConverter.Read describes (a route to an airport that's since gone fully inactive, with
+        /// no currently-active candidate at all, still resolves rather than failing the whole route).
+        /// </summary>
+        internal static Airport ResolveAirportByICAO(string icao)
+        {
+            return GameData.Instance.Airports.FirstOrDefault(a => a.ICAO == icao && a.IsActive)
+                ?? GameData.Instance.Airports.FirstOrDefault(a => a.ICAO == icao);
         }
     }
 
@@ -472,6 +588,18 @@ namespace AeroDynasty.Core.Utilities
             writer.WriteEndArray();
 
             writer.WriteNumber("CashBalance", value.CashBalance.Amount);
+
+            // Always written, even when empty: a missing "Hubs" marks a save from before hubs existed
+            // (see SaveGameManager.RestoreHubs, which is also what reads this back).
+            writer.WriteStartArray("Hubs");
+            foreach (AirlineHub hub in value.Hubs)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("ICAO", hub.Airport.ICAO);
+                writer.WriteString("Since", hub.Since.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
 
             writer.WriteStartArray("ResearchedTechnologyIDs");
             foreach (string id in value.ResearchedTechnologyIDs)
@@ -773,36 +901,6 @@ namespace AeroDynasty.Core.Utilities
                 // Return the route (as required by the JsonConverter signature)
                 return route;
             }
-        }
-
-        /// <summary>
-        /// Resolves a saved ICAO string back to the actual Airport object it refers to - NOT simply
-        /// `GameData.Instance.Airports.FirstOrDefault(a => a.ICAO == icao)`, because AirportData.json's
-        /// ICAO codes aren't unique: a real-world airport that relocated or was rebuilt (Frankfurt's
-        /// airfield moving from Rebstock to Rhine-Main in 1936 is the concrete case that surfaced this -
-        /// both entries carry ICAO "EDDF", one Period ending in 1936, the other starting then) is
-        /// modeled as two - or more; 191 ICAO codes across the current seed data have 2-4 entries -
-        /// separate Airport objects sharing one ICAO, each with its own Period. A plain FirstOrDefault
-        /// always returns whichever one happens to come first in the seed file, regardless of which is
-        /// actually active for the game's current date - for Frankfurt that's the long-closed 1912-1936
-        /// Rebstock field, not the airport still in use in 1959. A route loaded that way silently keeps
-        /// pointing at the wrong (inactive, differently-sized) Airport object forever: RouteDemand's
-        /// active-airports-only sweep (Airport.GetAirports) never computes demand for that stale
-        /// object's pairs, so the route's own executions read zero demand and stop carrying passengers,
-        /// while every *other* code path that looks the airport up fresh (e.g. AirportViewModel's
-        /// destination list) resolves the correct, active object and looks completely normal - exactly
-        /// the "demand silently vanished, but only for this one route" symptom that's otherwise very
-        /// hard to distinguish from an actual simulation bug.
-        ///
-        /// Prefers the currently-active match; only falls back to "whichever one exists" if none of the
-        /// ICAO's matches are active right now - preserving the exact same tolerance the comment above
-        /// this method's caller describes (a route to an airport that's since gone fully inactive, with
-        /// no currently-active candidate at all, still resolves rather than failing the whole route).
-        /// </summary>
-        private static Airport ResolveAirportByICAO(string icao)
-        {
-            return GameData.Instance.Airports.FirstOrDefault(a => a.ICAO == icao && a.IsActive)
-                ?? GameData.Instance.Airports.FirstOrDefault(a => a.ICAO == icao);
         }
 
         public override void Write(Utf8JsonWriter writer, Route value, JsonSerializerOptions options)

@@ -17,13 +17,11 @@ namespace AeroDynasty.ViewModels.Settings
     /// Hub, Review) hosted by the reusable <c>AeroDynasty.WPF.Views.Page.Wizard</c> control.
     ///
     /// <para>
-    /// This pass is UI only. Every field the wizard collects beyond the original two
-    /// (<see cref="SelectedAirline"/>, <see cref="SelectedStartingYear"/>) - the player's name, the
-    /// game mode, the historical-accuracy toggle, the difficulty preset and sliders, the home hub -
-    /// is captured here but NOT passed to Core: <see cref="CreateNewGame"/> still calls the unchanged
-    /// <see cref="SaveGameManager.NewGame(Airline, int)"/>. The one new field that visibly does
-    /// something is <see cref="HistoricallyAccurate"/>, which clamps the Step 4 hub list to the
-    /// chosen airline's home country.
+    /// Only the airline, the start year and the home hub reach Core (see
+    /// <see cref="SaveGameManager.NewGame(Airline, int, Airport)"/>). The player's name, the game mode
+    /// and the difficulty preset and sliders are captured here but not passed on.
+    /// <see cref="HistoricallyAccurate"/> is used on this screen only: it clamps the Step 4 hub list to
+    /// the chosen airline's home country.
     /// </para>
     /// </summary>
     public class NewGameViewModel : _BaseViewModel
@@ -429,9 +427,8 @@ namespace AeroDynasty.ViewModels.Settings
             if (!Step5Valid)
                 return;
 
-            // Unchanged from before the redesign: name, hub, mode and difficulty are collected by the
-            // wizard but not yet threaded into Core.
-            SaveGameManager.NewGame(SelectedAirline, SelectedStartingYear);
+            // Name, mode and difficulty are collected by the wizard but not yet threaded into Core.
+            SaveGameManager.NewGame(SelectedAirline, SelectedStartingYear, SelectedHub);
             CloseRequest?.Invoke();
         }
     }
