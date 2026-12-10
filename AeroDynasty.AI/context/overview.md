@@ -45,6 +45,10 @@ Per [rules/token_optimization.md](../rules/token_optimization.md): the `rules/` 
 | Route planner / route page / price popup redesign — data audit, decisions, component plan (**proposal**) | [route_planner_plan.md](route_planner_plan.md) | 1 |
 | Create route + Routes overview redesign — data audit, decisions, component plan (**proposal**) | [route_screens_plan.md](route_screens_plan.md) | 1 |
 | Table redesign for every table in the app - data check, new components, build order, removals (**proposal**) | [tables_plan.md](tables_plan.md) | 1 |
+| Competitor airlines (AI) — what the user wants, proposed shape, cooldown, open points (**discussion**) | [competitors.md](competitors.md) | 1 |
+| Move game logic out of the App into Core services (**proposal**, do first) | [core_operations_plan.md](core_operations_plan.md) | 1 |
+| Price competition between airlines + route profit estimate (**proposal**, ask its questions first) | [route_economics_plan.md](route_economics_plan.md) | 1 |
+| Airline hubs (**proposal**) | [hubs_plan.md](hubs_plan.md) | 1 |
 | Every reusable AeroDynasty.WPF component + the color/icon/style system | [ui_components.md](ui_components.md) | 1 |
 | Navigation mechanism, ViewModel hierarchy, per-screen behavior | [workflow.md](workflow.md) | 1 |
 | Technology/Research system — as-built (v1 shipped 2026-08-29) + design backlog | [technology.md](technology.md) | 1 |
