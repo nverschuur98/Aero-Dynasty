@@ -105,6 +105,9 @@
     <DataTemplate DataType="{x:Type vmAirlinersPopup:AircraftDetailsViewModel}">
         <vAirlinersPopup:AircraftDetailsView/>
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vmAirlinersPopup:CabinConfiguratorViewModel}">
+        <vAirlinersPopup:CabinConfiguratorView/>
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vmAirlinersPopup:ShoppingCartPopupViewModel}">
         <vAirlinersPopup:ShoppingCartPopupView/>
     </DataTemplate>

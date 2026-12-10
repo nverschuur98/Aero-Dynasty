@@ -15,7 +15,6 @@ using System.Collections.ObjectModel;
 using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Services;
 using AeroDynasty.Core.Enums;
-using AeroDynasty.Core.Models.CabinModels;
 using AeroDynasty.WPF.Views.Form;
 
 namespace AeroDynasty.ViewModels.Airliners
@@ -135,7 +134,7 @@ namespace AeroDynasty.ViewModels.Airliners
             AddToBasketCommand = new RelayCommand(p =>
             {
                 if (p is AircraftRowViewModel row && !row.IsFamily)
-                    AddToBasket(row.Model);
+                    CabinConfiguratorViewModel.Show(row.Model);
             });
         }
 
@@ -287,12 +286,7 @@ namespace AeroDynasty.ViewModels.Airliners
             if (row.IsFamily)
                 ToggleFamily(row);
             else
-                AircraftDetailsViewModel.Show(AircraftDetails.ForNew(row.Model), "Add to basket", () => AddToBasket(row.Model));
-        }
-
-        private void AddToBasket(AircraftModel model)
-        {
-            GameData.Instance.UserData.Basket.AddNew(model, CabinLayout.CreateDefault(model), 1);
+                AircraftDetailsViewModel.Show(AircraftDetails.ForNew(row.Model), "Add to basket", () => CabinConfiguratorViewModel.Show(row.Model));
         }
     }
 }

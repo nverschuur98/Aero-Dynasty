@@ -104,6 +104,29 @@ namespace AeroDynasty.Core.Services
             return over > 0 ? $"The seats are {over} cm longer than the cabin." : null;
         }
 
+        public IReadOnlyList<SavedCabinConfiguration> GetSavedConfigurations(Airline airline, AircraftModel model)
+        {
+            return airline.CabinConfigurations.Where(c => c.Model == model).ToList();
+        }
+
+        public SavedCabinConfiguration SaveConfiguration(Airline airline, AircraftModel model, string name, CabinLayout layout)
+        {
+            name = string.IsNullOrWhiteSpace(name)
+                ? $"Setup {GetSavedConfigurations(airline, model).Count + 1}"
+                : name.Trim();
+
+            SavedCabinConfiguration saved = new SavedCabinConfiguration(model, name, layout);
+            int index = airline.CabinConfigurations.FindIndex(c => c.Model == model
+                && string.Equals(c.Name, name, StringComparison.CurrentCultureIgnoreCase));
+
+            if (index >= 0)
+                airline.CabinConfigurations[index] = saved;
+            else
+                airline.CabinConfigurations.Add(saved);
+
+            return saved;
+        }
+
         private static bool IsAvailable(Airline airline, int fromYear, string technologyId)
         {
             return GameState.Instance.CurrentDate.Year >= fromYear

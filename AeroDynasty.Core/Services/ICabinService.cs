@@ -40,5 +40,13 @@ namespace AeroDynasty.Core.Services
         /// and no longer than the cabin.
         /// </summary>
         string CheckLayout(Airline airline, AircraftModel model, CabinLayout layout);
+
+        IReadOnlyList<SavedCabinConfiguration> GetSavedConfigurations(Airline airline, AircraftModel model);
+
+        /// <summary>
+        /// Saves the cabin under this name, replacing one of the same name for this model. A blank name
+        /// gets a numbered one.
+        /// </summary>
+        SavedCabinConfiguration SaveConfiguration(Airline airline, AircraftModel model, string name, CabinLayout layout);
     }
 }

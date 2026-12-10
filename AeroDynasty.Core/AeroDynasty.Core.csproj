@@ -116,6 +116,7 @@
     <Compile Include="Models\CabinModels\CabinClassFit.cs" />
     <Compile Include="Models\CabinModels\CabinLayout.cs" />
     <Compile Include="Models\CabinModels\CabinOption.cs" />
+    <Compile Include="Models\CabinModels\SavedCabinConfiguration.cs" />
     <Compile Include="Models\CabinModels\SeatType.cs" />
     <Compile Include="Enums\CabinEnums.cs" />
     <Compile Include="Models\AirlineModels\Airline.cs" />
@@ -197,6 +198,7 @@
     <Compile Include="Utilities\GameTasks.cs" />
     <Compile Include="Utilities\ResearchManager.cs" />
     <Compile Include="Utilities\RelayCommand.cs" />
+    <Compile Include="Utilities\CabinLayoutJson.cs" />
     <Compile Include="Utilities\SaveGameManager.cs" />
     <Compile Include="Utilities\_BaseViewModel.cs" />
   </ItemGroup>

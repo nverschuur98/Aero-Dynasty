@@ -1,0 +1,108 @@
+<UserControl x:Class="AeroDynasty.Views.Airliners.Popup.CabinConfiguratorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:Page="clr-namespace:AeroDynasty.WPF.Views.Page;assembly=AeroDynasty.WPF"
+             xmlns:Form="clr-namespace:AeroDynasty.WPF.Views.Form;assembly=AeroDynasty.WPF"
+             xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu;assembly=AeroDynasty.WPF"
+             xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
+             mc:Ignorable="d"
+             Width="1100"
+             d:DesignHeight="900">
+    <UserControl.Resources>
+        <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource CardLabel}">
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+        <Style x:Key="Panel" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Page:Wizard FinishLabel="Add to basket"
+                 FinishCommand="{Binding FinishCommand}"
+                 CanFinish="{Binding IsLayoutValid}"
+                 CancelCommand="{Binding CancelCommand}">
+        <Page:Wizard.Steps>
+            <Page:WizardStep Header="Cabin layout" IsValid="{Binding IsLayoutValid}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <Border Style="{StaticResource Panel}">
+                            <DockPanel LastChildFill="False">
+                                <Form:ComboInput DockPanel.Dock="Left" Label="Configurations" Width="360" IsSearchable="False"
+                                                 DisplayMemberPath="Label"
+                                                 ItemSource="{Binding Configurations}"
+                                                 SelectedItem="{Binding SelectedConfiguration}"/>
+                                <Menu:MenuButton DockPanel.Dock="Right" Label="Save current" VerticalAlignment="Bottom"
+                                                 Command="{Binding SaveCommand}"/>
+                                <Form:TextInput DockPanel.Dock="Right" Label="Name this setup" Width="220" Margin="0,0,8,0"
+                                                Value="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"/>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- Four columns whatever is unlocked, so a panel keeps its width -->
+                        <ItemsControl ItemsSource="{Binding Panels}" Margin="-6,10,-6,0" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="4"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource Panel}" Margin="6,0">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Left" Width="12" Height="12" Background="{Binding Colour}" Margin="0,0,8,0"/>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding SeatsText}" Style="{StaticResource TableCellSecondary}"/>
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource TableCellPrimary}"/>
+                                            </DockPanel>
+                                            <Form:NumberInput Label="Rows" Width="130" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                                              Maximum="{Binding MaximumRows}" Value="{Binding Rows}"/>
+                                            <Form:ComboInput Label="Seat" Margin="0,8,0,0" IsSearchable="False" DisplayMemberPath="Label"
+                                                             ItemSource="{Binding SeatChoices}" SelectedItem="{Binding Seat}"/>
+                                            <Form:ComboInput Label="Tray table" Margin="0,8,0,0" IsSearchable="False" DisplayMemberPath="Label"
+                                                             ItemSource="{Binding TrayChoices}" SelectedItem="{Binding Tray}"/>
+                                            <Form:ComboInput Label="TV screen" Margin="0,8,0,0" IsSearchable="False" DisplayMemberPath="Label"
+                                                             ItemSource="{Binding ScreenChoices}" SelectedItem="{Binding Screen}"/>
+                                            <Form:ComboInput Label="Reading light" Margin="0,8,0,0" IsSearchable="False" DisplayMemberPath="Label"
+                                                             ItemSource="{Binding LightChoices}" SelectedItem="{Binding Light}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Shared:CabinMap Margin="0,10,0,0" MaxHeight="320"
+                                         CabinLength="{Binding CabinLength}" Sections="{Binding CabinSections}"/>
+
+                        <DockPanel Margin="0,8,0,4">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding LengthText}" Style="{StaticResource TableCellSecondary}"/>
+                            <TextBlock Text="Cabin length used" Style="{StaticResource TableCellSecondary}"/>
+                        </DockPanel>
+                        <Shared:SegmentedBar BarHeight="8" ShowLabels="False" Segments="{Binding LengthSegments}"/>
+
+                        <Shared:NoticeBar Text="{Binding LayoutProblem}" Severity="Critical" Margin="0,8,0,0"/>
+
+                        <UniformGrid Columns="3" Margin="0,12,0,0">
+                            <StackPanel>
+                                <TextBlock Text="TOTAL SEATS" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Text="{Binding TotalSeats, Mode=OneWay}" Style="{StaticResource TableCellPrimary}" FontSize="20"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="FIT-OUT PER AIRCRAFT" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Text="{Binding FitOutText}" Style="{StaticResource TableCellPrimary}" FontSize="20"/>
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="PRICE PER AIRCRAFT" Style="{StaticResource SectionTitle}"/>
+                                <TextBlock Text="{Binding PriceText}" Style="{StaticResource TableCellPrimary}" FontSize="20"/>
+                            </StackPanel>
+                        </UniformGrid>
+                    </StackPanel>
+                </ScrollViewer>
+            </Page:WizardStep>
+        </Page:Wizard.Steps>
+    </Page:Wizard>
+</UserControl>

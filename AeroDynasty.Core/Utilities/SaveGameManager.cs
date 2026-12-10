@@ -602,6 +602,9 @@ namespace AeroDynasty.Core.Utilities
                 if (root.TryGetProperty("ServiceLevels", out JsonElement serviceLevels))
                     airline.ServiceLevels = ReadServiceLevels(serviceLevels);
 
+                if (root.TryGetProperty("CabinConfigurations", out JsonElement cabinConfigurations))
+                    ReadCabinConfigurations(airline, cabinConfigurations);
+
                 // Ensure that this airline is added to the GameData singleton
                 //GameData.Instance.Airlines.Add(airline);
 
@@ -661,6 +664,17 @@ namespace AeroDynasty.Core.Utilities
                 writer.WriteStringValue(cabinClass.ToString());
             writer.WriteEndArray();
 
+            writer.WriteStartArray("CabinConfigurations");
+            foreach (SavedCabinConfiguration configuration in value.CabinConfigurations)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("Model", configuration.Model.Name);
+                writer.WriteString("Name", configuration.Name);
+                CabinLayoutJson.Write(writer, configuration.Cabin);
+                writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
+
             writer.WriteStartObject("Research");
             writer.WriteNumber("MonthlyBudget", value.Research.MonthlyBudget.Amount);
             writer.WriteNumber("ResearchPoints", value.Research.ResearchPoints);
@@ -676,6 +690,20 @@ namespace AeroDynasty.Core.Utilities
             writer.WriteEndObject();
 
             writer.WriteEndObject();
+        }
+
+        // A configuration for a type that no longer exists is dropped, not fatal
+        private static void ReadCabinConfigurations(Airline airline, JsonElement array)
+        {
+            foreach (JsonElement element in array.EnumerateArray())
+            {
+                string modelName = element.GetProperty("Model").GetString();
+                AircraftModel model = GameData.Instance.AircraftModels.FirstOrDefault(m => m.Name == modelName);
+
+                if (model != null)
+                    airline.CabinConfigurations.Add(new SavedCabinConfiguration(model,
+                        element.GetProperty("Name").GetString(), CabinLayoutJson.Read(element, CabinLayout.CreateDefault(model))));
+            }
         }
 
         private static List<ServiceLevel> ReadServiceLevels(JsonElement array)
@@ -791,28 +819,11 @@ namespace AeroDynasty.Core.Utilities
                 // (see Airliner.cs), overwritten below with whatever was actually saved.
                 var airliner = new Airliner(registration, model, owner, productionDate);
 
-                if (root.TryGetProperty("Seats", out JsonElement seatsArray))
-                {
-                    CabinClass[] cabinClasses = (CabinClass[])Enum.GetValues(typeof(CabinClass));
-                    for (int i = 0; i < cabinClasses.Length; i++)
-                        airliner.SetSeats(cabinClasses[i], seatsArray[i].GetInt32());
-                }
-
                 // Both missing in saves from before cabins could be fitted: standard seats, no km on record.
                 if (root.TryGetProperty("KmFlown", out JsonElement kmFlown))
                     airliner.AddKmFlown(kmFlown.GetDouble());
 
-                if (root.TryGetProperty("Cabin", out JsonElement cabin))
-                {
-                    string Id(JsonElement element, string name) =>
-                        element.TryGetProperty(name, out JsonElement id) ? id.GetString() : null;
-
-                    foreach (JsonElement fit in cabin.EnumerateArray())
-                    {
-                        CabinClass cabinClass = (CabinClass)Enum.Parse(typeof(CabinClass), fit.GetProperty("Class").GetString());
-                        airliner.SetFit(cabinClass, new CabinClassFit(Id(fit, "SeatType"), Id(fit, "Tray"), Id(fit, "Screen"), Id(fit, "Light")));
-                    }
-                }
+                airliner.ApplyLayout(CabinLayoutJson.Read(root, airliner.GetLayout()));
 
                 // Add the Airliner to the GameData singleton
                 GameData.Instance.Airliners.Add(airliner);
@@ -830,33 +841,10 @@ namespace AeroDynasty.Core.Utilities
             writer.WriteString("Owner", value.Owner.Name);
             writer.WriteString("ProductionDate", value.ProductionDate.ToString("yyyy-MM-dd"));
 
-            // [Economy, PremiumEconomy, Business, First] - this specific airliner's own seat
-            // configuration (see Airliner.cs), independent of Model.maxPax.
-            writer.WritePropertyName("Seats");
-            writer.WriteStartArray();
-            foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
-                writer.WriteNumberValue(value.GetSeats(cabinClass));
-            writer.WriteEndArray();
-
             writer.WriteNumber("KmFlown", Math.Round(value.KmFlown));
 
-            // Only the classes that differ from standard seats without options
-            writer.WriteStartArray("Cabin");
-            foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
-            {
-                CabinClassFit fit = value.GetFit(cabinClass);
-                if (fit.IsStandard)
-                    continue;
-
-                writer.WriteStartObject();
-                writer.WriteString("Class", cabinClass.ToString());
-                if (fit.SeatTypeId != null) writer.WriteString("SeatType", fit.SeatTypeId);
-                if (fit.TrayId != null) writer.WriteString("Tray", fit.TrayId);
-                if (fit.ScreenId != null) writer.WriteString("Screen", fit.ScreenId);
-                if (fit.LightId != null) writer.WriteString("Light", fit.LightId);
-                writer.WriteEndObject();
-            }
-            writer.WriteEndArray();
+            // This specific airliner's own cabin (see Airliner.cs), independent of Model.maxPax
+            CabinLayoutJson.Write(writer, value.GetLayout());
 
             writer.WriteEndObject();
         }

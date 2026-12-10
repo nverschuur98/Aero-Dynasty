@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using AeroDynasty.Core.Enums;
@@ -114,42 +113,30 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
             if (HasCabin)
             {
                 CabinCatalog catalog = GameData.Instance.CabinCatalog;
-                var sections = new List<CabinMapSection>();
                 var rows = new List<CabinRow>();
 
                 // Front of the aircraft first, which is also the order a configuration is written in
                 foreach (CabinClass cabinClass in CabinClassInfo.ConfigOrder.Where(c => details.Cabin.GetSeats(c) > 0))
                 {
                     CabinClassFit fit = details.Cabin.GetFit(cabinClass);
-                    SeatType seat = catalog.GetSeatType(cabinClass, fit.SeatTypeId);
-                    Brush colour = ClassBrush(cabinClass);
                     string[] options = new[] { fit.TrayId, fit.ScreenId, fit.LightId }
                         .Select(id => catalog.GetOption(id)?.Name)
                         .Where(name => name != null)
                         .ToArray();
 
-                    sections.Add(new CabinMapSection
-                    {
-                        Label = CabinClassInfo.Label(cabinClass),
-                        Seats = details.Cabin.GetSeats(cabinClass),
-                        Abreast = Math.Max(1, model.SeatsAbreast + seat.AbreastChange),
-                        RowLength = seat.RowLength,
-                        Fill = colour
-                    });
-
                     rows.Add(new CabinRow
                     {
-                        Colour = colour,
+                        Colour = CabinPresentation.ClassBrush(cabinClass),
                         Class = CabinClassInfo.Label(cabinClass),
                         Seats = details.Cabin.GetSeats(cabinClass),
-                        SeatType = seat.Name,
+                        SeatType = catalog.GetSeatType(cabinClass, fit.SeatTypeId).Name,
                         Options = options.Length == 0 ? "None" : string.Join(", ", options)
                     });
                 }
 
                 CabinTitle = $"Cabin · {details.Cabin.TotalSeats} seats";
                 CabinLength = model.CabinLength;
-                CabinSections = sections;
+                CabinSections = CabinPresentation.Sections(model, details.Cabin);
                 CabinRows = rows;
             }
 
@@ -183,10 +170,5 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
 
         // Private funcs
         private static string Money(Price price) => price == null ? null : price.Currency.FormatWhole(price.Amount);
-
-        private static Brush ClassBrush(CabinClass cabinClass)
-        {
-            return Application.Current.TryFindResource($"Cabin{cabinClass}Brush") as Brush ?? Brushes.Gray;
-        }
     }
 }

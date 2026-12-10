@@ -9,6 +9,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
+using AeroDynasty.Core.Models.CabinModels;
+
 namespace AeroDynasty.Core.Models.AirlineModels
 {
     public class Airline : _BaseModel
@@ -35,6 +37,9 @@ namespace AeroDynasty.Core.Models.AirlineModels
 
         /// <summary>Cabin classes this airline may sell. Economy always; the others are unlocked by research.</summary>
         public HashSet<CabinClass> UnlockedCabinClasses { get; } = new HashSet<CabinClass> { CabinClass.Economy };
+
+        /// <summary>The cabins saved per model. Add to it through CabinService.</summary>
+        public List<SavedCabinConfiguration> CabinConfigurations { get; } = new List<SavedCabinConfiguration>();
 
         public string Name
         {
