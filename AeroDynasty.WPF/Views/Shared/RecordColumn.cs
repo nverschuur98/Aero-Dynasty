@@ -35,5 +35,11 @@ namespace AeroDynasty.WPF.Views.Shared
         public Style TextStyle { get; set; }
 
         public DataTemplate CellTemplate { get; set; }
+
+        /// <summary>
+        /// Makes the heading clickable: this is what <see cref="RecordTable.SortCommand"/> is run with, and
+        /// what <see cref="RecordTable.SortedBy"/> is matched against. Optional.
+        /// </summary>
+        public string SortKey { get; set; }
     }
 }

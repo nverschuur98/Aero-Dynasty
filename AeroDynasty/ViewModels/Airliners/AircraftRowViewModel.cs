@@ -18,12 +18,13 @@ namespace AeroDynasty.ViewModels.Airliners
         private const string Nothing = "–";
 
         private bool _isExpanded = true;
+        private readonly List<AircraftRowViewModel> _variants;
 
         /// <summary>The aircraft of this row; null on a family heading.</summary>
         public AircraftModel Model { get; }
 
         /// <summary>The rows folded under a family heading; empty on an aircraft row.</summary>
-        public IReadOnlyList<AircraftRowViewModel> Variants { get; }
+        public IReadOnlyList<AircraftRowViewModel> Variants => _variants;
 
         public bool IsFamily => Model == null;
 
@@ -62,7 +63,7 @@ namespace AeroDynasty.ViewModels.Airliners
         {
             Model = model;
             IsVariant = isVariant;
-            Variants = new List<AircraftRowViewModel>();
+            _variants = new List<AircraftRowViewModel>();
 
             Name = model.Name;
 
@@ -87,7 +88,7 @@ namespace AeroDynasty.ViewModels.Airliners
         /// <summary>A family heading: each column shows the spread of its variants.</summary>
         public AircraftRowViewModel(string family, IReadOnlyList<AircraftModel> models)
         {
-            Variants = models.Select(m => new AircraftRowViewModel(m, true)).ToList();
+            _variants = models.Select(m => new AircraftRowViewModel(m, true)).ToList();
 
             Name = family;
             Detail = string.Format(CultureInfo.CurrentCulture, "{0} variants", models.Count);
@@ -107,6 +108,12 @@ namespace AeroDynasty.ViewModels.Airliners
 
             var cheapest = models.OrderBy(m => m.Price.Amount).First().Price;
             Price = "from " + cheapest.Currency.FormatWhole(cheapest.Amount);
+        }
+
+        /// <summary>Reorders a family's variants. The table has to be rebuilt to show it.</summary>
+        public void SortVariants(Comparison<AircraftModel> comparison)
+        {
+            _variants.Sort((a, b) => comparison(a.Model, b.Model));
         }
 
         private static string Number(double value) => value > 0 ? value.ToString("N0", CultureInfo.CurrentCulture) : Nothing;

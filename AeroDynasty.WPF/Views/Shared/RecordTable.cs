@@ -62,6 +62,39 @@ namespace AeroDynasty.WPF.Views.Shared
         public static readonly DependencyProperty HiddenColumnsProperty =
             DependencyProperty.Register(nameof(HiddenColumns), typeof(IEnumerable<string>), typeof(RecordTable), new PropertyMetadata(null));
 
+        /// <summary>
+        /// Run with a column's <see cref="RecordColumn.SortKey"/> when its heading is clicked. The table
+        /// does not sort: the owner of the rows does, and says how it did through <see cref="SortedBy"/>
+        /// and <see cref="SortDescending"/>, since only it knows about groups and what a cell really holds.
+        /// </summary>
+        public static readonly DependencyProperty SortCommandProperty =
+            DependencyProperty.Register(nameof(SortCommand), typeof(ICommand), typeof(RecordTable), new PropertyMetadata(null));
+
+        /// <summary>The sort key of the column the rows are sorted by, or null. Marks that heading.</summary>
+        public static readonly DependencyProperty SortedByProperty =
+            DependencyProperty.Register(nameof(SortedBy), typeof(string), typeof(RecordTable), new PropertyMetadata(null, OnSortChanged));
+
+        public static readonly DependencyProperty SortDescendingProperty =
+            DependencyProperty.Register(nameof(SortDescending), typeof(bool), typeof(RecordTable), new PropertyMetadata(false, OnSortChanged));
+
+        public ICommand SortCommand
+        {
+            get => (ICommand)GetValue(SortCommandProperty);
+            set => SetValue(SortCommandProperty, value);
+        }
+
+        public string SortedBy
+        {
+            get => (string)GetValue(SortedByProperty);
+            set => SetValue(SortedByProperty, value);
+        }
+
+        public bool SortDescending
+        {
+            get => (bool)GetValue(SortDescendingProperty);
+            set => SetValue(SortDescendingProperty, value);
+        }
+
         public IEnumerable<string> HiddenColumns
         {
             get => (IEnumerable<string>)GetValue(HiddenColumnsProperty);
@@ -120,6 +153,7 @@ namespace AeroDynasty.WPF.Views.Shared
         private readonly TextBlock _empty;
         private GridView _view;
         private readonly List<RecordColumn> _shown = new List<RecordColumn>(); // index-aligned with _view.Columns
+        private readonly List<TextBlock> _titles = new List<TextBlock>();       // likewise, for the sort mark
 
         public RecordTable()
         {
@@ -140,6 +174,7 @@ namespace AeroDynasty.WPF.Views.Shared
 
             _list.PreviewMouseLeftButtonUp += List_MouseUp;
             _list.KeyDown += List_KeyDown;
+            _list.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(List_Click));
             ((INotifyCollectionChanged)_list.Items).CollectionChanged += (s, e) => UpdateEmpty();
 
             _empty = new TextBlock
@@ -187,6 +222,7 @@ namespace AeroDynasty.WPF.Views.Shared
 
             HashSet<string> hidden = new HashSet<string>(HiddenColumns ?? Enumerable.Empty<string>());
             _shown.Clear();
+            _titles.Clear();
             _shown.AddRange(Columns.Where(c => c.Key == null || !hidden.Contains(c.Key)));
 
             Style headerStyle = FindStyle("RecordTableHeaderStyle");
@@ -199,9 +235,15 @@ namespace AeroDynasty.WPF.Views.Shared
                 Style alignedHeader = new Style(typeof(GridViewColumnHeader), headerStyle);
                 alignedHeader.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, column.Alignment));
 
+                if (column.SortKey != null && SortCommand != null)
+                    alignedHeader.Setters.Add(new Setter(FrameworkElement.CursorProperty, Cursors.Hand));
+
+                StackPanel header = BuildHeader(column, hasGroups);
+                _titles.Add((TextBlock)header.Children[header.Children.Count - 1]);
+
                 _view.Columns.Add(new GridViewColumn
                 {
-                    Header = BuildHeader(column, hasGroups),
+                    Header = header,
                     HeaderContainerStyle = alignedHeader,
                     CellTemplate = column.CellTemplate ?? BuildTextTemplate(column),
                     Width = column.Width.IsStar ? MinStarColumnWidth : column.Width.Value
@@ -213,6 +255,38 @@ namespace AeroDynasty.WPF.Views.Shared
 
             SizeColumns();
             UpdateEmpty();
+            UpdateSortMarks();
+        }
+
+        private static void OnSortChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (d is RecordTable table)
+                table.UpdateSortMarks();
+        }
+
+        private void UpdateSortMarks()
+        {
+            for (int i = 0; i < _titles.Count; i++)
+            {
+                string title = (_shown[i].Header ?? string.Empty).ToUpper(CultureInfo.CurrentCulture);
+                bool isSorted = _shown[i].SortKey != null && _shown[i].SortKey == SortedBy;
+
+                _titles[i].Text = isSorted ? title + (SortDescending ? " ▼" : " ▲") : title;
+                _titles[i].Opacity = isSorted ? 1.0 : 0.7;
+            }
+        }
+
+        // A heading is a button, so its click bubbles up here. Buttons inside cells do too, and are not headings.
+        private void List_Click(object sender, RoutedEventArgs e)
+        {
+            if (!(e.OriginalSource is GridViewColumnHeader header) || header.Column == null)
+                return;
+
+            int index = _view.Columns.IndexOf(header.Column);
+            string key = index >= 0 ? _shown[index].SortKey : null;
+
+            if (key != null && SortCommand != null && SortCommand.CanExecute(key))
+                SortCommand.Execute(key);
         }
 
         private Style BuildRowStyle()
@@ -238,7 +312,7 @@ namespace AeroDynasty.WPF.Views.Shared
             return style;
         }
 
-        private static object BuildHeader(RecordColumn column, bool hasGroups)
+        private static StackPanel BuildHeader(RecordColumn column, bool hasGroups)
         {
             StackPanel panel = new StackPanel();
 
