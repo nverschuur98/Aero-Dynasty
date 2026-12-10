@@ -1,12 +1,12 @@
 ﻿<UserControl x:Class="AeroDynasty.Views.Airliners.FleetView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:AeroDynasty.Views.Airliners"
              xmlns:Page="clr-namespace:AeroDynasty.WPF.Views.Page;assembly=AeroDynasty.WPF"
-             xmlns:Form="clr-namespace:AeroDynasty.WPF.Views.Form;assembly=AeroDynasty.WPF"
-             mc:Ignorable="d" 
+             xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
+             mc:Ignorable="d"
              d:DesignHeight="450" d:DesignWidth="800">
     <Grid>
         <Page:Wrapper>
@@ -18,29 +18,41 @@
 
                 <Page:WrapperTitle Title="Fleet" Grid.Row="0"/>
 
-                <ListView Background="Transparent" Grid.Row="1" BorderThickness="0" ItemsSource="{Binding Fleet}" ItemContainerStyle="{StaticResource ListViewItemStyle}" Margin="0,5,0,0">
-                    <ListView.View>
-                        <GridView ColumnHeaderContainerStyle="{StaticResource GridViewColumnHeaderStyle}">
-                            <GridViewColumn Header="Name">
-                                <GridViewColumn.CellTemplate>
+                <!-- Pixel widths, and the page (not the table) scrolls sideways when the card is narrower. -->
+                <ScrollViewer Grid.Row="1" Margin="0,8,0,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <Shared:RecordTable ItemsSource="{Binding Fleet}"
+                                        HiddenColumns="{Binding HiddenSeatColumns}"
+                                        EmptyText="You don't own any airliners yet.">
+                        <Shared:RecordTable.Columns>
+                            <Shared:RecordColumn Header="Airliner" Width="180">
+                                <Shared:RecordColumn.CellTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding Registration.ReturnValue}" Style="{StaticResource TextBlockButton}">
-                                            <TextBlock.InputBindings>
-                                                <MouseBinding Gesture="LeftClick" Command="" CommandParameter="{Binding}" />
-                                            </TextBlock.InputBindings>
-                                        </TextBlock>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,3">
+                                            <TextBlock Text="{Binding Registration}" Style="{StaticResource TableCellPrimary}"/>
+                                            <TextBlock Text="{Binding ModelName}" Style="{StaticResource TableCellSecondary}"/>
+                                        </StackPanel>
                                     </DataTemplate>
-                                </GridViewColumn.CellTemplate>
-                            </GridViewColumn>
-                            <GridViewColumn Header="Model" DisplayMemberBinding="{Binding Model.Name}" />
-                            <GridViewColumn Header="Type" DisplayMemberBinding="{Binding Model.Type}" />
-                            <GridViewColumn Header="Max Pax" DisplayMemberBinding="{Binding Model.maxPax}" />
-                            <GridViewColumn Header="Max Cargo" DisplayMemberBinding="{Binding Model.maxCargo}" />
-                            <GridViewColumn Header="Engine Type" DisplayMemberBinding="{Binding Model.EngineType}" />
-                            <GridViewColumn Header="Production Date" DisplayMemberBinding="{Binding FormattedProductionDate}" />
-                        </GridView>
-                    </ListView.View>
-                </ListView>
+                                </Shared:RecordColumn.CellTemplate>
+                            </Shared:RecordColumn>
+                            <Shared:RecordColumn Header="Type" Width="120">
+                                <Shared:RecordColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Shared:Pill Text="{Binding TypeText}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                    </DataTemplate>
+                                </Shared:RecordColumn.CellTemplate>
+                            </Shared:RecordColumn>
+                            <Shared:RecordColumn Header="Engine" Width="100" Binding="{Binding EngineText}"/>
+                            <Shared:RecordColumn Key="Economy" Group="Seats" Header="Economy" Width="100" Alignment="Right" Binding="{Binding EconomyText}"/>
+                            <Shared:RecordColumn Key="PremiumEconomy" Header="Premium" Width="100" Alignment="Right" Binding="{Binding PremiumEconomyText}"/>
+                            <Shared:RecordColumn Key="Business" Header="Business" Width="100" Alignment="Right" Binding="{Binding BusinessText}"/>
+                            <Shared:RecordColumn Key="First" Header="First" Width="90" Alignment="Right" Binding="{Binding FirstText}"/>
+                            <Shared:RecordColumn Header="Total seats" Width="110" Alignment="Right" Binding="{Binding TotalSeatsText}" TextStyle="{StaticResource TableCellPrimary}"/>
+                            <Shared:RecordColumn Header="Cargo kg" Width="100" Alignment="Right" Binding="{Binding CargoText}"/>
+                            <Shared:RecordColumn Header="Built" Width="90" Alignment="Right" Binding="{Binding BuiltText}"/>
+                            <Shared:RecordColumn Header="Age" Width="90" Alignment="Right" Binding="{Binding AgeText}"/>
+                        </Shared:RecordTable.Columns>
+                    </Shared:RecordTable>
+                </ScrollViewer>
             </Grid>
         </Page:Wrapper>
     </Grid>

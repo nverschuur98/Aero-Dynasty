@@ -69,6 +69,9 @@
     <Compile Include="Properties\AssemblyInfo.cs">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="Converters\ToUpperConverter.cs" />
+    <Compile Include="Views\Behaviors\AppTooltip.cs" />
+    <Compile Include="Views\Behaviors\ScrollBubbleBehavior.cs" />
     <Compile Include="Properties\Resources.Designer.cs">
       <AutoGen>True</AutoGen>
       <DesignTime>True</DesignTime>
@@ -79,11 +82,11 @@
       <DependentUpon>Settings.settings</DependentUpon>
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
     </Compile>
-    <Compile Include="Views\Airport\AirportListViewItem.xaml.cs">
-      <DependentUpon>AirportListViewItem.xaml</DependentUpon>
-    </Compile>
     <Compile Include="Views\Form\ComboInput.xaml.cs">
       <DependentUpon>ComboInput.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Form\NumberInput.xaml.cs">
+      <DependentUpon>NumberInput.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Form\PriceInput.xaml.cs">
       <DependentUpon>PriceInput.xaml</DependentUpon>
@@ -100,21 +103,78 @@
     <Compile Include="Views\Menu\MenuButton.xaml.cs">
       <DependentUpon>MenuButton.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\Page\Popup.xaml.cs">
-      <DependentUpon>Popup.xaml</DependentUpon>
+    <Compile Include="Views\Menu\NavButton.xaml.cs">
+      <DependentUpon>NavButton.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\Shared\SegmentedBar.xaml.cs">
+      <DependentUpon>SegmentedBar.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Shared\WeekTimetable.xaml.cs">
+      <DependentUpon>WeekTimetable.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Shared\MetricCard.xaml.cs">
+      <DependentUpon>MetricCard.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Shared\MarketGauge.xaml.cs">
+      <DependentUpon>MarketGauge.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Shared\NoticeBar.xaml.cs">
+      <DependentUpon>NoticeBar.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Form\DayPicker.xaml.cs">
+      <DependentUpon>DayPicker.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Form\TimeInput.xaml.cs">
+      <DependentUpon>TimeInput.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Page\PopupFooter.xaml.cs">
+      <DependentUpon>PopupFooter.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Shared\BarSegment.cs" />
+    <Compile Include="Views\Shared\StatementEnums.cs" />
+    <Compile Include="Views\Shared\StatementCell.cs" />
+    <Compile Include="Views\Shared\StatementRow.cs" />
+    <Compile Include="Views\Shared\StatementColumn.cs" />
+    <Compile Include="Views\Shared\StatementTable.cs" />
+    <Compile Include="Views\Shared\RecordColumn.cs" />
+    <Compile Include="Views\Shared\RecordTable.cs" />
+    <Compile Include="Views\Form\FilterOption.cs" />
+    <Compile Include="Views\Form\FilterBar.cs" />
+    <Compile Include="Views\Shared\TimetableItem.cs" />
+    <Compile Include="Views\Shared\Pill.xaml.cs">
+      <DependentUpon>Pill.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Shared\Sparkline.xaml.cs">
+      <DependentUpon>Sparkline.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Shared\StarRating.xaml.cs">
+      <DependentUpon>StarRating.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Page\LoadingOverlay.xaml.cs">
+      <DependentUpon>LoadingOverlay.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Page\ModalHost.xaml.cs">
+      <DependentUpon>ModalHost.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Page\Wizard.xaml.cs">
+      <DependentUpon>Wizard.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Page\WizardStep.cs" />
     <Compile Include="Views\Page\Wrapper.xaml.cs">
       <DependentUpon>Wrapper.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Page\WrapperTitle.xaml.cs">
       <DependentUpon>WrapperTitle.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\RouteViews\RouteSchedule.xaml.cs">
-      <DependentUpon>RouteSchedule.xaml</DependentUpon>
+    <Compile Include="Views\RouteViews\MultiTrendChart.xaml.cs">
+      <DependentUpon>MultiTrendChart.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Views\RouteViews\RouteScheduleWeek.xaml.cs">
-      <DependentUpon>RouteScheduleWeek.xaml</DependentUpon>
+    <Compile Include="Views\RouteViews\DonutChart.xaml.cs">
+      <DependentUpon>DonutChart.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\RouteViews\TrendSeries.cs" />
+    <Compile Include="Views\RouteViews\DonutSlice.cs" />
+    <Compile Include="Views\RouteViews\ChartAxisScaling.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
@@ -137,11 +197,11 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Views\Airport\AirportListViewItem.xaml">
+    <Page Include="Views\Form\ComboInput.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Views\Form\ComboInput.xaml">
+    <Page Include="Views\Form\NumberInput.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
@@ -165,7 +225,19 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Views\Page\Popup.xaml">
+    <Page Include="Views\Menu\NavButton.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Views\Page\LoadingOverlay.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\Page\ModalHost.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\Page\Wizard.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
@@ -177,11 +249,55 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
-    <Page Include="Views\RouteViews\RouteSchedule.xaml">
+    <Page Include="Views\RouteViews\MultiTrendChart.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
-    <Page Include="Views\RouteViews\RouteScheduleWeek.xaml">
+    <Page Include="Views\RouteViews\DonutChart.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\Shared\SegmentedBar.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\Shared\WeekTimetable.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\Shared\MetricCard.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\Shared\MarketGauge.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\Shared\NoticeBar.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\Form\DayPicker.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\Form\TimeInput.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\Page\PopupFooter.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\Shared\Pill.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\Shared\Sparkline.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\Shared\StarRating.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>

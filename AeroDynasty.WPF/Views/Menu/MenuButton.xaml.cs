@@ -27,7 +27,14 @@ namespace AeroDynasty.WPF.Views.Menu
                 typeof(MenuButton), 
                 new PropertyMetadata(null));
 
-        public static readonly DependencyProperty LabelProperty = 
+        public static readonly DependencyProperty CommandParameterProperty =
+            DependencyProperty.Register(
+                "CommandParameter",
+                typeof(object),
+                typeof(MenuButton),
+                new PropertyMetadata(null));
+
+        public static readonly DependencyProperty LabelProperty =
             DependencyProperty.Register(
                 "Label", 
                 typeof(string), 
@@ -36,15 +43,51 @@ namespace AeroDynasty.WPF.Views.Menu
 
         public static readonly DependencyProperty IsEnabledProperty =
             DependencyProperty.Register(
-                "IsEnabled", 
-                typeof(bool), 
-                typeof(MenuButton), 
+                "IsEnabled",
+                typeof(bool),
+                typeof(MenuButton),
                 new PropertyMetadata(true));
+
+        /// <summary>Primary call-to-action styling: coral fill with dark text (e.g. a wizard's Finish button).</summary>
+        public static readonly DependencyProperty IsPrimaryProperty =
+            DependencyProperty.Register(
+                "IsPrimary",
+                typeof(bool),
+                typeof(MenuButton),
+                new PropertyMetadata(false));
+
+        /// <summary>Toggled/selected styling: a coral outline, without the full primary fill (e.g. the active option in a group).</summary>
+        public static readonly DependencyProperty IsActiveProperty =
+            DependencyProperty.Register(
+                "IsActive",
+                typeof(bool),
+                typeof(MenuButton),
+                new PropertyMetadata(false));
+
+        /// <summary>Smaller padding and text, for chip-style buttons that sit inline with other content (presets, suggestions).</summary>
+        public static readonly DependencyProperty IsCompactProperty =
+            DependencyProperty.Register(
+                "IsCompact",
+                typeof(bool),
+                typeof(MenuButton),
+                new PropertyMetadata(false));
+
+        public bool IsCompact
+        {
+            get { return (bool)GetValue(IsCompactProperty); }
+            set { SetValue(IsCompactProperty, value); }
+        }
 
         public ICommand Command
         {
             get { return (ICommand)GetValue(CommandProperty); }
             set { SetValue(CommandProperty, value); }
+        }
+
+        public object CommandParameter
+        {
+            get { return GetValue(CommandParameterProperty); }
+            set { SetValue(CommandParameterProperty, value); }
         }
 
         public string Label
@@ -57,6 +100,18 @@ namespace AeroDynasty.WPF.Views.Menu
         {
             get => (bool)GetValue(IsEnabledProperty);
             set => SetValue(IsEnabledProperty, value);
+        }
+
+        public bool IsPrimary
+        {
+            get => (bool)GetValue(IsPrimaryProperty);
+            set => SetValue(IsPrimaryProperty, value);
+        }
+
+        public bool IsActive
+        {
+            get => (bool)GetValue(IsActiveProperty);
+            set => SetValue(IsActiveProperty, value);
         }
 
         public MenuButton()

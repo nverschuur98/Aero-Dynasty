@@ -17,7 +17,6 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         private int _selectedAmount;
 
         // Public vars
-        public List<int> Amounts { get; set; }
         public int SelectedAmount
         {
             get => _selectedAmount;
@@ -49,13 +48,6 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         public AddAircraftToCartPopupViewModel(AircraftModel aircraftModel)
         {
             AircraftModel = aircraftModel;
-            Amounts = new List<int>();
-
-            for (int i = 1; i <= 50; i++)
-            {
-                Amounts.Add(i);
-            }
-
             SelectedAmount = 1;
 
             // Bind commands to actions

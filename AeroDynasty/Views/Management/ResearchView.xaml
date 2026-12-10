@@ -1,0 +1,125 @@
+<UserControl x:Class="AeroDynasty.Views.Management.ResearchView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:AeroDynasty.Views.Management"
+             xmlns:Page="clr-namespace:AeroDynasty.WPF.Views.Page;assembly=AeroDynasty.WPF"
+             xmlns:Behaviors="clr-namespace:AeroDynasty.WPF.Views.Behaviors;assembly=AeroDynasty.WPF"
+             mc:Ignorable="d"
+             d:DesignHeight="520" d:DesignWidth="900">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Research budget - its own card -->
+        <Page:Wrapper Grid.Row="0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="auto"/>
+                    <RowDefinition Height="auto"/>
+                </Grid.RowDefinitions>
+
+                <Page:WrapperTitle Title="Research Budget" Grid.Row="0"/>
+
+                <Grid Grid.Row="1" Margin="0,8,0,2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="auto"/>
+                        <ColumnDefinition Width="240"/>
+                        <ColumnDefinition Width="auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0" Text="Monthly spend" VerticalAlignment="Center" Margin="0,0,10,0"
+                               FontFamily="Montserrat" FontSize="12" Foreground="{StaticResource LightAccentBrush}"/>
+                    <Slider Grid.Column="1" VerticalAlignment="Center" Minimum="0" Maximum="{Binding BudgetMax}"
+                            Value="{Binding MonthlyBudgetAmount, Mode=TwoWay}" TickFrequency="10000" IsSnapToTickEnabled="True"/>
+                    <TextBlock Grid.Column="2" Text="{Binding BudgetDisplay}" VerticalAlignment="Center" Margin="10,0,0,0"
+                               FontFamily="Montserrat" FontSize="12" Foreground="{StaticResource LightAccentBrush}"/>
+
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding PointsSummary}" FontFamily="Montserrat" FontSize="12"
+                                   Foreground="{StaticResource LightAccentBrush}" Opacity="0.85"/>
+                        <TextBlock Text="{Binding DragSummary}" Margin="20,0,0,0" FontFamily="Montserrat" FontSize="12"
+                                   Foreground="{StaticResource AccentBrush}" Opacity="0.8"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Page:Wrapper>
+
+        <!-- Technology tree - its own card -->
+        <Page:Wrapper Grid.Row="1">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Page:WrapperTitle Title="Technology Tree" Grid.Row="0"/>
+
+                <ScrollViewer Grid.Row="1" Margin="0,5,0,0"
+                              HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                    <!-- Grid fills at least the viewport width (bands span it fully); the node/connector
+                         layers stay at natural CanvasWidth, left-aligned, and drive horizontal scroll. -->
+                    <Grid Width="{Binding CanvasWidth}" Height="{Binding CanvasHeight}"
+                          MinWidth="{Binding ViewportWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}, FallbackValue=0}"
+                          HorizontalAlignment="Left" VerticalAlignment="Top">
+
+                        <!-- Band tints (back): a vertical stack, so they always fill the full width -->
+                        <ItemsControl ItemsSource="{Binding Bands}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Height="{Binding Height}" Background="{Binding Background}" HorizontalAlignment="Stretch">
+                                        <TextBlock Text="{Binding Name}" Margin="10,4,0,0"
+                                                   HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                   FontFamily="Montserrat" FontSize="10" FontWeight="SemiBold" Opacity="0.35"
+                                                   Foreground="{StaticResource LightAccentBrush}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Curved connectors (middle) -->
+                        <Canvas Loaded="ConnectorCanvas_Loaded" HorizontalAlignment="Left"
+                                Width="{Binding CanvasWidth}" Height="{Binding CanvasHeight}"/>
+
+                        <!-- Nodes (front) -->
+                        <ItemsControl ItemsSource="{Binding Nodes}" HorizontalAlignment="Left"
+                                      Width="{Binding CanvasWidth}" Height="{Binding CanvasHeight}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><Canvas/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemContainerStyle>
+                                <Style TargetType="ContentPresenter">
+                                    <Setter Property="Canvas.Left" Value="{Binding CanvasLeft}"/>
+                                    <Setter Property="Canvas.Top" Value="{Binding CanvasTop}"/>
+                                </Style>
+                            </ItemsControl.ItemContainerStyle>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Width="150" Height="52" BorderThickness="1.5" Padding="8,6"
+                                            BorderBrush="{Binding NodeBorderBrush}" Background="{Binding NodeBackground}"
+                                            Opacity="{Binding NodeOpacity}"
+                                            Behaviors:AppTooltip.Headline="{Binding Name}"
+                                            Behaviors:AppTooltip.Detail="{Binding Description}">
+                                        <Border.InputBindings>
+                                            <MouseBinding Gesture="LeftClick" Command="{Binding ResearchCommand}"/>
+                                        </Border.InputBindings>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontFamily="Montserrat" FontSize="11" FontWeight="SemiBold"
+                                                       Foreground="{Binding NodeForeground}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding StatusLabel}" FontFamily="Montserrat" FontSize="9" Margin="0,3,0,0"
+                                                       Foreground="{Binding NodeForeground}" Opacity="0.7" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                </ScrollViewer>
+            </Grid>
+        </Page:Wrapper>
+    </Grid>
+</UserControl>

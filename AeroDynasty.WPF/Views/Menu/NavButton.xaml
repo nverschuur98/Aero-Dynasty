@@ -1,0 +1,80 @@
+<UserControl x:Class="AeroDynasty.WPF.Views.Menu.NavButton"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:AeroDynasty.WPF.Views.Menu"
+             mc:Ignorable="d"
+             d:DesignHeight="34" d:DesignWidth="120">
+    <Button Command="{Binding Command, RelativeSource={RelativeSource AncestorType=UserControl}}"
+            CommandParameter="{Binding CommandParameter, RelativeSource={RelativeSource AncestorType=UserControl}}"
+            Content="{Binding Label, RelativeSource={RelativeSource AncestorType=UserControl}}"
+            IsEnabled="{Binding IsEnabled, RelativeSource={RelativeSource AncestorType=UserControl}, FallbackValue=True}">
+        <Button.Style>
+            <Style TargetType="Button">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Foreground" Value="{StaticResource LightAccentBrush}" />
+                <Setter Property="FontFamily" Value="Montserrat" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Padding" Value="14,8" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <!-- The accent-edge thickness is reserved from the start (transparent), so
+                                 lighting it on IsActive never shifts the label. -->
+                            <Border x:Name="Bd"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="Transparent"
+                                    BorderThickness="0"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <!-- Reserve the edge up front: 2px underneath for the top nav, 3px on
+                                     the left for a sidebar rail. -->
+                                <DataTrigger Binding="{Binding Orientation, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Horizontal">
+                                    <Setter TargetName="Bd" Property="BorderThickness" Value="0,0,0,2" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding Orientation, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Vertical">
+                                    <Setter TargetName="Bd" Property="BorderThickness" Value="3,0,0,0" />
+                                </DataTrigger>
+
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource LightTransparentBackgroundBrush}" />
+                                </Trigger>
+
+                                <!-- Active: just colour the reserved edge (no thickness or weight
+                                     change); a vertical rail button also picks up the faint fill. -->
+                                <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                </DataTrigger>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True" />
+                                        <Condition Binding="{Binding Orientation, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Vertical" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource LightTransparentBackgroundBrush}" />
+                                </MultiDataTrigger>
+
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.35" />
+                                    <Setter Property="Cursor" Value="Arrow" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+                <Style.Triggers>
+                    <!-- A vertical rail button aligns its label left; the horizontal nav bar centres it. -->
+                    <DataTrigger Binding="{Binding Orientation, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="Vertical">
+                        <Setter Property="HorizontalContentAlignment" Value="Left" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </Button.Style>
+    </Button>
+</UserControl>

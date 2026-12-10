@@ -23,6 +23,7 @@
         ChangeAirportName,
         ChangeAirportType,
         ChangeAirportTown,
+        ChangeAirportSize,
         NewRunway,
         ChangeRunway,
         ChangeRunwayName,

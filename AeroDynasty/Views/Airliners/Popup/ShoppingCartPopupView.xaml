@@ -1,66 +1,60 @@
 ﻿<UserControl x:Class="AeroDynasty.Views.Airliners.Popup.ShoppingCartPopupView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:AeroDynasty.Views.Airliners.Popup"
              xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu;assembly=AeroDynasty.WPF"
-             xmlns:Form="clr-namespace:AeroDynasty.WPF.Views.Form;assembly=AeroDynasty.WPF"
-             mc:Ignorable="d" 
-             d:DesignHeight="450" d:DesignWidth="800">
+             xmlns:Page="clr-namespace:AeroDynasty.WPF.Views.Page;assembly=AeroDynasty.WPF"
+             xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
+             mc:Ignorable="d"
+             d:DesignHeight="450" d:DesignWidth="600">
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition MinHeight="75" />
-            <RowDefinition Height="auto" />
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="auto"/>
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="auto"/>
-                <RowDefinition Height="auto"/>
-                <RowDefinition Height="auto"/>
-            </Grid.RowDefinitions>
+        <Shared:RecordTable Grid.Row="0" ItemsSource="{Binding ShoppingCart}" EmptyText="Your cart is empty.">
+            <Shared:RecordTable.Columns>
+                <Shared:RecordColumn Header="Model" Width="160" Binding="{Binding AircraftModel.Name}" TextStyle="{StaticResource TableCellPrimary}"/>
+                <Shared:RecordColumn Header="Unit price" Width="110" Alignment="Right" Binding="{Binding AircraftModel.Price.Amount, StringFormat=C0}"/>
+                <Shared:RecordColumn Header="Amount" Width="130" Alignment="Right">
+                    <Shared:RecordColumn.CellTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Menu:MenuButton Label="-" IsCompact="True"
+                                                 Command="{Binding DataContext.DecreaseCommand, RelativeSource={RelativeSource AncestorType=Shared:RecordTable}}"
+                                                 CommandParameter="{Binding}"/>
+                                <TextBlock Text="{Binding Amount}" Style="{StaticResource TableCellPrimary}" MinWidth="30" TextAlignment="Center"/>
+                                <Menu:MenuButton Label="+" IsCompact="True"
+                                                 Command="{Binding DataContext.IncreaseCommand, RelativeSource={RelativeSource AncestorType=Shared:RecordTable}}"
+                                                 CommandParameter="{Binding}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </Shared:RecordColumn.CellTemplate>
+                </Shared:RecordColumn>
+                <Shared:RecordColumn Header="Total" Width="130" Alignment="Right" Binding="{Binding TotalPrice.Amount, StringFormat=C0}"/>
+            </Shared:RecordTable.Columns>
 
-            <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="{StaticResource LightAccentBrush}" FontFamily="Montserrat" Margin="5">
-                <Run Text="There are currently" />
-                <Run Text="{Binding ShoppingCartCount, Mode=OneWay}" />
-                <Run Text="orders in your cart, with a total of" />
-                <Run Text="{Binding ShoppingCartAircraftCount, Mode=OneWay}" />
-                <Run Text="aircrafts." />
-            </TextBlock>
+            <Shared:RecordTable.FooterContent>
+                <!-- The statement table's "Total" row look: heavier, teal wash, rule above. -->
+                <Border Background="{StaticResource LightTransparentBackgroundBrush}" BorderBrush="{StaticResource ControlBorderBrush}"
+                        BorderThickness="0,1,0,0" Padding="6,12">
+                    <Grid Width="518" HorizontalAlignment="Left">
+                        <TextBlock Text="{Binding TotalLabel}" Style="{StaticResource TableCellPrimary}" HorizontalAlignment="Left"/>
+                        <TextBlock Text="{Binding TotalText}" Style="{StaticResource TableCellPrimary}" HorizontalAlignment="Right"/>
+                    </Grid>
+                </Border>
+            </Shared:RecordTable.FooterContent>
+        </Shared:RecordTable>
 
-            <Grid Grid.Row="1" Margin="5">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="auto"/>
-                    <RowDefinition Height="auto"/>
-                    <RowDefinition Height="auto"/>
-                    <RowDefinition Height="auto"/>
-                </Grid.RowDefinitions>
-                <Label Content="Shopping Cart" Grid.Row="0" FontFamily="Montserrat" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,3" Padding="0"/>
-                <ListView Background="Transparent" Grid.Row="3" BorderThickness="0" ItemsSource="{Binding ShoppingCart}" ItemContainerStyle="{StaticResource ListViewItemStyle}" Margin="0,5,0,0">
-                    <ListView.View>
-                        <GridView ColumnHeaderContainerStyle="{StaticResource GridViewColumnHeaderStyle}">
-                            <GridViewColumn Header="Model" DisplayMemberBinding="{Binding AircraftModel.Name}" />
-                            <GridViewColumn Header="Unit Price" DisplayMemberBinding="{Binding AircraftModel.Price}" />
-                            <GridViewColumn Header="Amount" DisplayMemberBinding="{Binding Amount}" />
-                            <GridViewColumn Header="Total Price" DisplayMemberBinding="{Binding TotalPrice}" />
-                        </GridView>
-                    </ListView.View>
-                </ListView>
-            </Grid>
-            
-            <TextBlock Grid.Row="3" TextWrapping="Wrap" Foreground="{StaticResource LightAccentBrush}" FontFamily="Montserrat" Margin="5">
-                <Run Text="Do you want to order for a total of:" />
-                <Run Text="{Binding ShoppingCartTotalPrice, Mode=OneWay}" />
-                <Run Text="" />
-            </TextBlock>
-
-        </Grid>
-
-        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="5,0">
-            <Menu:MenuButton Label="Order" Command="{Binding OrderCommand}" />
-            <Menu:MenuButton Label="Cancel" Command="{Binding CancelCommand}" />
-            <Menu:MenuButton Label="Close" Command="{Binding CloseCommand}" />
-        </StackPanel>
+        <Page:PopupFooter Grid.Row="1" Margin="0,12,0,0"
+                          PrimaryLabel="Order" PrimaryCommand="{Binding OrderCommand}" IsPrimaryEnabled="{Binding CanOrder}"
+                          SecondaryLabel="Empty cart" SecondaryCommand="{Binding CancelCommand}">
+            <Page:PopupFooter.Summary>
+                <TextBlock Text="{Binding CashSummary}" Style="{StaticResource TableCellSecondary}"/>
+            </Page:PopupFooter.Summary>
+        </Page:PopupFooter>
     </Grid>
 </UserControl>

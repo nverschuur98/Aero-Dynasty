@@ -1,0 +1,271 @@
+using AeroDynasty.Core.Enums;
+using AeroDynasty.Core.Models.AirlineModels;
+using AeroDynasty.Core.Models.AirportModels;
+using AeroDynasty.Core.Models.RouteModels;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace AeroDynasty.Core.Utilities
+{
+    /// <summary>How well the seats on a city pair line up with the demand for them.</summary>
+    public enum SupplyLevel
+    {
+        /// <summary>No demand is recorded for this city pair (and cabin) at all.</summary>
+        NoDemand,
+        Undersupplied,
+        Balanced,
+        Oversupplied
+    }
+
+    /// <summary>
+    /// Read-only market figures for one route's city pair, for the route planner, the price popup and
+    /// the route page: how many seats each cabin has per week (yours and everyone else's), how much
+    /// demand there is, and who carries the passengers. Stateless - it only reads GameData and never
+    /// changes anything, and registers no simulation task.
+    ///
+    /// Every figure here is for the city pair in BOTH directions together, which is how a round trip
+    /// works (each scheduled round trip is one outbound and one inbound leg): seats count both legs,
+    /// demand counts both directions' RouteDemand.
+    ///
+    /// A competitor's route counts as the same market whichever way round it was created
+    /// (EHAM-EGCR or EGCR-EHAM), because its legs fly both directions and the simulation pools legs by
+    /// origin/destination pair, not by the route's own orientation. (Route.GetMarketShare and the
+    /// route page's Competitors list only match the same orientation - worth checking separately.)
+    /// </summary>
+    public static class RouteMarketAnalysis
+    {
+        /// <summary>Total seats above this multiple of demand = <see cref="SupplyLevel.Oversupplied"/>.</summary>
+        public const double OversuppliedRatio = 1.5;
+
+        /// <summary>Total seats below this multiple of demand = <see cref="SupplyLevel.Undersupplied"/>.</summary>
+        public const double UndersuppliedRatio = 0.5;
+
+        private static bool IsSameMarket(Route a, Route b)
+        {
+            return (a.Origin == b.Origin && a.Destination == b.Destination)
+                || (a.Origin == b.Destination && a.Destination == b.Origin);
+        }
+
+        /// <summary>Other airlines' routes on the same city pair.</summary>
+        public static IReadOnlyList<Route> GetCompetitorRoutes(Route route)
+        {
+            return GameData.Instance.Routes
+                .Where(r => r != route && r.Owner != route.Owner && IsSameMarket(r, route))
+                .ToList();
+        }
+
+        /// <summary>
+        /// Seats per week in one cabin on a route, both directions: every scheduled round trip flies
+        /// two legs. Zero when the route doesn't offer that cabin.
+        /// </summary>
+        public static int GetWeeklySeats(Route route, CabinClass cabinClass)
+        {
+            if (!route.IsClassEnabled(cabinClass))
+                return 0;
+
+            return route.ScheduledFlights.Sum(s => 2 * s.AssignedAirliner.GetSeats(cabinClass));
+        }
+
+        /// <summary>Seats per week in one cabin, summed over every competing airline's route.</summary>
+        public static int GetCompetitorWeeklySeats(Route route, CabinClass cabinClass)
+        {
+            return GetCompetitorRoutes(route).Sum(r => GetWeeklySeats(r, cabinClass));
+        }
+
+        /// <summary>
+        /// Passengers per week wanting to travel this city pair, all cabins, both directions - the sum
+        /// of the seven daily RouteDemand values for each direction. Scans RouteDemands once, so call
+        /// it once per refresh and reuse the result for each cabin.
+        /// </summary>
+        public static double GetWeeklyTotalDemand(Route route)
+        {
+            double total = 0;
+            List<RouteDemand> demands = GameData.Instance.RouteDemands;
+
+            if (demands == null)
+                return 0;
+
+            lock (demands)
+            {
+                foreach (RouteDemand demand in demands)
+                {
+                    if (demand == null)
+                        continue;
+
+                    bool forward = demand.Origin == route.Origin && demand.Destination == route.Destination;
+                    bool backward = demand.Origin == route.Destination && demand.Destination == route.Origin;
+
+                    if (!forward && !backward)
+                        continue;
+
+                    foreach (DayOfWeek day in Enum.GetValues(typeof(DayOfWeek)))
+                        total += demand[day];
+                }
+            }
+
+            return total;
+        }
+
+        /// <summary>
+        /// Weekly demand (all cabins, both directions together) between <paramref name="origin"/> and every
+        /// other airport it has any demand with, from ONE pass over RouteDemands - what a destination
+        /// ranking needs, instead of one full scan per candidate.
+        /// </summary>
+        public static Dictionary<Airport, double> GetWeeklyDemandFrom(Airport origin)
+        {
+            Dictionary<Airport, double> result = new Dictionary<Airport, double>();
+            List<RouteDemand> demands = GameData.Instance.RouteDemands;
+
+            if (demands == null || origin == null)
+                return result;
+
+            lock (demands)
+            {
+                foreach (RouteDemand demand in demands)
+                {
+                    if (demand == null)
+                        continue;
+
+                    Airport other;
+                    if (demand.Origin == origin)
+                        other = demand.Destination;
+                    else if (demand.Destination == origin)
+                        other = demand.Origin;
+                    else
+                        continue;
+
+                    if (other == null)
+                        continue;
+
+                    double week = 0;
+                    foreach (DayOfWeek day in Enum.GetValues(typeof(DayOfWeek)))
+                        week += demand[day];
+
+                    result.TryGetValue(other, out double sofar);
+                    result[other] = sofar + week;
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// <see cref="GetWeeklyTotalDemand(Route)"/> for many routes at once, from ONE pass over
+        /// RouteDemands (it only keeps the pairs these routes need, the same idea as the daily
+        /// simulation's neededKeys) - so a list of routes doesn't scan the whole demand table per route.
+        /// </summary>
+        public static Dictionary<Route, double> GetWeeklyTotalDemand(IEnumerable<Route> routes)
+        {
+            List<Route> routeList = routes.Where(r => r?.Origin != null && r.Destination != null).ToList();
+            Dictionary<Route, double> result = routeList.ToDictionary(r => r, r => 0.0);
+
+            // Unordered pair -> the routes that sit on it (both directions' demand count for each).
+            Dictionary<(Airport, Airport), List<Route>> byPair = new Dictionary<(Airport, Airport), List<Route>>();
+            foreach (Route route in routeList)
+            {
+                foreach ((Airport, Airport) key in new[] { (route.Origin, route.Destination), (route.Destination, route.Origin) })
+                {
+                    if (!byPair.TryGetValue(key, out List<Route> list))
+                        byPair[key] = list = new List<Route>();
+
+                    list.Add(route);
+                }
+            }
+
+            List<RouteDemand> demands = GameData.Instance.RouteDemands;
+
+            if (demands == null || byPair.Count == 0)
+                return result;
+
+            lock (demands)
+            {
+                foreach (RouteDemand demand in demands)
+                {
+                    if (demand == null || demand.Origin == null || demand.Destination == null)
+                        continue;
+
+                    if (!byPair.TryGetValue((demand.Origin, demand.Destination), out List<Route> onPair))
+                        continue;
+
+                    double week = 0;
+                    foreach (DayOfWeek day in Enum.GetValues(typeof(DayOfWeek)))
+                        week += demand[day];
+
+                    foreach (Route route in onPair)
+                        result[route] += week;
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// For every airport that has a rival route to or from <paramref name="origin"/>: how many other
+        /// airlines fly the pair (either direction). One pass over GameData.Routes.
+        /// </summary>
+        public static Dictionary<Airport, int> GetRivalCountsFrom(Airport origin, Airline owner)
+        {
+            return GameData.Instance.Routes
+                .Where(r => r.Owner != owner && (r.Origin == origin || r.Destination == origin))
+                .GroupBy(r => r.Origin == origin ? r.Destination : r.Origin)
+                .ToDictionary(g => g.Key, g => g.Select(r => r.Owner).Distinct().Count());
+        }
+
+        /// <summary>Whether this airline already flies between the two airports, in either direction.</summary>
+        public static bool IsPairServed(Airline owner, Airport a, Airport b)
+        {
+            return GameData.Instance.Routes.Any(r => r.Owner == owner
+                && ((r.Origin == a && r.Destination == b) || (r.Origin == b && r.Destination == a)));
+        }
+
+        /// <summary>
+        /// A cabin's base share of <paramref name="weeklyTotalDemand"/>, using the same share table the
+        /// simulation starts each day's demand from. "Base" because the simulation also cascades
+        /// demand nobody could take in a higher cabin down into the next one; that is deliberately not
+        /// modelled here.
+        /// </summary>
+        public static double GetWeeklyBaseDemand(double weeklyTotalDemand, CabinClass cabinClass)
+        {
+            return weeklyTotalDemand * GameTasks._classDemandShare[cabinClass];
+        }
+
+        /// <summary>Compares total seats (everyone's) with demand; see the ratio constants.</summary>
+        public static SupplyLevel GetSupplyLevel(double totalSeats, double demand)
+        {
+            if (demand <= 0)
+                return SupplyLevel.NoDemand;
+
+            double ratio = totalSeats / demand;
+
+            if (ratio > OversuppliedRatio)
+                return SupplyLevel.Oversupplied;
+
+            if (ratio < UndersuppliedRatio)
+                return SupplyLevel.Undersupplied;
+
+            return SupplyLevel.Balanced;
+        }
+
+        /// <summary>
+        /// Passengers carried in one cabin over a period, per airline, on this city pair: the route's
+        /// own owner first, then each competitor (their routes summed), biggest first. Feeds the
+        /// market-share-by-cabin bars.
+        /// </summary>
+        public static IReadOnlyList<(Airline Airline, int Passengers)> GetPassengersByAirline(
+            Route route, Func<RouteStatistics, RouteStatisticsPeriod> period, CabinClass cabinClass)
+        {
+            List<(Airline Airline, int Passengers)> result = new List<(Airline Airline, int Passengers)>
+            {
+                (route.Owner, period(route.RouteStatistics).ByClass[cabinClass].Passengers)
+            };
+
+            result.AddRange(GetCompetitorRoutes(route)
+                .GroupBy(r => r.Owner)
+                .Select(g => (g.Key, g.Sum(r => period(r.RouteStatistics).ByClass[cabinClass].Passengers)))
+                .OrderByDescending(x => x.Item2));
+
+            return result;
+        }
+    }
+}

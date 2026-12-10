@@ -1,0 +1,149 @@
+{
+  "Technologies": [
+    {
+      "ID": "economy_class",
+      "Name": "Economy Class",
+      "Description": "The standard cabin sold on every route. Always available - this node just marks the root of the seating branch.",
+      "Branch": "Seating",
+      "Column": 0,
+      "Row": 0,
+      "RequiredTechnologyIDs": [],
+      "AvailableDate": "1946-01-01",
+      "ResearchCost": 0,
+      "IsResearched": true,
+      "Effects": []
+    },
+    {
+      "ID": "first_class_service",
+      "Name": "First Class Service",
+      "Description": "A premium forward cabin with wider seats and dedicated service, sold at a first-class fare.",
+      "Branch": "Seating",
+      "Column": 1,
+      "Row": 0,
+      "RequiredTechnologyIDs": ["economy_class"],
+      "AvailableDate": "1946-01-01",
+      "ExpectedDate": "1950-01-01",
+      "ResearchCost": 500,
+      "Effects": [
+        { "Type": "UnlocksCabinClass", "CabinClass": "First" },
+        { "Type": "ClassReputation", "CabinClass": "First", "Amount": 0.2 }
+      ]
+    },
+    {
+      "ID": "business_class",
+      "Name": "Business Class",
+      "Description": "A dedicated mid-tier cabin between Economy and First, aimed at business travellers.",
+      "Branch": "Seating",
+      "Column": 2,
+      "Row": 0,
+      "RequiredTechnologyIDs": ["first_class_service"],
+      "AvailableDate": "1952-01-01",
+      "ExpectedDate": "1962-01-01",
+      "ResearchCost": 1200,
+      "Effects": [
+        { "Type": "UnlocksCabinClass", "CabinClass": "Business" },
+        { "Type": "ClassReputation", "CabinClass": "Business", "Amount": 0.2 }
+      ]
+    },
+    {
+      "ID": "reclining_economy_seat",
+      "Name": "Reclining Economy Seat",
+      "Description": "Economy seats that recline - a noticeable comfort step up on longer sectors.",
+      "Branch": "Seating",
+      "Column": 2,
+      "Row": 1,
+      "RequiredTechnologyIDs": ["economy_class"],
+      "AvailableDate": "1958-01-01",
+      "ExpectedDate": "1968-01-01",
+      "ResearchCost": 700,
+      "Effects": [
+        { "Type": "ClassReputation", "CabinClass": "Economy", "Amount": 0.15 }
+      ]
+    },
+    {
+      "ID": "premium_economy",
+      "Name": "Premium Economy",
+      "Description": "A cabin between Economy and Business with extra pitch, recline and service.",
+      "Branch": "Seating",
+      "Column": 3,
+      "Row": 1,
+      "RequiredTechnologyIDs": ["reclining_economy_seat"],
+      "AvailableDate": "1991-01-01",
+      "ExpectedDate": "2005-01-01",
+      "ResearchCost": 1500,
+      "Effects": [
+        { "Type": "UnlocksCabinClass", "CabinClass": "PremiumEconomy" }
+      ]
+    },
+    {
+      "ID": "overhead_movie_screen",
+      "Name": "Overhead Movie Screen",
+      "Description": "Shared drop-down screens showing an in-flight film - the first onboard entertainment.",
+      "Branch": "Entertainment",
+      "Column": 0,
+      "Row": 0,
+      "RequiredTechnologyIDs": [],
+      "AvailableDate": "1961-01-01",
+      "ExpectedDate": "1970-01-01",
+      "ResearchCost": 800,
+      "Effects": [
+        { "Type": "Reputation", "Amount": 0.1 }
+      ]
+    },
+    {
+      "ID": "onboard_drinks",
+      "Name": "Onboard Drinks",
+      "Description": "Complimentary water, tea and coffee served in flight. The starting point of the catering branch.",
+      "Branch": "Catering",
+      "Column": 0,
+      "Row": 0,
+      "RequiredTechnologyIDs": [],
+      "AvailableDate": "1946-01-01",
+      "ResearchCost": 0,
+      "IsResearched": true,
+      "Effects": []
+    },
+    {
+      "ID": "hot_meal_service",
+      "Name": "Hot Meal Service",
+      "Description": "Galley ovens and full hot meals in every cabin, replacing cold snacks.",
+      "Branch": "Catering",
+      "Column": 1,
+      "Row": 0,
+      "RequiredTechnologyIDs": ["onboard_drinks"],
+      "AvailableDate": "1955-01-01",
+      "ExpectedDate": "1963-01-01",
+      "ResearchCost": 600,
+      "Effects": [
+        { "Type": "Reputation", "Amount": 0.15 }
+      ]
+    },
+    {
+      "ID": "inflation_indexed_pricing",
+      "Name": "Inflation-Indexed Pricing",
+      "Description": "Your fares are raised automatically each year in line with inflation, so nominal ticket prices keep pace with rising costs. Does not react to passenger demand or fuel price - those are separate technologies.",
+      "Branch": "Distribution",
+      "Column": 0,
+      "Row": 0,
+      "RequiredTechnologyIDs": [],
+      "AvailableDate": "1946-01-01",
+      "ResearchCost": 400,
+      "Effects": []
+    },
+    {
+      "ID": "frequent_flyer_program",
+      "Name": "Frequent Flyer Program",
+      "Description": "A loyalty scheme rewarding repeat travellers with points and status.",
+      "Branch": "Loyalty",
+      "Column": 0,
+      "Row": 0,
+      "RequiredTechnologyIDs": [],
+      "AvailableDate": "1981-01-01",
+      "ExpectedDate": "1986-01-01",
+      "ResearchCost": 1000,
+      "Effects": [
+        { "Type": "Reputation", "Amount": 0.1 }
+      ]
+    }
+  ]
+}

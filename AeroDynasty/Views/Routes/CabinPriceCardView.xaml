@@ -1,0 +1,82 @@
+<UserControl x:Class="AeroDynasty.Views.Routes.CabinPriceCardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:Page="clr-namespace:AeroDynasty.WPF.Views.Page;assembly=AeroDynasty.WPF"
+             xmlns:Form="clr-namespace:AeroDynasty.WPF.Views.Form;assembly=AeroDynasty.WPF"
+             xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
+             mc:Ignorable="d"
+             d:DesignHeight="190" d:DesignWidth="640">
+    <!-- One cabin's price card (DataContext: CabinPriceRowViewModel): switch, name, price field, market
+         gauge, what the price does to demand, a warning when it is far above the market. Used by the Adjust
+         Prices popup and by the create-route page, so both price a cabin the same way. -->
+    <UserControl.Resources>
+        <Style x:Key="PriceText" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Montserrat"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{StaticResource LightAccentBrush}"/>
+        </Style>
+
+        <Style x:Key="PriceFaintText" TargetType="TextBlock" BasedOn="{StaticResource PriceText}">
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="Opacity" Value="0.55"/>
+        </Style>
+
+        <!-- Dimmed while the cabin is switched off. -->
+        <Style x:Key="CabinCardContent" TargetType="StackPanel">
+            <Setter Property="Margin" Value="10,8"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsEditable}" Value="False">
+                    <Setter Property="Opacity" Value="0.55"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Page:Wrapper>
+        <StackPanel Style="{StaticResource CabinCardContent}">
+
+            <!-- Header: switch + name, the cabin's own figure on the right -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <CheckBox Grid.Column="0" IsChecked="{Binding IsEnabled}" IsEnabled="{Binding IsUnlocked}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <TextBlock Grid.Column="1" Style="{StaticResource PriceText}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center">
+                    <Run Text="{Binding Label, Mode=OneWay}"/>
+                    <Run Text="{Binding Code, StringFormat=({0}), Mode=OneWay}" FontWeight="Normal" FontSize="12"/>
+                </TextBlock>
+                <TextBlock Grid.Column="2" Style="{StaticResource PriceFaintText}" Text="{Binding SeatsText}" VerticalAlignment="Center"/>
+            </Grid>
+
+            <!-- Price, market, gauge -->
+            <Grid Margin="0,10,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="190"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Margin="0,0,20,0">
+                    <Form:PriceInput Label="Price per ticket" Value="{Binding Price, Mode=TwoWay}" Step="1" Minimum="1" IsEnabled="{Binding IsEditable}"/>
+                    <TextBlock Style="{StaticResource PriceFaintText}" Margin="0,5,0,0" Text="{Binding CurrentText}"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <Shared:MarketGauge MarketValue="{Binding MarketPrice}" CurrentValue="{Binding CurrentPrice}" NewValue="{Binding GaugeNew}"
+                                        MarketText="{Binding MarketText}"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- What the price does -->
+            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                <TextBlock Style="{StaticResource PriceFaintText}" VerticalAlignment="Center" Text="Demand captured  "/>
+                <TextBlock Style="{StaticResource PriceText}" FontWeight="SemiBold" FontSize="13" Text="{Binding DemandText}"/>
+            </StackPanel>
+
+            <Shared:NoticeBar Text="{Binding NoticeText}" Severity="Warning" Margin="0,8,0,0"/>
+        </StackPanel>
+    </Page:Wrapper>
+</UserControl>

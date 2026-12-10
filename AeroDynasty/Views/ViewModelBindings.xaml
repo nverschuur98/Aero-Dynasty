@@ -14,6 +14,10 @@
                     xmlns:vAirlinersPopup="clr-namespace:AeroDynasty.Views.Airliners.Popup"
                     xmlns:vmSettings="clr-namespace:AeroDynasty.ViewModels.Settings"
                     xmlns:vSettings="clr-namespace:AeroDynasty.Views.Settings"
+                    xmlns:vmShared="clr-namespace:AeroDynasty.ViewModels.Shared"
+                    xmlns:vShared="clr-namespace:AeroDynasty.Views.Shared"
+                    xmlns:vmManagement="clr-namespace:AeroDynasty.ViewModels.Management"
+                    xmlns:vManagement="clr-namespace:AeroDynasty.Views.Management"
                     xmlns:local="clr-namespace:AeroDynasty">
     <DataTemplate DataType="{x:Type vm:MainWindowViewModel}">
         <local:MainWindow/>
@@ -36,13 +40,19 @@
         <vRoutes:RoutesView/>
     </DataTemplate>
 
-    <DataTemplate DataType="{x:Type vmRoutes:EditRouteViewModel}">
-        <vRoutes:EditRouteView/>
+    <DataTemplate DataType="{x:Type vmRoutes:CreateRouteViewModel}">
+        <vRoutes:CreateRouteView/>
     </DataTemplate>
 
     <!--#region POPUPS-->
     <DataTemplate DataType="{x:Type vmRoutesPopup:AddAirlinerToRoutePopupViewModel}">
         <vRoutesPopup:AddAirlinerToRoutePopupView/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmRoutesPopup:RoutePlannerViewModel}">
+        <vRoutesPopup:RoutePlannerView/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmRoutesPopup:RoutePricesViewModel}">
+        <vRoutesPopup:RoutePricesView/>
     </DataTemplate>
     <!--#endregion-->
     <!--#endregion-->
@@ -55,7 +65,11 @@
     <DataTemplate DataType="{x:Type vmAirports:AirportsViewModel}">
         <vAirports:AirportsView/>
     </DataTemplate>
-    
+
+    <DataTemplate DataType="{x:Type vmAirports:AirportsMapViewModel}">
+        <vAirports:AirportsMapView/>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type vmAirports:AirportViewModel}">
         <vAirports:AirportView/>
     </DataTemplate>
@@ -94,6 +108,20 @@
     <!--#endregion-->
     <!--#endregion-->
 
+    <!--#region MANAGEMENT-->
+    <DataTemplate DataType="{x:Type vm:ManagementViewModel}">
+        <v:ManagementView/>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vmManagement:FinanceViewModel}">
+        <vManagement:FinanceView/>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vmManagement:ResearchViewModel}">
+        <vManagement:ResearchView/>
+    </DataTemplate>
+    <!--#endregion-->
+
     <!--#region SETTINGS-->
     <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
         <v:SettingsView/>
@@ -101,6 +129,12 @@
 
     <DataTemplate DataType="{x:Type vmSettings:NewGameViewModel}">
         <vSettings:NewGameView/>
+    </DataTemplate>
+    <!--#endregion-->
+
+    <!--#region SHARED (reusable across sections - e.g. ModalService.Instance.Show(...) content) -->
+    <DataTemplate DataType="{x:Type vmShared:ConfirmationViewModel}">
+        <vShared:ConfirmationView/>
     </DataTemplate>
     <!--#endregion-->
 </ResourceDictionary>

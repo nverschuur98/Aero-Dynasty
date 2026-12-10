@@ -34,6 +34,24 @@ namespace AeroDynasty.Core.Models.Core
             }
         }
 
+        private double _inflationIndex = 1.0;
+        /// <summary>
+        /// Cumulative price level since the game started (1.0 at Jan 1946). Compounds by each year's
+        /// inflation rate every January (see GameTasks.CalculateInflation). Path-dependent - restored
+        /// from the save, never reset. Route.GetTargetTicketPrice scales by this so advisory fares keep
+        /// pace with inflation for everyone; the "inflation_indexed_pricing" tech does the same for the
+        /// player's actual set prices.
+        /// </summary>
+        public double InflationIndex
+        {
+            get => _inflationIndex;
+            set
+            {
+                _inflationIndex = value;
+                OnPropertyChanged(nameof(InflationIndex));
+            }
+        }
+
         // Maps
         public Dictionary<int, double> FuelPriceMap { get; set; }
         public Dictionary<int, double> GlobalPassengersMap { get; set; }
@@ -74,11 +92,49 @@ namespace AeroDynasty.Core.Models.Core
             // Apply a amoothing factor
             const double smoothingFactor = 0.15;
 
-            // Calculate new price
+            // Calculate new price - nudges the CURRENT price toward a freshly-sampled random target
+            // within this year's band, not away from it. Using currentYearPrice (a fixed per-year
+            // anchor) instead of this.CurrentFuelPrice.Amount here was the bug: since the delta wasn't
+            // computed relative to the actual current price, nothing ever pulled it back once it
+            // drifted - this task runs daily, so even a small unclamped bias compounded into fuel
+            // prices reaching multiple dollars by the 1950s when the whole game's range is meant to
+            // stay within roughly 0.04-2.55. Clamping to [min, max] below is a second, independent
+            // safety net against drift, regardless of how the target is computed above.
             double randomPrice = min + (SharedRandom.Instance.NextDouble() * (max - min));
-            double newFuelPrice = this.CurrentFuelPrice.Amount + (randomPrice - currentYearPrice) * smoothingFactor;
+            double newFuelPrice = this.CurrentFuelPrice.Amount + (randomPrice - this.CurrentFuelPrice.Amount) * smoothingFactor;
+            newFuelPrice = Math.Min(max, Math.Max(min, newFuelPrice));
 
             this.CurrentFuelPrice.Amount = Math.Round(newFuelPrice, 4);
+        }
+
+        public void UpdateGlobalPassengers(int year)
+        {
+            // Retrieve relevant year boundries
+            double currentYearPassengers = this.GlobalPassengersMap.TryGetValue(year, out double cgp) ? cgp : 0.0;
+            double lastYearPassengers = this.GlobalPassengersMap.TryGetValue(year - 1, out double lgp) ? lgp : currentYearPassengers;
+            double nextYearPassengers = this.GlobalPassengersMap.TryGetValue(year + 1, out double ngp) ? ngp : currentYearPassengers;
+
+            // pre compute min and max boundries
+            double min = Math.Min(lastYearPassengers, nextYearPassengers);
+            double max = Math.Max(lastYearPassengers, nextYearPassengers);
+
+            // Apple a smoothing factor
+            const double smoothingFactor = 0.15;
+
+            // Calculate new global passengers - same fix as UpdateFuelPrice above (nudge toward the
+            // random target relative to the actual current value, then clamp to [min, max] as a
+            // second safety net) for the identical unbounded-drift bug.
+            double randomPassengers = min + (SharedRandom.Instance.NextDouble() * (max - min));
+            double newGlobalPassengers = this.CurrentGlobalPassengers + (randomPassengers - this.CurrentGlobalPassengers) * smoothingFactor;
+            newGlobalPassengers = Math.Min(max, Math.Max(min, newGlobalPassengers));
+
+            this.CurrentGlobalPassengers = Math.Round(newGlobalPassengers, 2);
+        }
+
+        /// <summary>Compounds <see cref="InflationIndex"/> by one year's inflation rate (a percentage, e.g. 3.5).</summary>
+        public void ApplyInflation(double annualRatePercent)
+        {
+            InflationIndex *= 1.0 + annualRatePercent / 100.0;
         }
     }
 }

@@ -19,8 +19,20 @@ namespace AeroDynasty.Core.Models.Core
             }
         }
 
-        public Price(double amount)
+        /// <summary>
+        /// What this amount is denominated in. Always <see cref="Core.Currency.Default"/> (USD) today.
+        /// Not persisted yet (saves only store the number), which is fine while there is one currency;
+        /// it has to be saved the moment a second one exists.
+        /// </summary>
+        public Currency Currency { get; }
+
+        public Price(double amount) : this(amount, Currency.Default)
         {
+        }
+
+        public Price(double amount, Currency currency)
+        {
+            Currency = currency ?? Currency.Default;
             Amount = amount;
         }
 
@@ -30,41 +42,44 @@ namespace AeroDynasty.Core.Models.Core
         }
 
         #region Operator Overloads
+        // Every operator carries the left (or only) Price operand's Currency through. With a single
+        // currency that is trivially right; once exchange rates exist, a Price + Price with differing
+        // currencies is the place that has to convert one side first.
         public static Price operator +(Price p1, Price p2)
         {
-            return new Price(p1.Amount + p2.Amount);
+            return new Price(p1.Amount + p2.Amount, p1.Currency);
         }
         public static Price operator +(Price p, double d)
         {
-            return new Price(p.Amount + d);
+            return new Price(p.Amount + d, p.Currency);
         }
         public static Price operator +(double d, Price p)
         {
-            return new Price(p.Amount + d);
+            return new Price(p.Amount + d, p.Currency);
         }
         public static Price operator -(Price p1, Price p2)
         {
-            return new Price(p1.Amount - p2.Amount);
+            return new Price(p1.Amount - p2.Amount, p1.Currency);
         }
         public static Price operator *(Price p1, Price p2)
         {
-            return new Price(p1.Amount * p2.Amount);
+            return new Price(p1.Amount * p2.Amount, p1.Currency);
         }
         public static Price operator *(Price p, double d)
         {
-            return new Price(p.Amount * d);
+            return new Price(p.Amount * d, p.Currency);
         }
         public static Price operator *(double d, Price p)
         {
-            return new Price(p.Amount * d);
+            return new Price(p.Amount * d, p.Currency);
         }
         public static Price operator *(Price p, int i)
         {
-            return new Price(p.Amount * i);
+            return new Price(p.Amount * i, p.Currency);
         }
         public static Price operator *(int i, Price p)
         {
-            return new Price(p.Amount * i);
+            return new Price(p.Amount * i, p.Currency);
         }
         public static bool operator <=(Price p1, Price p2)
         {
@@ -87,7 +102,7 @@ namespace AeroDynasty.Core.Models.Core
 
         public override string ToString()
         {
-            return Amount.ToString("C2");
+            return Currency.Format(Amount);
         }
         #endregion
     }

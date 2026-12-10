@@ -5,97 +5,87 @@
     "FoundingDate": "1916-07-15",
     "Description": "Boeing is a leading aerospace company that designs, manufactures, and sells airplanes, rotorcraft, rockets, satellites, and telecommunications equipment worldwide.",
     "Aircrafts": [
-    {
-      "Name": "Boeing 377 Stratocruiser",
-      "Family": "377",
-      "AircraftType": "Passenger",
-      "EngineType": "Prop",
-      "CruisingSpeed": "523",
-      "maxPax": "100",
-      "maxCargo": "15200",
-      "maxRange": "6437",
-      "Period": {
-        "From": "08-07-1947",
-        "To": "01-01-1963"
+      {
+        "Name": "Boeing 377 Stratocruiser",
+        "Nickname": "",
+        "Family": "377",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "523",
+        "maxPax": "84",
+        "maxCargo": "15200",
+        "maxRange": "6437",
+        "Period": {
+          "From": "08-07-1947",
+          "To": "01-01-1963"
+        },
+        "minRunwayLength": "2300",
+        "Price": "1400000",
+        "FuelConsumptionRate": 4.6,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 56
       },
-      "minRunwayLength": "2300",
-      "Price": "1200000",
-      "FuelConsumptionRate": 2.77,
-      "OperatingCostRate": 0
-    },
-    {
-      "Name": "Boeing 377-10",
-      "Family": "377",
-      "AircraftType": "Passenger",
-      "EngineType": "Prop",
-      "CruisingSpeed": "523",
-      "maxPax": "104",
-      "maxCargo": "16000",
-      "maxRange": "6400",
-      "Period": {
-        "From": "01-01-1949",
-        "To": "01-01-1965"
+      {
+        "Name": "Boeing 314 Clipper",
+        "Nickname": "",
+        "Family": "314",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "300",
+        "maxPax": "74",
+        "maxCargo": "0",
+        "maxRange": "5633",
+        "Period": {
+          "From": "20-05-1939",
+          "To": "01-01-1951"
+        },
+        "minRunwayLength": "2000",
+        "Price": "550000",
+        "FuelConsumptionRate": 2.9,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 12
       },
-      "minRunwayLength": "2300",
-      "Price": "1200000",
-      "FuelConsumptionRate": 2.77,
-      "OperatingCostRate": 0
-    },
-    {
-      "Name": "Boeing 314 Clipper",
-      "Family": "314",
-      "AircraftType": "Passenger",
-      "EngineType": "Prop",
-      "CruisingSpeed": "300",
-      "maxPax": "74",
-      "maxCargo": "0",
-      "maxRange": "5800",
-      "Period": {
-        "From": "20-03-1939",
-        "To": "01-01-1951"
+      {
+        "Name": "Boeing 307 Stratoliner",
+        "Nickname": "",
+        "Family": "307",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "346",
+        "maxPax": "33",
+        "maxCargo": "2000",
+        "maxRange": "3780",
+        "Period": {
+          "From": "31-12-1938",
+          "To": "01-01-1970"
+        },
+        "minRunwayLength": "1800",
+        "Price": "315000",
+        "FuelConsumptionRate": 1.85,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 10
       },
-      "minRunwayLength": "2000",
-      "Price": "500000",
-      "FuelConsumptionRate": 1.26,
-      "OperatingCostRate": 0
-    },
-    {
-      "Name": "Boeing 307 Stratoliner",
-      "Family": "307",
-      "AircraftType": "Passenger",
-      "EngineType": "Prop",
-      "CruisingSpeed": "346",
-      "maxPax": "33",
-      "maxCargo": "2000",
-      "maxRange": "3780",
-      "Period": {
-        "From": "31-12-1938",
-        "To": "01-01-1975"
-      },
-      "minRunwayLength": "1800",
-      "Price": "315000",
-      "FuelConsumptionRate": 2.13,
-      "OperatingCostRate": 0
-    },
-    {
-      "Name": "Boeing 247",
-      "Family": "247",
-      "AircraftType": "Passenger",
-      "EngineType": "Prop",
-      "CruisingSpeed": "306",
-      "maxPax": "10",
-      "maxCargo": "800",
-      "maxRange": "1200",
-      "Period": {
-        "From": "08-02-1933",
-        "To": "01-01-1952"
-      },
-      "minRunwayLength": "1500",
-      "Price": "62500",
-      "FuelConsumptionRate": 0.72,
-      "OperatingCostRate": 0
-    }
-  ]
+      {
+        "Name": "Boeing 247",
+        "Nickname": "",
+        "Family": "247",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "306",
+        "maxPax": "10",
+        "maxCargo": "800",
+        "maxRange": "1200",
+        "Period": {
+          "From": "08-02-1933",
+          "To": "01-01-1952"
+        },
+        "minRunwayLength": "900",
+        "Price": "62500",
+        "FuelConsumptionRate": 0.75,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 75
+      }
+    ]
   },
   {
     "Name": "Douglas Aircraft Company",
@@ -105,6 +95,7 @@
     "Aircrafts": [
       {
         "Name": "Douglas DC-3",
+        "Nickname": "Gooney Bird",
         "Family": "DC-3",
         "AircraftType": "Passenger",
         "EngineType": "Prop",
@@ -113,38 +104,42 @@
         "maxCargo": "0",
         "maxRange": "3421",
         "Period": {
-          "From": "17-06-1936",
+          "From": "17-12-1935",
           "To": "01-01-1960"
         },
         "minRunwayLength": "610",
         "Price": "100000",
-        "FuelConsumptionRate": 1.07,
-        "OperatingCostRate": 0
+        "FuelConsumptionRate": 1.15,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 16000
       },
       {
         "Name": "Douglas DC-3C",
+        "Nickname": "Gooney Bird",
         "Family": "DC-3",
         "AircraftType": "Passenger",
         "EngineType": "Prop",
-        "CruisingSpeed": "207",
+        "CruisingSpeed": "333",
         "maxPax": "32",
         "maxCargo": "0",
-        "maxRange": "2000",
+        "maxRange": "2414",
         "Period": {
-          "From": "01-01-1941",
+          "From": "01-01-1946",
           "To": "01-01-1965"
         },
         "minRunwayLength": "610",
         "Price": "100000",
-        "FuelConsumptionRate": 1.07,
-        "OperatingCostRate": 0
+        "FuelConsumptionRate": 1.15,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 2500
       },
       {
         "Name": "Douglas DC-3T",
+        "Nickname": "Gooney Bird",
         "Family": "DC-3",
         "AircraftType": "Cargo",
         "EngineType": "Prop",
-        "CruisingSpeed": "200",
+        "CruisingSpeed": "290",
         "maxPax": "0",
         "maxCargo": "4536",
         "maxRange": "3421",
@@ -154,51 +149,37 @@
         },
         "minRunwayLength": "610",
         "Price": "100000",
-        "FuelConsumptionRate": 1.07,
-        "OperatingCostRate": 0
+        "FuelConsumptionRate": 1.35,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 1500
       },
       {
-        "Name": "Douglas DC-4",
+        "Name": "Douglas DC-4 (C-54)",
+        "Nickname": "Skymaster",
         "Family": "DC-4",
         "AircraftType": "Passenger",
         "EngineType": "Prop",
-        "CruisingSpeed": "452",
+        "CruisingSpeed": "365",
         "maxPax": "50",
         "maxCargo": "0",
         "maxRange": "3500",
         "Period": {
-          "From": "01-01-1942",
+          "From": "01-01-1945",
           "To": "01-01-1958"
         },
         "minRunwayLength": "1800",
-        "Price": "1000000",
-        "FuelConsumptionRate": 1.68,
-        "OperatingCostRate": 0
-      },
-      {
-        "Name": "Douglas DC-4E",
-        "Family": "DC-4",
-        "AircraftType": "Passenger",
-        "EngineType": "Prop",
-        "CruisingSpeed": "322",
-        "maxPax": "42",
-        "maxCargo": "0",
-        "maxRange": "3500",
-        "Period": {
-          "From": "01-01-1939",
-          "To": "01-01-1955"
-        },
-        "minRunwayLength": "1800",
-        "Price": "1000000",
-        "FuelConsumptionRate": 1.68,
-        "OperatingCostRate": 0
+        "Price": "120000",
+        "FuelConsumptionRate": 2.2,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 1245
       },
       {
         "Name": "Douglas DC-4-1009",
+        "Nickname": "Skymaster",
         "Family": "DC-4",
         "AircraftType": "Passenger",
         "EngineType": "Prop",
-        "CruisingSpeed": "452",
+        "CruisingSpeed": "365",
         "maxPax": "50",
         "maxCargo": "0",
         "maxRange": "3500",
@@ -207,30 +188,34 @@
           "To": "01-01-1958"
         },
         "minRunwayLength": "1800",
-        "Price": "1000000",
-        "FuelConsumptionRate": 1.68,
-        "OperatingCostRate": 0
+        "Price": "500000",
+        "FuelConsumptionRate": 2.2,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 79
       },
       {
         "Name": "Douglas DC-6A",
+        "Nickname": "Liftmaster",
         "Family": "DC-6",
-        "AircraftType": "Passenger",
+        "AircraftType": "Cargo",
         "EngineType": "Prop",
         "CruisingSpeed": "507",
-        "maxPax": "80",
-        "maxCargo": "8500",
+        "maxPax": "0",
+        "maxCargo": "13000",
         "maxRange": "4815",
         "Period": {
-          "From": "01-01-1947",
+          "From": "01-01-1951",
           "To": "01-01-1970"
         },
         "minRunwayLength": "1800",
         "Price": "1200000",
-        "FuelConsumptionRate": 1.49,
-        "OperatingCostRate": 0
+        "FuelConsumptionRate": 2.7,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 240
       },
       {
         "Name": "Douglas DC-6B",
+        "Nickname": "",
         "Family": "DC-6",
         "AircraftType": "Passenger",
         "EngineType": "Prop",
@@ -239,16 +224,18 @@
         "maxCargo": "0",
         "maxRange": "4815",
         "Period": {
-          "From": "01-01-1947",
+          "From": "01-02-1951",
           "To": "01-01-1970"
         },
         "minRunwayLength": "1800",
         "Price": "1200000",
-        "FuelConsumptionRate": 1.49,
-        "OperatingCostRate": 0
+        "FuelConsumptionRate": 2.7,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 288
       },
       {
         "Name": "Douglas DC-6C",
+        "Nickname": "",
         "Family": "DC-6",
         "AircraftType": "Passenger",
         "EngineType": "Prop",
@@ -262,8 +249,129 @@
         },
         "minRunwayLength": "1800",
         "Price": "1200000",
-        "FuelConsumptionRate": 1.49,
-        "OperatingCostRate": 0
+        "FuelConsumptionRate": 2.7,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 90
+      },
+      {
+        "Name": "Douglas DC-2",
+        "Nickname": "",
+        "Family": "DC-2",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "305",
+        "maxPax": "14",
+        "maxCargo": "0",
+        "maxRange": "1600",
+        "Period": {
+          "From": "11-05-1934",
+          "To": "01-01-1955"
+        },
+        "minRunwayLength": "600",
+        "Price": "78000",
+        "FuelConsumptionRate": 1,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 198
+      },
+      {
+        "Name": "Douglas DC-1",
+        "Nickname": "",
+        "Family": "DC-1",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "306",
+        "maxPax": "12",
+        "maxCargo": "0",
+        "maxRange": "1610",
+        "Period": {
+          "From": "01-07-1933",
+          "To": "01-01-1941"
+        },
+        "minRunwayLength": "600",
+        "Price": "70000",
+        "FuelConsumptionRate": 0.9,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 1
+      },
+      {
+        "Name": "Douglas DC-5",
+        "Nickname": "",
+        "Family": "DC-5",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "325",
+        "maxPax": "22",
+        "maxCargo": "0",
+        "maxRange": "2575",
+        "Period": {
+          "From": "20-02-1939",
+          "To": "01-01-1949"
+        },
+        "minRunwayLength": "700",
+        "Price": "90000",
+        "FuelConsumptionRate": 1.05,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 12
+      },
+      {
+        "Name": "Douglas DC-6",
+        "Nickname": "",
+        "Family": "DC-6",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "507",
+        "maxPax": "68",
+        "maxCargo": "0",
+        "maxRange": "4815",
+        "Period": {
+          "From": "29-06-1946",
+          "To": "01-01-1972"
+        },
+        "minRunwayLength": "1800",
+        "Price": "1100000",
+        "FuelConsumptionRate": 2.7,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 175
+      },
+      {
+        "Name": "Douglas Super DC-3",
+        "Nickname": "",
+        "Family": "DC-3",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "400",
+        "maxPax": "30",
+        "maxCargo": "0",
+        "maxRange": "3060",
+        "Period": {
+          "From": "23-06-1949",
+          "To": "01-01-1970"
+        },
+        "minRunwayLength": "1000",
+        "Price": "200000",
+        "FuelConsumptionRate": 1.15,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 105
+      },
+      {
+        "Name": "Douglas DC-7",
+        "Nickname": "",
+        "Family": "DC-7",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "571",
+        "maxPax": "95",
+        "maxCargo": "0",
+        "maxRange": "4590",
+        "Period": {
+          "From": "18-05-1953",
+          "To": "01-01-1975"
+        },
+        "minRunwayLength": "2100",
+        "Price": "1800000",
+        "FuelConsumptionRate": 3.4,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 338
       }
     ]
   },
@@ -275,28 +383,31 @@
     "Aircrafts": [
       {
         "Name": "Lockheed L-10 Electra",
+        "Nickname": "",
         "Family": "",
         "AircraftType": "Passenger",
         "EngineType": "Prop",
-        "CruisingSpeed": "185",
+        "CruisingSpeed": "306",
         "maxPax": "10",
         "maxCargo": "0",
-        "maxRange": "1300",
+        "maxRange": "1150",
         "Period": {
           "From": "01-01-1934",
           "To": "01-01-1947"
         },
-        "minRunwayLength": "1500",
-        "Price": "150000",
-        "FuelConsumptionRate": 0.72,
-        "OperatingCostRate": 0
+        "minRunwayLength": "700",
+        "Price": "65000",
+        "FuelConsumptionRate": 0.55,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 149
       },
       {
         "Name": "Lockheed L-12 Electra Junior",
+        "Nickname": "",
         "Family": "",
         "AircraftType": "Passenger",
         "EngineType": "Prop",
-        "CruisingSpeed": "175",
+        "CruisingSpeed": "343",
         "maxPax": "5",
         "maxCargo": "0",
         "maxRange": "1000",
@@ -304,28 +415,71 @@
           "From": "01-01-1936",
           "To": "01-01-1950"
         },
-        "minRunwayLength": "1500",
-        "Price": "150000",
-        "FuelConsumptionRate": 0.72,
-        "OperatingCostRate": 0
+        "minRunwayLength": "700",
+        "Price": "45000",
+        "FuelConsumptionRate": 0.45,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 130
       },
       {
-        "Name": "Lockheed Constellation",
-        "Family": "",
+        "Name": "Lockheed L-049 Constellation",
+        "Nickname": "Connie",
+        "Family": "Constellation",
         "AircraftType": "Passenger",
         "EngineType": "Prop",
-        "CruisingSpeed": "340",
+        "CruisingSpeed": "443",
         "maxPax": "69",
         "maxCargo": "0",
         "maxRange": "5000",
         "Period": {
-          "From": "01-01-1943",
+          "From": "01-01-1946",
           "To": "01-01-1961"
         },
         "minRunwayLength": "2500",
         "Price": "750000",
-        "FuelConsumptionRate": 0.72,
-        "OperatingCostRate": 0
+        "FuelConsumptionRate": 2.9,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 88
+      },
+      {
+        "Name": "Lockheed L-1049 Super Constellation",
+        "Nickname": "Super Connie",
+        "Family": "Constellation",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "491",
+        "maxPax": "95",
+        "maxCargo": "0",
+        "maxRange": "6700",
+        "Period": {
+          "From": "01-01-1952",
+          "To": "01-01-1972"
+        },
+        "minRunwayLength": "2500",
+        "Price": "1500000",
+        "FuelConsumptionRate": 3.5,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 579
+      },
+      {
+        "Name": "Lockheed Model 18 Lodestar",
+        "Nickname": "",
+        "Family": "Model 18",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "320",
+        "maxPax": "17",
+        "maxCargo": "0",
+        "maxRange": "2575",
+        "Period": {
+          "From": "21-09-1939",
+          "To": "01-01-1962"
+        },
+        "minRunwayLength": "1100",
+        "Price": "110000",
+        "FuelConsumptionRate": 1.05,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 625
       }
     ]
   },
@@ -345,7 +499,29 @@
     "Name": "Curtiss-Wright Corporation",
     "Country": "US",
     "FoundingDate": "1929-07-05",
-    "Description": "Curtiss-Wright is a global company involved in aerospace and defense, known for producing aircraft engines and military aircraft."
+    "Description": "Curtiss-Wright is a global company involved in aerospace and defense, known for producing aircraft engines and military aircraft.",
+    "Aircrafts": [
+      {
+        "Name": "Curtiss C-46 Commando",
+        "Nickname": "",
+        "Family": "C-46",
+        "AircraftType": "Cargo",
+        "EngineType": "Prop",
+        "CruisingSpeed": "280",
+        "maxPax": "0",
+        "maxCargo": "6800",
+        "maxRange": "1900",
+        "Period": {
+          "From": "01-01-1945",
+          "To": "01-01-1985"
+        },
+        "minRunwayLength": "1400",
+        "Price": "220000",
+        "FuelConsumptionRate": 2.8,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 3181
+      }
+    ]
   },
   {
     "Name": "Fairchild Aircraft",
@@ -357,7 +533,49 @@
     "Name": "Convair (Consolidated Vultee Aircraft Corporation)",
     "Country": "US",
     "FoundingDate": "1943-03-17",
-    "Description": "Convair was an American aerospace manufacturer, famous for its Convair 880 and 990 jetliners, as well as the B-36 Peacemaker bomber."
+    "Description": "Convair was an American aerospace manufacturer, famous for its Convair 880 and 990 jetliners, as well as the B-36 Peacemaker bomber.",
+    "Aircrafts": [
+      {
+        "Name": "Convair CV-340",
+        "Nickname": "Convairliner",
+        "Family": "Convairliner",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "450",
+        "maxPax": "44",
+        "maxCargo": "0",
+        "maxRange": "2000",
+        "Period": {
+          "From": "16-11-1952",
+          "To": "01-01-1975"
+        },
+        "minRunwayLength": "1400",
+        "Price": "650000",
+        "FuelConsumptionRate": 1.7,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 209
+      },
+      {
+        "Name": "Convair CV-440 Metropolitan",
+        "Nickname": "Metropolitan",
+        "Family": "Convairliner",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "465",
+        "maxPax": "52",
+        "maxCargo": "0",
+        "maxRange": "2100",
+        "Period": {
+          "From": "06-10-1955",
+          "To": "01-01-1980"
+        },
+        "minRunwayLength": "1500",
+        "Price": "755000",
+        "FuelConsumptionRate": 1.75,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 199
+      }
+    ]
   },
   {
     "Name": "Hawker Aircraft",
@@ -375,13 +593,77 @@
     "Name": "Avro",
     "Country": "GB",
     "FoundingDate": "1910-01-01",
-    "Description": "Avro was a British aircraft manufacturer known for producing the Avro Lancaster bomber and the Avro Vulcan strategic bomber."
+    "Description": "Avro was a British aircraft manufacturer known for producing the Avro Lancaster bomber and the Avro Vulcan strategic bomber.",
+    "Aircrafts": [
+      {
+        "Name": "Avro York C.1",
+        "Nickname": "",
+        "Family": "York",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "340",
+        "maxPax": "24",
+        "maxCargo": "9000",
+        "maxRange": "4345",
+        "Period": {
+          "From": "05-07-1942",
+          "To": "01-01-1964"
+        },
+        "minRunwayLength": "1500",
+        "Price": "650000",
+        "FuelConsumptionRate": 2.35,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 258
+      }
+    ]
   },
   {
     "Name": "Vickers-Armstrongs",
     "Country": "GB",
     "FoundingDate": "1927-01-01",
-    "Description": "Vickers-Armstrongs was known for a variety of military aircraft, including the Vickers Wellington and Vickers Viscount airliner."
+    "Description": "Vickers-Armstrongs was known for a variety of military aircraft, including the Vickers Wellington and Vickers Viscount airliner.",
+    "Aircrafts": [
+      {
+        "Name": "Vickers VC.1 Viking 1B",
+        "Nickname": "",
+        "Family": "Viking",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "340",
+        "maxPax": "24",
+        "maxCargo": "0",
+        "maxRange": "2735",
+        "Period": {
+          "From": "22-06-1945",
+          "To": "01-01-1965"
+        },
+        "minRunwayLength": "1100",
+        "Price": "160000",
+        "FuelConsumptionRate": 1.2,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 163
+      },
+      {
+        "Name": "Vickers Viscount 700",
+        "Nickname": "",
+        "Family": "Viscount",
+        "AircraftType": "Passenger",
+        "EngineType": "TurboProp",
+        "CruisingSpeed": "500",
+        "maxPax": "53",
+        "maxCargo": "0",
+        "maxRange": "2400",
+        "Period": {
+          "From": "18-04-1953",
+          "To": "01-01-1980"
+        },
+        "minRunwayLength": "1600",
+        "Price": "750000",
+        "FuelConsumptionRate": 2.5,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 445
+      }
+    ]
   },
   {
     "Name": "De Havilland",
@@ -393,7 +675,49 @@
     "Name": "Bristol Aeroplane Company",
     "Country": "GB",
     "FoundingDate": "1910-02-19",
-    "Description": "Bristol Aeroplane Company was known for its innovative aircraft designs, including the Bristol Blenheim bomber and the Bristol Britannia airliner."
+    "Description": "Bristol Aeroplane Company was known for its innovative aircraft designs, including the Bristol Blenheim bomber and the Bristol Britannia airliner.",
+    "Aircrafts": [
+      {
+        "Name": "Bristol Type 170 Freighter Mk 1",
+        "Nickname": "",
+        "Family": "Type 170",
+        "AircraftType": "Cargo",
+        "EngineType": "Prop",
+        "CruisingSpeed": "262",
+        "maxPax": "0",
+        "maxCargo": "4500",
+        "maxRange": "1300",
+        "Period": {
+          "From": "02-12-1945",
+          "To": "01-01-1980"
+        },
+        "minRunwayLength": "700",
+        "Price": "165000",
+        "FuelConsumptionRate": 1.7,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 214
+      },
+      {
+        "Name": "Bristol Britannia",
+        "Nickname": "Whispering Giant",
+        "Family": "Britannia",
+        "AircraftType": "Passenger",
+        "EngineType": "TurboProp",
+        "CruisingSpeed": "575",
+        "maxPax": "110",
+        "maxCargo": "0",
+        "maxRange": "6800",
+        "Period": {
+          "From": "01-02-1957",
+          "To": "01-01-1975"
+        },
+        "minRunwayLength": "1900",
+        "Price": "3500000",
+        "FuelConsumptionRate": 4.3,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 85
+      }
+    ]
   },
   {
     "Name": "Fokker",
@@ -403,21 +727,43 @@
     "Aircrafts": [
       {
         "Name": "Fokker F.XII",
+        "Nickname": "",
         "Family": "F.XII",
         "AircraftType": "Passenger",
         "EngineType": "Prop",
-        "CruisingSpeed": "296",
-        "maxPax": "12",
+        "CruisingSpeed": "205",
+        "maxPax": "16",
         "maxCargo": "544",
         "maxRange": "1110",
         "Period": {
           "From": "01-01-1931",
-          "To": "01-01-1947"
+          "To": "01-01-1940"
         },
         "minRunwayLength": "457",
         "Price": "40000",
-        "FuelConsumptionRate": 0.72,
-        "OperatingCostRate": 0
+        "FuelConsumptionRate": 1,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 21
+      },
+      {
+        "Name": "Fokker F27 Friendship",
+        "Nickname": "Friendship",
+        "Family": "F27",
+        "AircraftType": "Passenger",
+        "EngineType": "TurboProp",
+        "CruisingSpeed": "480",
+        "maxPax": "48",
+        "maxCargo": "0",
+        "maxRange": "1900",
+        "Period": {
+          "From": "24-11-1955",
+          "To": "01-01-1990"
+        },
+        "minRunwayLength": "1200",
+        "Price": "850000",
+        "FuelConsumptionRate": 1.6,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 791
       }
     ]
   },
@@ -431,7 +777,29 @@
     "Name": "Junkers",
     "Country": "DE",
     "FoundingDate": "1895-04-01",
-    "Description": "Junkers was a pioneer in all-metal aircraft design, producing the famous Junkers Ju 52 transport aircraft and several military models."
+    "Description": "Junkers was a pioneer in all-metal aircraft design, producing the famous Junkers Ju 52 transport aircraft and several military models.",
+    "Aircrafts": [
+      {
+        "Name": "Junkers Ju 52/3m",
+        "Nickname": "Tante Ju",
+        "Family": "Ju 52",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "250",
+        "maxPax": "17",
+        "maxCargo": "1500",
+        "maxRange": "1290",
+        "Period": {
+          "From": "01-01-1932",
+          "To": "01-01-1970"
+        },
+        "minRunwayLength": "550",
+        "Price": "75000",
+        "FuelConsumptionRate": 1.65,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 4845
+      }
+    ]
   },
   {
     "Name": "Heinkel",
@@ -455,7 +823,29 @@
     "Name": "Savoia-Marchetti",
     "Country": "IT",
     "FoundingDate": "1915-01-01",
-    "Description": "Savoia-Marchetti was known for its civil and military aircraft, including the S.55 flying boat and the SM.79 bomber."
+    "Description": "Savoia-Marchetti was known for its civil and military aircraft, including the S.55 flying boat and the SM.79 bomber.",
+    "Aircrafts": [
+      {
+        "Name": "Savoia-Marchetti SM.95",
+        "Nickname": "",
+        "Family": "SM.95",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "320",
+        "maxPax": "24",
+        "maxCargo": "0",
+        "maxRange": "3600",
+        "Period": {
+          "From": "01-01-1946",
+          "To": "01-01-1952"
+        },
+        "minRunwayLength": "1200",
+        "Price": "520000",
+        "FuelConsumptionRate": 2,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 12
+      }
+    ]
   },
   {
     "Name": "Piaggio Aero",
@@ -497,7 +887,49 @@
     "Name": "Sud Aviation",
     "Country": "FR",
     "FoundingDate": "1957-03-01",
-    "Description": "Sud Aviation was a French aerospace manufacturer known for the Caravelle jetliner and its involvement in the Airbus consortium."
+    "Description": "Sud Aviation was a French aerospace manufacturer known for the Caravelle jetliner and its involvement in the Airbus consortium.",
+    "Aircrafts": [
+      {
+        "Name": "SNCASE SE.161 Languedoc",
+        "Nickname": "",
+        "Family": "SE.161",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "350",
+        "maxPax": "33",
+        "maxCargo": "0",
+        "maxRange": "1000",
+        "Period": {
+          "From": "01-01-1946",
+          "To": "01-01-1960"
+        },
+        "minRunwayLength": "1300",
+        "Price": "580000",
+        "FuelConsumptionRate": 2.2,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 100
+      },
+      {
+        "Name": "Sud Aviation Caravelle",
+        "Nickname": "",
+        "Family": "Caravelle",
+        "AircraftType": "Passenger",
+        "EngineType": "Jet",
+        "CruisingSpeed": "800",
+        "maxPax": "80",
+        "maxCargo": "0",
+        "maxRange": "1900",
+        "Period": {
+          "From": "27-05-1955",
+          "To": "01-01-1985"
+        },
+        "minRunwayLength": "1900",
+        "Price": "3600000",
+        "FuelConsumptionRate": 4.5,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 282
+      }
+    ]
   },
   {
     "Name": "Farman Aviation Works",
@@ -515,19 +947,85 @@
     "Name": "Breguet Aviation",
     "Country": "FR",
     "FoundingDate": "1911-01-01",
-    "Description": "Breguet Aviation was known for producing innovative aircraft designs and contributed to both military and civilian aviation."
+    "Description": "Breguet Aviation was known for producing innovative aircraft designs and contributed to both military and civilian aviation.",
+    "Aircrafts": [
+      {
+        "Name": "Breguet 763 Deux-Ponts",
+        "Nickname": "Deux-Ponts",
+        "Family": "Deux-Ponts",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "385",
+        "maxPax": "107",
+        "maxCargo": "0",
+        "maxRange": "2400",
+        "Period": {
+          "From": "16-03-1953",
+          "To": "01-01-1972"
+        },
+        "minRunwayLength": "1800",
+        "Price": "1200000",
+        "FuelConsumptionRate": 2.5,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 20
+      }
+    ]
   },
   {
     "Name": "Handley Page",
     "Country": "GB",
     "FoundingDate": "1909-06-17",
-    "Description": "Handley Page was a British aircraft manufacturer noted for its bombers in WWI and WWII, including the HP.42 and Halifax."
+    "Description": "Handley Page was a British aircraft manufacturer noted for its bombers in WWI and WWII, including the HP.42 and Halifax.",
+    "Aircrafts": [
+      {
+        "Name": "Handley Page Hermes IV",
+        "Nickname": "",
+        "Family": "Hermes",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "435",
+        "maxPax": "63",
+        "maxCargo": "0",
+        "maxRange": "3200",
+        "Period": {
+          "From": "06-08-1950",
+          "To": "01-01-1964"
+        },
+        "minRunwayLength": "1700",
+        "Price": "900000",
+        "FuelConsumptionRate": 2.1,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 29
+      }
+    ]
   },
   {
     "Name": "Short Brothers",
     "Country": "GB",
     "FoundingDate": "1908-01-01",
-    "Description": "Short Brothers was known for its flying boats and later produced the Short Belfast, a heavy transport aircraft."
+    "Description": "Short Brothers was known for its flying boats and later produced the Short Belfast, a heavy transport aircraft.",
+    "Aircrafts": [
+      {
+        "Name": "Short S.25 Sandringham",
+        "Nickname": "",
+        "Family": "S.25",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "320",
+        "maxPax": "30",
+        "maxCargo": "0",
+        "maxRange": "3940",
+        "Period": {
+          "From": "01-11-1945",
+          "To": "01-01-1975"
+        },
+        "minRunwayLength": "1500",
+        "Price": "300000",
+        "FuelConsumptionRate": 2.5,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 27
+      }
+    ]
   },
   {
     "Name": "Saab",
@@ -539,13 +1037,57 @@
     "Name": "Ilyushin",
     "Country": "RU",
     "FoundingDate": "1933-01-01",
-    "Description": "Ilyushin is a Russian aircraft manufacturer known for its strategic bombers and transport aircraft, such as the Il-76."
+    "Description": "Ilyushin is a Russian aircraft manufacturer known for its strategic bombers and transport aircraft, such as the Il-76.",
+    "Aircrafts": [
+      {
+        "Name": "Ilyushin Il-14",
+        "Nickname": "Crate",
+        "Family": "Il-14",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "320",
+        "maxPax": "32",
+        "maxCargo": "0",
+        "maxRange": "1500",
+        "Period": {
+          "From": "30-11-1954",
+          "To": "01-01-1975"
+        },
+        "minRunwayLength": "900",
+        "Price": "400000",
+        "FuelConsumptionRate": 2.1,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 1450
+      }
+    ]
   },
   {
     "Name": "Tupolev",
     "Country": "RU",
     "FoundingDate": "1922-10-22",
-    "Description": "Tupolev is a prominent Russian aircraft manufacturer known for its bombers, notably the Tu-95 and the Tu-154 airliner."
+    "Description": "Tupolev is a prominent Russian aircraft manufacturer known for its bombers, notably the Tu-95 and the Tu-154 airliner.",
+    "Aircrafts": [
+      {
+        "Name": "Tupolev Tu-104",
+        "Nickname": "Camel",
+        "Family": "Tu-104",
+        "AircraftType": "Passenger",
+        "EngineType": "Jet",
+        "CruisingSpeed": "800",
+        "maxPax": "70",
+        "maxCargo": "0",
+        "maxRange": "2650",
+        "Period": {
+          "From": "17-06-1955",
+          "To": "01-01-1980"
+        },
+        "minRunwayLength": "2500",
+        "Price": "3000000",
+        "FuelConsumptionRate": 5.5,
+        "OperatingCostRate": 0,
+        "TotalBuilt": 201
+      }
+    ]
   },
   {
     "Name": "Yakovlev",

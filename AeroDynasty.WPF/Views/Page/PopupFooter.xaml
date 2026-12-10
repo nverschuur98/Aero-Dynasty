@@ -1,0 +1,33 @@
+<UserControl x:Class="AeroDynasty.WPF.Views.Page.PopupFooter"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu"
+             mc:Ignorable="d"
+             d:DesignHeight="56" d:DesignWidth="600">
+    <!-- The bottom bar of a popup: whatever summary the popup wants on the left (a content slot, so it
+         can show figures, a warning, anything), the secondary and primary actions on the right. One
+         hairline above it, same as the Wizard's footer rule. -->
+    <Border BorderThickness="0,1,0,0" BorderBrush="{StaticResource ControlBorderBrush}" Padding="0,12,0,0">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <ContentPresenter Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0"
+                              Content="{Binding Summary, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Menu:MenuButton x:Name="SecondaryButton" Margin="0,0,8,0"
+                                 Label="{Binding SecondaryLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                 Command="{Binding SecondaryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                <Menu:MenuButton x:Name="PrimaryButton" IsPrimary="True"
+                                 Label="{Binding PrimaryLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                 Command="{Binding PrimaryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                 IsEnabled="{Binding IsPrimaryEnabled, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

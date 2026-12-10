@@ -1,0 +1,12 @@
+<UserControl x:Class="AeroDynasty.WPF.Views.Shared.WeekTimetable"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="220" d:DesignWidth="700">
+    <!-- Everything (axis labels, grid lines, day labels, blocks) is drawn in code by Redraw(), the same
+         hand-rolled-geometry approach MapView/DonutChart use. The canvas' height is set explicitly from
+         the orientation/cell size so the control sizes itself; its width stretches with the parent. -->
+    <Canvas x:Name="Plot" ClipToBounds="True" SizeChanged="Plot_SizeChanged"/>
+</UserControl>

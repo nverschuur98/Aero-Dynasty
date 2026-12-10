@@ -21,9 +21,6 @@ namespace AeroDynasty.ViewModels.Airliners
         private Manufacturer _manufacturer;
         private ICollectionView _aircraftModels;
         private ObservableCollection<AircraftCartItem> _shoppingCart;
-        private string _popupTitle;
-        private bool _popupVisible;
-        private _BaseViewModel _popupContent;
 
         // Public vars
         public Manufacturer Manufacturer
@@ -55,35 +52,6 @@ namespace AeroDynasty.ViewModels.Airliners
             }
         }
         public Price ShoppingCartTotalPrice { get { return new Price(ShoppingCart.Sum(i => i.TotalPrice.Amount)); } }
-        public string PopupTitle
-        {
-            get => _popupTitle;
-            set
-            {
-                _popupTitle = value;
-                OnPropertyChanged(nameof(PopupTitle));
-            }
-        }
-        public bool PopupVisible
-        {
-            get => _popupVisible;
-            private set
-            {
-                _popupVisible = value;
-                OnPropertyChanged(nameof(PopupVisible));
-            }
-        }
-        public _BaseViewModel PopupContent
-        {
-            get => _popupContent;
-            set
-            {
-                _popupContent = value;
-                PopupVisible = _popupContent != null;
-                OnPropertyChanged(nameof(PopupContent));
-                Console.WriteLine("Popup visible: " + PopupVisible);
-            }
-        } 
 
         // Commands
         public ICommand OpenAddAircraftToCartCommand { get; }
@@ -101,10 +69,6 @@ namespace AeroDynasty.ViewModels.Airliners
             // Init shopping cart
             ShoppingCart = new ObservableCollection<AircraftCartItem>();
 
-            // Hide popup on start
-            PopupVisible = false;
-            PopupContent = null;
-
             // Bind commands to actions
             OpenAddAircraftToCartCommand = new RelayCommand(OpenAddAircraftToCart);
             OpenShoppingCartCommand = new RelayCommand(OpenShoppingCart);
@@ -119,24 +83,21 @@ namespace AeroDynasty.ViewModels.Airliners
         {
             if(parameter is AircraftModel aircraftModel)
             {
-                PopupTitle = "Add aircraft to cart";
                 var popupContent = new AddAircraftToCartPopupViewModel(aircraftModel);
                 popupContent.AddCartItemRequest += AddCartItem;
-                popupContent.CloseRequest += ClosePopup;
-                PopupContent = popupContent;
+                popupContent.CloseRequest += ModalService.Instance.Close;
+                ModalService.Instance.Show("Add aircraft to cart", popupContent);
             }
-            
         }
 
         private void OpenShoppingCart()
         {
-            PopupTitle = "Shopping Cart";
             var popupContent = new ShoppingCartPopupViewModel(_shoppingCart);
             popupContent.OrderCartRequest += OrderCart;
             popupContent.CancelCartRequest += CancelCart;
-            popupContent.CloseRequest += ClosePopup;
-            PopupContent = popupContent;
-
+            popupContent.CloseRequest += ModalService.Instance.Close;
+            popupContent.CartChanged += () => OnPropertyChanged(nameof(ShoppingCartTotalPrice));
+            ModalService.Instance.Show("Shopping Cart", popupContent);
         }
 
         // Event Handling
@@ -166,12 +127,6 @@ namespace AeroDynasty.ViewModels.Airliners
         {
             ShoppingCart.Clear();
             OnPropertyChanged(nameof(ShoppingCartTotalPrice));
-        }
-
-        private void ClosePopup()
-        {
-            PopupTitle = "";
-            PopupContent = null;
         }
     }
 }

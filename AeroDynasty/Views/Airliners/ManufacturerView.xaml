@@ -6,7 +6,8 @@
              xmlns:local="clr-namespace:AeroDynasty.Views.Airliners"
              xmlns:Page="clr-namespace:AeroDynasty.WPF.Views.Page;assembly=AeroDynasty.WPF"
              xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu;assembly=AeroDynasty.WPF"
-             mc:Ignorable="d" 
+             xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
+             mc:Ignorable="d"
              d:DesignHeight="450" d:DesignWidth="800">
     <Grid>
         <Grid.RowDefinitions>
@@ -56,50 +57,41 @@
                     <RowDefinition Height="auto" />
                 </Grid.RowDefinitions>
 
-                <ListView Background="Transparent" Grid.Row="0" BorderThickness="0" ItemsSource="{Binding AircraftModels}" ItemContainerStyle="{StaticResource ListViewItemStyle}" Margin="0,5,0,0">
-                    <ListView.View>
-                        <GridView ColumnHeaderContainerStyle="{StaticResource GridViewColumnHeaderStyle}">
-                            <GridViewColumn Header="Name">
-                                <GridViewColumn.CellTemplate>
+                <!-- Twelve columns: pixel widths, and the page (not the table) scrolls sideways when the card is narrower. -->
+                <ScrollViewer Grid.Row="0" Margin="0,5,0,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <Shared:RecordTable ItemsSource="{Binding AircraftModels}"
+                                        RowCommand="{Binding OpenAddAircraftToCartCommand}"
+                                        EmptyText="Nothing can be ordered from this manufacturer yet.">
+                        <Shared:RecordTable.Columns>
+                            <Shared:RecordColumn Header="Name" Width="200">
+                                <Shared:RecordColumn.CellTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding Name}" Style="{StaticResource TextBlockButton}">
-                                            <TextBlock.InputBindings>
-                                                <MouseBinding Gesture="LeftClick" Command="{Binding DataContext.OpenAddAircraftToCartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                                            </TextBlock.InputBindings>
-                                        </TextBlock>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,3">
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource TableCellPrimary}"/>
+                                            <TextBlock Text="{Binding StartDate, StringFormat='Introduced {0:MMM yyyy}'}" Style="{StaticResource TableCellSecondary}"/>
+                                        </StackPanel>
                                     </DataTemplate>
-                                </GridViewColumn.CellTemplate>
-                            </GridViewColumn>
-                            <GridViewColumn Header="Family" DisplayMemberBinding="{Binding Family}" />
-                            <GridViewColumn Header="Price" DisplayMemberBinding="{Binding Price}" />
-                            <GridViewColumn Header="Type" DisplayMemberBinding="{Binding Type}" />
-                            <GridViewColumn Header="Engine Type" DisplayMemberBinding="{Binding EngineType}" />
-                            <GridViewColumn Header="Cruise Speed">
-                                <GridViewColumn.DisplayMemberBinding>
-                                    <Binding Path="CruisingSpeed" StringFormat="0 km/h" />
-                                </GridViewColumn.DisplayMemberBinding>
-                            </GridViewColumn>
-                            <GridViewColumn Header="Max Pax" DisplayMemberBinding="{Binding maxPax}" />
-                            <GridViewColumn Header="Max Cargo" DisplayMemberBinding="{Binding maxCargo}" />
-                            <GridViewColumn Header="Max Range">
-                                <GridViewColumn.DisplayMemberBinding>
-                                    <Binding Path="maxRange" StringFormat="0 km" />
-                                </GridViewColumn.DisplayMemberBinding>
-                            </GridViewColumn>
-                            <GridViewColumn Header="Fuel Consumption">
-                                <GridViewColumn.DisplayMemberBinding>
-                                    <Binding Path="FuelConsumptionRate" StringFormat="{}{0:F1} L/km" />
-                                </GridViewColumn.DisplayMemberBinding>
-                            </GridViewColumn>
-                            <GridViewColumn Header="Min Runway">
-                                <GridViewColumn.DisplayMemberBinding>
-                                    <Binding Path="minRunwayLength" StringFormat="0 m" />
-                                </GridViewColumn.DisplayMemberBinding>
-                            </GridViewColumn>
-                            <GridViewColumn Header="Introduced" DisplayMemberBinding="{Binding FormattedIntroductionDate}" />
-                        </GridView>
-                    </ListView.View>
-                </ListView>
+                                </Shared:RecordColumn.CellTemplate>
+                            </Shared:RecordColumn>
+                            <Shared:RecordColumn Header="Family" Width="100" Binding="{Binding Family}"/>
+                            <Shared:RecordColumn Header="Type" Width="110">
+                                <Shared:RecordColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Shared:Pill Text="{Binding Type}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                    </DataTemplate>
+                                </Shared:RecordColumn.CellTemplate>
+                            </Shared:RecordColumn>
+                            <Shared:RecordColumn Header="Engine" Width="100" Binding="{Binding EngineType}"/>
+                            <Shared:RecordColumn Group="Capacity" Header="Pax" Width="80" Alignment="Right" Binding="{Binding maxPax, StringFormat=N0}"/>
+                            <Shared:RecordColumn Header="Cargo kg" Width="100" Alignment="Right" Binding="{Binding maxCargo, StringFormat=N0}"/>
+                            <Shared:RecordColumn Group="Performance" Header="Cruise km/h" Width="110" Alignment="Right" Binding="{Binding CruisingSpeed, StringFormat=N0}"/>
+                            <Shared:RecordColumn Header="Range km" Width="100" Alignment="Right" Binding="{Binding maxRange, StringFormat=N0}"/>
+                            <Shared:RecordColumn Header="Fuel L/km" Width="100" Alignment="Right" Binding="{Binding FuelConsumptionRate, StringFormat=F1}"/>
+                            <Shared:RecordColumn Header="Runway m" Width="100" Alignment="Right" Binding="{Binding minRunwayLength, StringFormat=N0}"/>
+                            <Shared:RecordColumn Header="Price" Width="130" Alignment="Right" Binding="{Binding Price.Amount, StringFormat=C0}"/>
+                        </Shared:RecordTable.Columns>
+                    </Shared:RecordTable>
+                </ScrollViewer>
 
                 <TextBlock Text="Shopping Cart" Grid.Row="1" FontWeight="Bold" FontSize="14" FontFamily="Montserrat" Foreground="{StaticResource LightAccentBrush}" Margin="0,5,0,0"/>
                 <Separator Grid.Row="2" Background="{StaticResource AccentBrush}" Height="2"/>
@@ -118,8 +110,5 @@
 
             </Grid>
         </Page:Wrapper>
-        <Page:Popup Grid.Row="0" Grid.RowSpan="2" Title="{Binding PopupTitle}" Visible="{Binding PopupVisible}">
-            <ContentControl Content="{Binding PopupContent}" />
-        </Page:Popup>
     </Grid>
 </UserControl>

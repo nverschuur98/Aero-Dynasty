@@ -3167,6 +3167,7 @@
     "Area": 108,
     "Type": "International",
     "Season": "AllYear",
+    "HistoricalAccurate": true,
     "Period": {
       "From": "01-01-1912",
       "To": "07-07-1936"
@@ -3203,6 +3204,7 @@
     "Area": 108,
     "Type": "International",
     "Season": "AllYear",
+    "HistoricalAccurate": true,
     "Period": {
       "From": "08-07-1936",
       "To": "01-01-2199"
@@ -3300,14 +3302,14 @@
         "Type": "ChangeRunwayName",
         "Name": "07L/25R",
         "NewName": "07C/25C",
-        "Date": "10-06-2011"
+        "Date": "20-10-2011"
       },
       {
         "Type": "NewRunway",
         "Name": "07L/25R",
         "Length": 2800,
         "Surface": "Concrete",
-        "Date": "10-06-2011"
+        "Date": "20-10-2011"
       }
     ]
   },
@@ -3798,6 +3800,7 @@
     "Area": 108,
     "Type": "International",
     "Season": "AllYear",
+    "HistoricalAccurate": true,
     "Period": {
       "From": "06-03-1912",
       "To": "24-10-1939"
@@ -3834,6 +3837,7 @@
     "Area": 108,
     "Type": "International",
     "Season": "AllYear",
+    "HistoricalAccurate": true,
     "Period": {
       "From": "25-10-1939",
       "To": "16-05-1992"
@@ -3895,6 +3899,7 @@
     "Area": 108,
     "Type": "International",
     "Season": "AllYear",
+    "HistoricalAccurate": true,
     "Period": {
       "From": "17-05-1992",
       "To": "01-01-2199"
@@ -9172,6 +9177,7 @@
     "Area": 102,
     "Type": "International",
     "Season": "AllYear",
+    "HistoricalAccurate": true,
     "Period": {
       "From": "09-03-1931",
       "To": "05-06-1940"
@@ -9200,8 +9206,9 @@
     "Area": 102,
     "Type": "International",
     "Season": "AllYear",
+    "HistoricalAccurate": true,
     "Period": {
-      "From": "31-05-1946",
+      "From": "25-03-1946",
       "To": "01-01-2199"
     },
     "Coordinates": {
@@ -9311,7 +9318,7 @@
       {
         "Type": "ChangeAirportName",
         "Name": "London Heathrow Airport",
-        "Date": "01-04-1966"
+        "Date": "22-09-1966"
       },
       {
         "Type": "ChangeRunwayName",
@@ -10308,10 +10315,11 @@
     "ICAO": "EHAM",
     "Town": "Amsterdam",
     "Area": 111,
-    "Type": "International",
+    "Type": "Regional",
     "Season": "AllYear",
+    "HistoricalAccurate": true,
     "Period": {
-      "From": "01-01-1916",
+      "From": "19-09-1916",
       "To": "01-01-2199"
     },
     "Coordinates": {
@@ -10330,110 +10338,108 @@
     ],
     "Expansions": [
       {
+        "Type": "ChangeAirportType",
+        "AirportType": "International",
+        "Date": "17-05-1920"
+      },
+      {
         "Type": "ChangeRunway",
         "Name": "09/27",
-        "Length": 900,
+        "Length": 1000,
         "Surface": "Concrete",
-        "Date": "04-06-1935"
+        "Date": "01-01-1938"
       },
       {
         "Type": "NewRunway",
         "Name": "04/22",
-        "Length": 700,
+        "Length": 1000,
         "Surface": "Concrete",
-        "Date": "04-06-1935"
+        "Date": "01-01-1938"
       },
       {
         "Type": "NewRunway",
         "Name": "13/31",
-        "Length": 1400,
+        "Length": 1000,
         "Surface": "Concrete",
-        "Date": "04-06-1935"
+        "Date": "01-01-1938"
+      },
+      {
+        "Type": "NewRunway",
+        "Name": "02/20",
+        "Length": 1000,
+        "Surface": "Concrete",
+        "Date": "01-01-1938"
       },
       {
         "Type": "CloseRunway",
         "Name": "09/27",
-        "Date": "08-05-1940"
+        "Date": "10-05-1940"
+      },
+      {
+        "Type": "CloseRunway",
+        "Name": "02/20",
+        "Date": "13-12-1943"
+      },
+      {
+        "Type": "CloseRunway",
+        "Name": "13/31",
+        "Date": "13-12-1943"
       },
       {
         "Type": "ChangeRunway",
         "Name": "04/22",
-        "Length": 1600,
-        "Surface": "Concrete",
-        "Date": "17-04-1950"
+        "Length": 1200,
+        "Surface": "Asphalt",
+        "Date": "08-07-1945"
       },
       {
         "Type": "NewRunway",
-        "Name": "06/22",
-        "Length": 3490,
+        "Name": "18L/36R",
+        "Length": 2500,
+        "Surface": "Asphalt",
+        "Date": "01-01-1950"
+      },
+      {
+        "Type": "NewRunway",
+        "Name": "06/24",
+        "Length": 3500,
         "Surface": "Asphalt",
         "Date": "14-04-1960"
       },
       {
         "Type": "ChangeRunway",
-        "Name": "04/22",
-        "Length": 2700,
-        "Surface": "Concrete",
-        "Date": "04-04-1961"
+        "Name": "18L/36R",
+        "Length": 3400,
+        "Surface": "Asphalt",
+        "Date": "01-01-1961"
       },
       {
-        "Type": "NewRunway",
-        "Name": "18/36",
-        "Length": 2800,
+        "Type": "ChangeRunway",
+        "Name": "04/22",
+        "Length": 2014,
         "Surface": "Asphalt",
-        "Date": "04-04-1961"
+        "Date": "01-01-1961"
       },
       {
         "Type": "NewRunway",
         "Name": "09/27",
         "Length": 3453,
         "Surface": "Asphalt",
-        "Date": "04-04-1961"
-      },
-      {
-        "Type": "CloseRunway",
-        "Name": "13/31",
-        "Date": "10-05-1966"
-      },
-      {
-        "Type": "ChangeRunway",
-        "Name": "18/36",
-        "Length": 3400,
-        "Surface": "Concrete",
         "Date": "28-04-1967"
       },
       {
-        "Type": "ChangeRunwayName",
-        "Name": "18/36",
-        "NewName": "18L/36R",
-        "Date": "02-05-1968"
-      },
-      {
         "Type": "NewRunway",
-        "Name": "18R/36L",
+        "Name": "18C/36C",
         "Length": 3300,
         "Surface": "Asphalt",
-        "Date": "29-08-1968"
-      },
-      {
-        "Type": "ChangeRunway",
-        "Name": "04/22",
-        "Length": 2014,
-        "Surface": "Concrete",
-        "Date": "29-08-1968"
-      },
-      {
-        "Type": "ChangeRunwayName",
-        "Name": "18R/36L",
-        "NewName": "18C/36C",
-        "Date": "12-02-2003"
+        "Date": "01-01-1968"
       },
       {
         "Type": "NewRunway",
         "Name": "18R/36L",
         "Length": 3800,
         "Surface": "Asphalt",
-        "Date": "12-01-2003"
+        "Date": "13-02-2003"
       }
     ]
   },
@@ -10768,9 +10774,10 @@
     "Area": 111,
     "Type": "International",
     "Season": "AllYear",
+    "HistoricalAccurate": true,
     "Period": {
-      "From": "26-06-1920",
-      "To": "05-05-1940"
+      "From": "26-07-1920",
+      "To": "10-05-1940"
     },
     "Coordinates": {
       "Latitude": 51.8753,
@@ -10790,16 +10797,9 @@
       {
         "Type": "ChangeRunway",
         "Name": "10/28",
-        "Length": 820,
-        "Surface": "Concrete",
-        "Date": "22-11-1928"
-      },
-      {
-        "Type": "ChangeRunway",
-        "Name": "10/28",
-        "Length": 970,
-        "Surface": "Concrete",
-        "Date": "03-11-1937"
+        "Length": 1000,
+        "Surface": "Grass",
+        "Date": "01-01-1938"
       }
     ]
   },
@@ -10809,10 +10809,11 @@
     "ICAO": "EHRD",
     "Town": "Rotterdam",
     "Area": 111,
-    "Type": "International",
+    "Type": "Regional",
     "Season": "AllYear",
+    "HistoricalAccurate": true,
     "Period": {
-      "From": "02-10-1956",
+      "From": "01-10-1956",
       "To": "01-01-2199"
     },
     "Coordinates": {
@@ -10834,13 +10835,18 @@
         "Type": "ChangeRunway",
         "Name": "06/24",
         "Length": 2200,
-        "Surface": "Concrete",
-        "Date": "23-04-1966"
+        "Surface": "Asphalt",
+        "Date": "13-04-1966"
       },
       {
         "Type": "ChangeAirportName",
         "Name": "Rotterdam Airport",
-        "Date": "01-01-1999"
+        "Date": "01-11-1990"
+      },
+      {
+        "Type": "ChangeAirportType",
+        "AirportType": "International",
+        "Date": "01-11-1990"
       },
       {
         "Type": "ChangeAirportName",
@@ -19005,6 +19011,7 @@
     "Area": 117,
     "Type": "International",
     "Season": "AllYear",
+    "HistoricalAccurate": true,
     "Period": {
       "From": "25-02-1918",
       "To": "01-01-2199"
@@ -19098,6 +19105,11 @@
         "Type": "ChangeAirportName",
         "Name": "Barcelona-El Prat Airport",
         "Date": "11-03-2011"
+      },
+      {
+        "Type": "ChangeAirportName",
+        "Name": "Josep Tarradellas Barcelona-El Prat Airport",
+        "Date": "01-03-2019"
       }
     ]
   },
@@ -19909,6 +19921,7 @@
     "Area": 117,
     "Type": "International",
     "Season": "AllYear",
+    "HistoricalAccurate": true,
     "Period": {
       "From": "22-04-1931",
       "To": "01-01-2199"
@@ -20029,6 +20042,18 @@
         "Name": "15/33",
         "NewName": "15R/33L",
         "Date": "05-02-2006"
+      },
+      {
+        "Type": "ChangeRunwayName",
+        "Name": "15R/33L",
+        "NewName": "14R/32L",
+        "Date": "01-09-2012"
+      },
+      {
+        "Type": "ChangeRunwayName",
+        "Name": "15L/33R",
+        "NewName": "14L/32R",
+        "Date": "01-09-2012"
       },
       {
         "Type": "ChangeAirportName",
@@ -24210,6 +24235,7 @@
     "Area": 113,
     "Type": "International",
     "Season": "AllYear",
+    "HistoricalAccurate": true,
     "Period": {
       "From": "08-03-1974",
       "To": "01-01-2199"
@@ -24223,27 +24249,34 @@
     },
     "Runways": [
       {
-        "Name": "09L/27R",
-        "Length": 2700,
-        "Surface": "Asphalt"
-      },
-      {
         "Name": "09R/27L",
         "Length": 4200,
         "Surface": "Asphalt"
-      },
-      {
-        "Name": "08L/26R",
-        "Length": 4215,
-        "Surface": "Asphalt"
-      },
-      {
-        "Name": "08R/26L",
-        "Length": 2700,
-        "Surface": "Asphalt"
       }
     ],
-    "Expansions": []
+    "Expansions": [
+      {
+        "Type": "NewRunway",
+        "Name": "09L/27R",
+        "Length": 2700,
+        "Surface": "Asphalt",
+        "Date": "01-01-1976"
+      },
+      {
+        "Type": "NewRunway",
+        "Name": "08L/26R",
+        "Length": 4215,
+        "Surface": "Asphalt",
+        "Date": "01-01-2000"
+      },
+      {
+        "Type": "NewRunway",
+        "Name": "08R/26L",
+        "Length": 2700,
+        "Surface": "Asphalt",
+        "Date": "01-01-2000"
+      }
+    ]
   },
   {
     "Name": "Villeneuve-Orly Airport",
@@ -27955,6 +27988,7 @@
     "Area": 121,
     "Type": "International",
     "Season": "AllYear",
+    "HistoricalAccurate": true,
     "Period": {
       "From": "15-01-1961",
       "To": "01-01-2199"
@@ -32660,6 +32694,7 @@
     "Area": 143,
     "Type": "International",
     "Season": "AllYear",
+    "HistoricalAccurate": true,
     "Period": {
       "From": "06-04-2019",
       "To": "01-01-2199"
@@ -35776,6 +35811,7 @@
     "Area": 177,
     "Type": "International",
     "Season": "AllYear",
+    "HistoricalAccurate": true,
     "Period": {
       "From": "11-08-1959",
       "To": "01-01-2199"
@@ -46547,22 +46583,22 @@
     },
     "Runways": [
       {
-        "Name": "13/31",
-        "Length": 850,
+        "Name": "14/32",
+        "Length": 1000,
         "Surface": "Dirt"
       }
     ],
     "Expansions": [
       {
         "Type": "ChangeRunway",
-        "Name": "13/31",
+        "Name": "14/32",
         "Length": 1600,
         "Surface": "Concrete",
         "Date": "09-06-1941"
       },
       {
         "Type": "ChangeRunway",
-        "Name": "13/31",
+        "Name": "14/32",
         "Length": 2300,
         "Surface": "Concrete",
         "Date": "19-02-1946"
@@ -46573,41 +46609,41 @@
         "Date": "07-01-1951"
       },
       {
-        "Type": "NewRunway",
+        "Type": "ChangeRunway",
         "Name": "14/32",
         "Length": 3811,
-        "Surface": "Concrete",
-        "Date": "02-12-1965"
-      },
-      {
-        "Type": "CloseRunway",
-        "Name": "13/31",
+        "Surface": "Asphalt",
         "Date": "02-12-1965"
       },
       {
         "Type": "ChangeRunwayName",
-        "Name": "13/31",
-        "NewName": "13L/31R",
+        "Name": "14/32",
+        "NewName": "14L/32R",
         "Date": "14-03-1978"
       },
       {
         "Type": "NewRunway",
-        "Name": "13R/31L",
+        "Name": "14R/32L",
         "Length": 3925,
         "Surface": "Asphalt",
         "Date": "14-03-1978"
       },
       {
-        "Type": "ChangeRunway",
-        "Name": "13L/31R",
-        "Length": 3811,
-        "Surface": "Concrete",
-        "Date": "04-12-1978"
-      },
-      {
         "Type": "ChangeAirportName",
         "Name": "Mashhad 'Shahid Hasheminejad' International Airport",
         "Date": "10-03-1989"
+      },
+      {
+        "Type": "ChangeRunwayName",
+        "Name": "14L/32R",
+        "NewName": "13L/31R",
+        "Date": "01-01-2012"
+      },
+      {
+        "Type": "ChangeRunwayName",
+        "Name": "14R/32L",
+        "NewName": "13R/31L",
+        "Date": "01-01-2012"
       }
     ]
   },

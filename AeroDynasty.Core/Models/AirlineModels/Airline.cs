@@ -1,4 +1,6 @@
-﻿using AeroDynasty.Core.Models.Core;
+﻿using AeroDynasty.Core.Enums;
+using AeroDynasty.Core.Models.Core;
+using AeroDynasty.Core.Models.TechnologyModels;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,6 +13,28 @@ namespace AeroDynasty.Core.Models.AirlineModels
     {
         private Price _cashBalance { get; set; }
         private string _name { get; set; }
+        private Rating _overallReputation;
+        private readonly Dictionary<CabinClass, Rating> _classReputations = new Dictionary<CabinClass, Rating>();
+
+        /// <summary>
+        /// Company-level P&amp;L history lines with no per-route home (research spend now; staff, loans,
+        /// leasing, etc. later). See <see cref="AirlineFinances"/>.
+        /// </summary>
+        public AirlineFinances Finances { get; } = new AirlineFinances();
+
+        /// <summary>This airline's R&amp;D program (monthly budget + research-point pool). v1 drives only the player's.</summary>
+        public ResearchProgram Research { get; } = new ResearchProgram();
+
+        /// <summary>
+        /// IDs of technologies this airline has researched - the source of truth.
+        /// <see cref="TechnologyModels.Technology.IsResearched"/> is a convenience mirror of the
+        /// player's set. Seeded from the data file's pre-researched nodes on a new game.
+        /// </summary>
+        public HashSet<string> ResearchedTechnologyIDs { get; } = new HashSet<string>();
+
+        /// <summary>Cabin classes this airline may sell. Economy always; the others are unlocked by research.</summary>
+        public HashSet<CabinClass> UnlockedCabinClasses { get; } = new HashSet<CabinClass> { CabinClass.Economy };
+
         public string Name
         {
             get
@@ -24,7 +48,24 @@ namespace AeroDynasty.Core.Models.AirlineModels
             }
         }
         public Country Country { get; set; }
-        public double Reputation { get; set; }
+
+        /// <summary>
+        /// General-purpose star rating (1.0-5.0) - what GameTasks.CalculateRouteExecutions' per-class
+        /// demand competition combines with each class's own rating (see GetReputation) via
+        /// sqrt(overall^2 + class^2), so a strong overall carrier doesn't get shut out of a class it
+        /// merely hasn't built a dedicated reputation in yet, and a narrowly-focused one can't win a
+        /// class purely on overall prestige either.
+        /// </summary>
+        public Rating OverallReputation
+        {
+            get => _overallReputation;
+            set
+            {
+                _overallReputation = value;
+                OnPropertyChanged(nameof(OverallReputation));
+            }
+        }
+
         public Price CashBalance
         {
             get
@@ -38,13 +79,38 @@ namespace AeroDynasty.Core.Models.AirlineModels
             }
         }
 
-        public Airline(string name, Country country, Price cashbalance, double reputation)
+        /// <param name="classReputations">
+        /// Per-class star ratings. When null (e.g. seeding a brand new game from AirlineData.json,
+        /// which only has one reputation number per airline), every class defaults to a fresh Rating
+        /// equal to <paramref name="overallReputation"/> - no invented variance, since nothing today
+        /// specifies how an airline's class-specific reputations should differ from its overall one at
+        /// creation time. They can diverge later through gameplay/manual tuning.
+        /// </param>
+        public Airline(string name, Country country, Price cashbalance, double overallReputation, IDictionary<CabinClass, Rating> classReputations = null)
         {
             Name = name;
             Country = country;
             CashBalance = cashbalance;
-            Reputation = reputation;
+            OverallReputation = new Rating(overallReputation);
 
+            foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
+            {
+                _classReputations[cabinClass] = classReputations != null && classReputations.TryGetValue(cabinClass, out Rating rating)
+                    ? rating
+                    : new Rating(overallReputation);
+            }
+        }
+
+        /// <summary>
+        /// This airline's reputation specifically within one cabin class (e.g. a carrier can be
+        /// excellent in Economy and mediocre in First) - see OverallReputation for the general-purpose
+        /// rating these combine with in demand competition.
+        /// </summary>
+        public Rating GetReputation(CabinClass cabinClass) => _classReputations[cabinClass];
+
+        public void SetReputation(CabinClass cabinClass, Rating rating)
+        {
+            _classReputations[cabinClass] = rating;
         }
 
         #region Cash Transactions

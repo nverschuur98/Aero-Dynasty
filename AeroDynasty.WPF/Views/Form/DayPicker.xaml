@@ -1,0 +1,79 @@
+<UserControl x:Class="AeroDynasty.WPF.Views.Form.DayPicker"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu"
+             mc:Ignorable="d"
+             d:DesignHeight="90" d:DesignWidth="480">
+    <UserControl.Resources>
+        <!-- One flat, square day chip: outlined when off, coral outline + wash when on. -->
+        <Style x:Key="DayChipStyle" TargetType="ToggleButton">
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Foreground" Value="{StaticResource LightAccentBrush}"/>
+            <Setter Property="FontFamily" Value="Montserrat"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd" Background="Transparent"
+                                BorderBrush="{StaticResource ControlBorderBrush}" BorderThickness="1">
+                            <TextBlock Text="{TemplateBinding Content}" x:Name="Txt" Opacity="0.6"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource LightTransparentBackgroundBrush}"/>
+                                <Setter TargetName="Txt" Property="Opacity" Value="1"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Label row with the quick-select presets on the right -->
+        <Grid Grid.Row="0" Margin="0,0,0,6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Grid.Column="0"
+                       Text="{Binding Label, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource ToUpperConverter}}"
+                       FontFamily="Montserrat" FontSize="10.5" FontWeight="SemiBold"
+                       Foreground="{StaticResource LightAccentBrush}" Opacity="0.7"
+                       VerticalAlignment="Center"/>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Menu:MenuButton x:Name="WeekdaysButton" Label="Weekdays" IsCompact="True" Margin="0,0,4,0"/>
+                <Menu:MenuButton x:Name="EveryDayButton" Label="Every day" IsCompact="True" Margin="0,0,4,0"/>
+                <Menu:MenuButton x:Name="WeekendButton" Label="Weekend" IsCompact="True" Margin="0,0,4,0"/>
+                <Menu:MenuButton x:Name="ClearButton" Label="Clear" IsCompact="True"/>
+            </StackPanel>
+        </Grid>
+
+        <UniformGrid Grid.Row="1" Rows="1" Columns="7">
+            <ToggleButton x:Name="Day0" Style="{StaticResource DayChipStyle}" Content="Mon" Margin="0,0,4,0" Click="Day_Click"/>
+            <ToggleButton x:Name="Day1" Style="{StaticResource DayChipStyle}" Content="Tue" Margin="0,0,4,0" Click="Day_Click"/>
+            <ToggleButton x:Name="Day2" Style="{StaticResource DayChipStyle}" Content="Wed" Margin="0,0,4,0" Click="Day_Click"/>
+            <ToggleButton x:Name="Day3" Style="{StaticResource DayChipStyle}" Content="Thu" Margin="0,0,4,0" Click="Day_Click"/>
+            <ToggleButton x:Name="Day4" Style="{StaticResource DayChipStyle}" Content="Fri" Margin="0,0,4,0" Click="Day_Click"/>
+            <ToggleButton x:Name="Day5" Style="{StaticResource DayChipStyle}" Content="Sat" Margin="0,0,4,0" Click="Day_Click"/>
+            <ToggleButton x:Name="Day6" Style="{StaticResource DayChipStyle}" Content="Sun" Margin="0" Click="Day_Click"/>
+        </UniformGrid>
+    </Grid>
+</UserControl>

@@ -27,13 +27,11 @@
                     <RowDefinition Height="auto"/>
                     <RowDefinition Height="auto"/>
                     <RowDefinition Height="auto"/>
-                    <RowDefinition Height="auto"/>
                 </Grid.RowDefinitions>
-                <Label Content="Amount of aircrafts" Grid.Row="0" FontFamily="Montserrat" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,3" Padding="0"/>
-                <Form:ComboInput Grid.Row="1" ItemSource="{Binding Amounts}" SelectedItem="{Binding SelectedAmount}" />
+                <Form:NumberInput Grid.Row="0" Label="Amount of aircrafts" Value="{Binding SelectedAmount}" Minimum="1" Maximum="9999" />
 
-                <Label Content="Total Amount" Grid.Row="2" FontFamily="Montserrat" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,3" Padding="0"/>
-                <TextBlock Text="{Binding TotalAmount, Mode=OneWay}" Grid.Row="3" FontFamily="Montserrat" FontSize="11" FontWeight="Regular" Background="Transparent" Foreground="{StaticResource LightAccentBrush}"/>
+                <Label Content="Total Amount" Grid.Row="1" FontFamily="Montserrat" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,8,0,3" Padding="0"/>
+                <TextBlock Text="{Binding TotalAmount, Mode=OneWay}" Grid.Row="2" FontFamily="Montserrat" FontSize="11" FontWeight="Regular" Background="Transparent" Foreground="{StaticResource LightAccentBrush}"/>
             </Grid>
 
         </Grid>

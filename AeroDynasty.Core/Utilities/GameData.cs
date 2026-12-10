@@ -15,6 +15,7 @@ using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.AirportModels;
 using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Models.RouteModels;
+using AeroDynasty.Core.Models.TechnologyModels;
 using static AeroDynasty.Core.Utilities.SaveGameManager;
 
 namespace AeroDynasty.Core.Utilities
@@ -28,6 +29,18 @@ namespace AeroDynasty.Core.Utilities
         //Observable Core Data
         public ObservableCollection<Area> Areas { get; private set; }
         public List<AreaChange> AreaChanges { get; private set; }
+
+        /// <summary>
+        /// The complete, date-sorted area-ownership timeline from AreaChangeData.json - an untouched
+        /// copy taken at load time. <see cref="AreaChanges"/> above is a work queue:
+        /// GameTasks.CheckAreaChanges removes each change as it applies it, so once the clock has
+        /// moved (or a game has been played earlier in this session) it can no longer say who owned an
+        /// area on a given date. This list never shrinks, which is what lets
+        /// AreaChangeManager.GetAreasOfNationOn answer for any date - e.g. the New Game wizard asking
+        /// about a start year the game clock hasn't reached.
+        /// </summary>
+        public IReadOnlyList<AreaChange> AreaChangeTimeline { get; private set; }
+
         public ObservableCollection<Country> Countries { get; private set; }
         public ObservableCollection<RegistrationTemplate> RegistrationTemplates { get; set; }
 
@@ -38,6 +51,7 @@ namespace AeroDynasty.Core.Utilities
         public ObservableCollection<Manufacturer> Manufacturers { get; private set; }
         public ObservableCollection<AircraftModel> AircraftModels { get; private set; }
         public List<RouteDemand> RouteDemands { get; set; }
+        public List<Technology> Technologies { get; private set; }
         
         //Observable change Data
         public ObservableCollection<Route> Routes { get; set; }
@@ -47,7 +61,7 @@ namespace AeroDynasty.Core.Utilities
         public Dictionary<Area, Country> AreaCountryMap { get; private set; }
         public Dictionary<int, Country> CountryMap { get; private set; }
         public Dictionary<Country, RegistrationTemplate> RegistrationTemplateMap { get; set; }
-        //public Dictionary<int, double> Inflations { get; private set; }
+        public Dictionary<int, double> Inflations { get; private set; }
         
         // Userdata
         private UserData _userData { get; set; }
@@ -66,9 +80,11 @@ namespace AeroDynasty.Core.Utilities
         //Private Constructor
         private GameData()
         {
+            GameLogger.Log($"AeroDynasty starting up. Simulation diagnostics logged to this file.");
+
             // Setup the game data
             SetupGameData();
-            
+
             // Init airline
             UserData = new UserData();
 
@@ -89,6 +105,7 @@ namespace AeroDynasty.Core.Utilities
             LoadAreaChanges();
             SetAreaCountryMap();
             LoadGlobalModifiers();
+            LoadInflations();
         }
 
         /// <summary>
@@ -101,6 +118,8 @@ namespace AeroDynasty.Core.Utilities
             LoadAirports();
             LoadManufacturers();
             LoadAircrafts();
+            LoadTechnologies();
+            SeedResearchState();
             RouteDemands = new List<RouteDemand>();
         }
 
@@ -262,6 +281,9 @@ namespace AeroDynasty.Core.Utilities
                             case AirportExpansionType.ChangeAirportTown:
                                 _expansion = ChangeAirportTownExpansion.TryReadJson(expansion);
                                 break;
+                            case AirportExpansionType.ChangeAirportSize:
+                                _expansion = ChangeAirportSizeExpansion.TryReadJson(expansion);
+                                break;
                             case AirportExpansionType.NewRunway:
                                 _expansion = NewRunwayExpansion.TryReadJson(expansion);
                                 break;
@@ -345,6 +367,135 @@ namespace AeroDynasty.Core.Utilities
 
             //Create the observable collection
             Manufacturers = new ObservableCollection<Manufacturer>(manufacturers);
+        }
+
+        /// <summary>
+        /// Loads the technology tree definitions from Assets/TechnologyData.json into
+        /// <see cref="Technologies"/>. Definitional data only - which nodes an airline has actually
+        /// researched is restored separately from the save game; a fresh game starts with just the
+        /// nodes flagged "IsResearched": true in the data file. See AeroDynasty.AI/context/technology.md.
+        /// </summary>
+        private void LoadTechnologies()
+        {
+            string jsonString = File.ReadAllText("Assets/TechnologyData.json");
+            JsonDocument jsonDoc = JsonDocument.Parse(jsonString);
+            JsonElement jsonRoot = jsonDoc.RootElement;
+
+            var technologies = new List<Technology>();
+
+            foreach (JsonElement node in jsonRoot.GetProperty("Technologies").EnumerateArray())
+            {
+                string id = node.GetProperty("ID").ToString();
+
+                string branchName = node.GetProperty("Branch").ToString();
+                if (!Enum.TryParse(branchName, true, out TechnologyBranch branch))
+                {
+                    throw new Exception($"Technology '{id}' has an unknown Branch '{branchName}'.");
+                }
+
+                if (!node.GetProperty("AvailableDate").TryGetDateTime(out DateTime availableDate))
+                {
+                    throw new Exception($"Technology '{id}' has an unparseable AvailableDate.");
+                }
+
+                DateTime? expectedDate = null;
+                if (node.TryGetProperty("ExpectedDate", out JsonElement expectedElement)
+                    && expectedElement.ValueKind != JsonValueKind.Null)
+                {
+                    if (!expectedElement.TryGetDateTime(out DateTime parsedExpected))
+                    {
+                        throw new Exception($"Technology '{id}' has an unparseable ExpectedDate.");
+                    }
+                    expectedDate = parsedExpected;
+                }
+
+                var requiredIds = new List<string>();
+                if (node.TryGetProperty("RequiredTechnologyIDs", out JsonElement requiredElement))
+                {
+                    foreach (JsonElement req in requiredElement.EnumerateArray())
+                    {
+                        requiredIds.Add(req.ToString());
+                    }
+                }
+
+                bool isResearched = node.TryGetProperty("IsResearched", out JsonElement researchedElement)
+                    && researchedElement.ValueKind == JsonValueKind.True;
+
+                technologies.Add(new Technology
+                {
+                    ID = id,
+                    Name = node.GetProperty("Name").ToString(),
+                    Description = node.GetProperty("Description").ToString(),
+                    Branch = branch,
+                    Column = node.GetProperty("Column").GetInt32(),
+                    Row = node.GetProperty("Row").GetInt32(),
+                    RequiredTechnologyIDs = requiredIds,
+                    AvailableDate = availableDate,
+                    ExpectedDate = expectedDate,
+                    ResearchCost = node.GetProperty("ResearchCost").GetDouble(),
+                    IsResearched = isResearched,
+                    Effects = ParseTechnologyEffects(node, id)
+                });
+            }
+
+            Technologies = technologies;
+        }
+
+        /// <summary>
+        /// Parses one technology's optional "Effects" array. v1 recognises UnlocksCabinClass,
+        /// Reputation and ClassReputation only (see <see cref="TechnologyEffect"/>); an unknown type
+        /// throws rather than being silently dropped.
+        /// </summary>
+        private static List<TechnologyEffect> ParseTechnologyEffects(JsonElement node, string technologyId)
+        {
+            var effects = new List<TechnologyEffect>();
+
+            if (!node.TryGetProperty("Effects", out JsonElement effectsElement))
+            {
+                return effects;
+            }
+
+            foreach (JsonElement effect in effectsElement.EnumerateArray())
+            {
+                string typeName = effect.GetProperty("Type").ToString();
+                if (!Enum.TryParse(typeName, true, out TechnologyEffectType type))
+                {
+                    throw new Exception($"Technology '{technologyId}' has an unknown effect Type '{typeName}'.");
+                }
+
+                CabinClass? cabinClass = null;
+                if (effect.TryGetProperty("CabinClass", out JsonElement cabinElement)
+                    && cabinElement.ValueKind != JsonValueKind.Null)
+                {
+                    string cabinName = cabinElement.ToString();
+                    if (!Enum.TryParse(cabinName, true, out CabinClass parsedCabin))
+                    {
+                        throw new Exception($"Technology '{technologyId}' effect has an unknown CabinClass '{cabinName}'.");
+                    }
+                    cabinClass = parsedCabin;
+                }
+
+                double amount = effect.TryGetProperty("Amount", out JsonElement amountElement)
+                    ? amountElement.GetDouble()
+                    : 0.0;
+
+                effects.Add(new TechnologyEffect { Type = type, CabinClass = cabinClass, Amount = amount });
+            }
+
+            return effects;
+        }
+
+        /// <summary>
+        /// Seeds every airline's <see cref="Models.AirlineModels.Airline.ResearchedTechnologyIDs"/> from
+        /// the technologies flagged pre-researched in the data file (e.g. Economy Class). The human
+        /// player isn't known yet at load time, so all airlines are seeded; a loaded game overwrites the
+        /// player's set from the save (see SaveGameManager) then calls ResearchManager.SyncPlayerResearchMirror.
+        /// </summary>
+        private void SeedResearchState()
+        {
+            foreach (Airline airline in Airlines)
+                foreach (Technology tech in Technologies.Where(t => t.IsResearched))
+                    airline.ResearchedTechnologyIDs.Add(tech.ID);
         }
 
         /// <summary>
@@ -459,8 +610,17 @@ namespace AeroDynasty.Core.Utilities
                 AreaChanges.Add(new AreaChange(area, country, date, ignoreWar));
             }
 
-            // Order the change list
-            AreaChanges.OrderBy(ac => ac.ChangeDate);
+            // Order the change list by date. This used to be a bare `AreaChanges.OrderBy(...)` whose
+            // result was discarded (LINQ doesn't sort in place), so the list stayed in file order - and
+            // CheckAreaChanges applies changes in list order, the last one winning per area. Two areas
+            // (128 Croatia (South), 133 Serbia (Central)) have a stray out-of-order entry at the end of
+            // their block in AreaChangeData.json, so they ended up owned by the wrong country (known_bugs
+            // #41). OrderBy is a stable sort: changes sharing a date keep their file order.
+            AreaChanges = AreaChanges.OrderBy(ac => ac.ChangeDate).ToList();
+
+            // Untouched copy of the full timeline - AreaChanges gets drained as changes are applied (see
+            // AreaChangeTimeline's doc comment for why that makes it useless for "as of date X" lookups).
+            AreaChangeTimeline = AreaChanges.ToList();
         }
 
         /// <summary>
@@ -530,6 +690,23 @@ namespace AeroDynasty.Core.Utilities
             GlobalModifiers.CurrentGlobalPassengers = 0;
             //GlobalModifiers.CurrentFuelPrice = new Price(GlobalModifiers.FuelPriceMap[y]);
             //GlobalModifiers.CurrentGlobalPassengers = GlobalModifiers.GlobalPassengersMap[y];
+        }
+
+        /// <summary>
+        /// Loads the year -> annual inflation-rate-percent map from Assets/InflationData.json into
+        /// <see cref="Inflations"/>. Consumed by GameTasks.CalculateInflation (compounds
+        /// GlobalModifiers.InflationIndex each January) and ResearchManager (the "inflation_indexed_pricing"
+        /// tech's per-route price escalation).
+        /// </summary>
+        private void LoadInflations()
+        {
+            string JSONString = File.ReadAllText("Assets/InflationData.json");
+            JsonDocument JSONDoc = JsonDocument.Parse(JSONString);
+            JsonElement root = JSONDoc.RootElement;
+
+            Inflations = new Dictionary<int, double>();
+            foreach (JsonProperty yearElement in root.GetProperty("inflation_data").EnumerateObject())
+                Inflations.Add(int.Parse(yearElement.Name), yearElement.Value.GetDouble());
         }
 
         private AircraftModel LoadAircraftFromJson(JsonElement aircraft, Manufacturer manufacturer)
@@ -641,10 +818,13 @@ namespace AeroDynasty.Core.Utilities
             //GameState.Instance.RegisterDailyTask(GameTasks.TestTask);
             GameState.Instance.RegisterDailyTask(GameTasks.CalculateRouteExecutions);
             GameState.Instance.RegisterDailyTask(GameTasks.CalculateFuelPrice);
-            GameState.Instance.RegisterDailyTask(GameTasks.CheckIsActive);
+            GameState.Instance.RegisterDailyTask(() => GameTasks.CheckIsActive());
             GameState.Instance.RegisterDailyTask(GameTasks.CheckAreaChanges);
 
+            GameState.Instance.RegisterMonthlyTask(GameTasks.CalculateGlobalPassengers);
+            GameState.Instance.RegisterMonthlyTask(GameTasks.CalculateInflation);
             GameState.Instance.RegisterMonthlyTask(GameTasks.CalculateRouteDemand);
+            GameState.Instance.RegisterMonthlyTask(ResearchManager.ProcessMonthly);
         }
 
         // Public funcs
@@ -660,17 +840,55 @@ namespace AeroDynasty.Core.Utilities
             LoadChangedata();
         }
 
+        /// <summary>
+        /// Date-driven consistency checks that are safe (and correct) to re-run every time a game
+        /// becomes playable, whether that's a brand new game or one just loaded from a save - neither
+        /// touches anything that carries state across time (area ownership and airport/aircraft
+        /// activation are purely a function of the current date), unlike CurrentFuelPrice/
+        /// CurrentGlobalPassengers/RouteDemands, which do carry state and must NOT be reset here (see
+        /// InitializeNewGameModifiers, which is where that reset belongs - only for a truly new game
+        /// that has no prior state to preserve).
+        /// </summary>
         public async Task GameLoadedTasks()
         {
-            // Get game data 
+            await GameTasks.CheckAreaChanges();
+
+            // skipRouteDemandReactions: true here specifically - both callers of GameLoadedTasks (New
+            // Game/Load Game) immediately follow it with an explicit, properly-parallelized
+            // GameTasks.CalculateRouteDemand(true) full sweep, so letting every airport's first-ever
+            // activation check fire its own individual RouteDemand recalculation here would be
+            // redundant - and, since those are serialized one at a time, catastrophically slow for
+            // the thousands of airports that are typically already active on a fresh start.
+            await GameTasks.CheckIsActive(skipRouteDemandReactions: true);
+        }
+
+        /// <summary>
+        /// Seeds CurrentFuelPrice/CurrentGlobalPassengers from the starting year's baseline (both
+        /// default to 0 straight out of SetupGameData/LoadGlobalModifiers) and does the initial route
+        /// demand generation - only appropriate for a brand new game. A loaded game must NOT go through
+        /// this: CurrentFuelPrice/CurrentGlobalPassengers are smoothed, path-dependent values that drift
+        /// slowly from this same baseline over real gameplay (see GlobalModifiers.UpdateFuelPrice/
+        /// UpdateGlobalPassengers), so resetting them to the raw baseline on every load was quietly
+        /// discarding all of that accumulated drift - and since RouteDemand's daily demand pool is
+        /// calculated from CurrentGlobalPassengers, that reset is what made every route's demand collapse
+        /// after loading a save that had been played for a while. A loaded game restores the exact saved
+        /// values instead (see the SaveGameManager converters) and reconstructs RouteDemands from those,
+        /// so it never needs this seeding step at all.
+        /// </summary>
+        public async Task InitializeNewGameModifiers()
+        {
+            // Activate everything period-driven (airports, aircraft models, area ownership) for the
+            // start date FIRST. Nothing here depends on the fuel/passenger seeding below, and doing it
+            // first means a failure while seeding the baselines can't leave the world with zero active
+            // airports - which is exactly what a new game showed before this reorder.
+            await GameLoadedTasks();
+
             int y = GameState.Instance.CurrentDate.Year;
             GlobalModifiers.CurrentFuelPrice = new Price(GlobalModifiers.FuelPriceMap[y]);
             GlobalModifiers.CurrentGlobalPassengers = GlobalModifiers.GlobalPassengersMap[y];
 
-            // Execute tasks in series
-            await GameTasks.CheckAreaChanges();
-            await GameTasks.CheckIsActive();
             await GameTasks.CalculateFuelPrice();
+            await GameTasks.CalculateGlobalPassengers();
             await GameTasks.CalculateRouteDemand(true);
         }
     }

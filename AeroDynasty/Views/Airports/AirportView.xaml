@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:AeroDynasty.Views.Airports"
              xmlns:Page="clr-namespace:AeroDynasty.WPF.Views.Page;assembly=AeroDynasty.WPF"
+             xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
              xmlns:Map="clr-namespace:AeroDynasty.WPF.Views.Map;assembly=AeroDynasty.WPF"
              mc:Ignorable="d" 
              d:DesignHeight="600" d:DesignWidth="800">
@@ -93,7 +94,9 @@
                     </Grid>
 
 
-                    <Map:MapView Grid.Column="1" IsControllable="false" Airport="{Binding Airport}" Airports="{Binding DestinationAirports}" SetSecondaryAirports="True" ClipToBounds="True"/>
+                    <Map:MapView Grid.Column="1" IsControllable="True" Airport="{Binding Airport}" Airports="{Binding DestinationAirports}" SetSecondaryAirports="True"
+                                 AirportClickCommand="{Binding OpenAirportCommand}"
+                                 ClipToBounds="True"/>
 
                 </Grid>
             </Grid>
@@ -117,24 +120,15 @@
 
                     <Page:WrapperTitle Title="Destinations" Grid.Row="0" />
 
-                    <ListView Background="Transparent" Grid.Row="1" BorderThickness="0" ItemsSource="{Binding DestinationAirports}" ItemContainerStyle="{StaticResource ListViewItemStyle}" Margin="0,5,0,0">
-                        <ListView.View>
-                            <GridView ColumnHeaderContainerStyle="{StaticResource GridViewColumnHeaderStyle}">
-                                <GridViewColumn Header="Airport Name" Width="200">
-                                    <GridViewColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding Name}" Style="{StaticResource TextBlockButton}">
-                                                <TextBlock.InputBindings>
-                                                    <MouseBinding Gesture="LeftClick" Command="{Binding DataContext.OpenAirportCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
-                                                </TextBlock.InputBindings>
-                                            </TextBlock>
-                                        </DataTemplate>
-                                    </GridViewColumn.CellTemplate>
-                                </GridViewColumn>
-                                <GridViewColumn Header="Country" DisplayMemberBinding="{Binding Country.Name}"/>
-                            </GridView>
-                        </ListView.View>
-                    </ListView>
+                    <Shared:RecordTable Grid.Row="1" Margin="0,8,0,0" IsCompact="True"
+                                        ItemsSource="{Binding DestinationAirports}"
+                                        RowCommand="{Binding OpenAirportCommand}"
+                                        EmptyText="No flights to or from this airport yet.">
+                        <Shared:RecordTable.Columns>
+                            <Shared:RecordColumn Header="Airport" Width="*" Binding="{Binding Name}" TextStyle="{StaticResource TableCellPrimary}"/>
+                            <Shared:RecordColumn Header="Country" Width="130" Binding="{Binding Country.Name}"/>
+                        </Shared:RecordTable.Columns>
+                    </Shared:RecordTable>
                 </Grid>
             </Page:Wrapper>
 
@@ -147,25 +141,49 @@
 
                     <Page:WrapperTitle Title="Expected Daily Demand" Grid.Row="0" />
 
-                    <ListView Background="Transparent" Grid.Row="1" BorderThickness="0" ItemsSource="{Binding DailyDemandAirports}" ItemContainerStyle="{StaticResource ListViewItemStyle}" Margin="0,5,0,0">
-                        <ListView.View>
-                            <GridView ColumnHeaderContainerStyle="{StaticResource GridViewColumnHeaderStyle}">
-                                <GridViewColumn Header="Airport Name" Width="200">
-                                    <GridViewColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding Destination.Name}" Style="{StaticResource TextBlockButton}">
-                                                <TextBlock.InputBindings>
-                                                    <MouseBinding Gesture="LeftClick" Command="{Binding DataContext.OpenAirportCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
-                                                </TextBlock.InputBindings>
-                                            </TextBlock>
-                                        </DataTemplate>
-                                    </GridViewColumn.CellTemplate>
-                                </GridViewColumn>
-                                <GridViewColumn Header="Demand" DisplayMemberBinding="{Binding BaseDemand}"/>
-                                <GridViewColumn Header="Country" DisplayMemberBinding="{Binding Destination.Country.Name}"/>
-                            </GridView>
-                        </ListView.View>
-                    </ListView>
+                    <Shared:RecordTable Grid.Row="1" Margin="0,8,0,0"
+                                        ItemsSource="{Binding DailyDemandAirports}"
+                                        RowCommand="{Binding OpenAirportCommand}"
+                                        EmptyText="No demand from this airport.">
+                        <Shared:RecordTable.Columns>
+                            <Shared:RecordColumn Header="Airport" Width="*">
+                                <Shared:RecordColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,3">
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource TableCellPrimary}"/>
+                                            <TextBlock Text="{Binding CountryName}" Style="{StaticResource TableCellSecondary}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </Shared:RecordColumn.CellTemplate>
+                            </Shared:RecordColumn>
+                            <Shared:RecordColumn Header="Demand a day" Width="100" Alignment="Right" Binding="{Binding DemandText}"/>
+                            <Shared:RecordColumn Header="Market share" Width="114">
+                                <Shared:RecordColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel VerticalAlignment="Center" Width="100" HorizontalAlignment="Left">
+                                            <TextBlock Text="{Binding ShareText}" Style="{StaticResource TableCellText}"/>
+                                            <!-- A bar only where there is a share to compare against the whole. -->
+                                            <Grid Height="3" Margin="0,4,0,0">
+                                                <Grid.Style>
+                                                    <Style TargetType="Grid">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasShare}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Grid.Style>
+                                                <Border Background="{StaticResource ControlBorderBrush}"/>
+                                                <!-- The column is 100 wide, so the 0-100 share is the bar's width as is. -->
+                                                <Border Background="{StaticResource SecondaryBrush}" HorizontalAlignment="Left" Width="{Binding ShareBarWidth}"/>
+                                            </Grid>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </Shared:RecordColumn.CellTemplate>
+                            </Shared:RecordColumn>
+                        </Shared:RecordTable.Columns>
+                    </Shared:RecordTable>
                 </Grid>
             </Page:Wrapper>
 
@@ -178,19 +196,35 @@
 
                     <Page:WrapperTitle Title="Runways" Grid.Row="0" />
 
-                    <ListView Background="Transparent" Grid.Row="1" BorderThickness="0" ItemsSource="{Binding Airport.Runways}" ItemContainerStyle="{StaticResource ListViewItemStyle}" Margin="0,5,0,0">
-                        <ListView.View>
-                            <GridView ColumnHeaderContainerStyle="{StaticResource GridViewColumnHeaderStyle}">
-                                <GridViewColumn Header="Runway Name" DisplayMemberBinding="{Binding Name}"/>
-                                <GridViewColumn Header="Length">
-                                    <GridViewColumn.DisplayMemberBinding>
-                                        <Binding Path="Length" StringFormat="0 m"/>
-                                    </GridViewColumn.DisplayMemberBinding>
-                                </GridViewColumn>
-                                <GridViewColumn Header="Surface" DisplayMemberBinding="{Binding Surface}"/>
-                            </GridView>
-                        </ListView.View>
-                    </ListView>
+                    <Shared:RecordTable Grid.Row="1" Margin="0,8,0,0" IsCompact="True"
+                                        ItemsSource="{Binding Runways}"
+                                        EmptyText="No runway data.">
+                        <Shared:RecordTable.Columns>
+                            <Shared:RecordColumn Header="Runway" Width="90" Binding="{Binding Name}" TextStyle="{StaticResource TableCellPrimary}"/>
+                            <Shared:RecordColumn Header="Length m" Width="90" Alignment="Right" Binding="{Binding LengthText}"/>
+                            <Shared:RecordColumn Header="Surface" Width="*">
+                                <Shared:RecordColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <WrapPanel VerticalAlignment="Center">
+                                            <Shared:Pill Text="{Binding SurfaceText}"/>
+                                            <Shared:Pill Text="{Binding WarningText}" Severity="Warning" Margin="6,0,0,0" ToolTip="{Binding WarningDetail}">
+                                                <Shared:Pill.Style>
+                                                    <Style TargetType="Shared:Pill">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasWarning}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Shared:Pill.Style>
+                                            </Shared:Pill>
+                                        </WrapPanel>
+                                    </DataTemplate>
+                                </Shared:RecordColumn.CellTemplate>
+                            </Shared:RecordColumn>
+                        </Shared:RecordTable.Columns>
+                    </Shared:RecordTable>
                 </Grid>
             </Page:Wrapper>
         </Grid>

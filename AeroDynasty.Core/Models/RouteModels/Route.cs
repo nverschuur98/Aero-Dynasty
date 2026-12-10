@@ -1,7 +1,13 @@
-﻿using AeroDynasty.Core.Models.AirlineModels;
+﻿using AeroDynasty.Core.Enums;
+using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.AirportModels;
 using AeroDynasty.Core.Models.Core;
+using AeroDynasty.Core.Utilities;
+// Aliased: within this class, the unqualified name "RouteStatistics" resolves to the RouteStatistics
+// property below rather than the type, since C# prioritizes member lookup over type names in
+// expression context - the alias lets RouteStatisticsType.Aggregate(...) unambiguously mean the type.
+using RouteStatisticsType = AeroDynasty.Core.Models.RouteModels.RouteStatistics;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -18,15 +24,120 @@ namespace AeroDynasty.Core.Models.RouteModels
         private Airport _origin;
         private Airport _destination;
         private Airline _owner;
-        private Price _ticketPrice;
+        private readonly Dictionary<CabinClass, Price> _ticketPrices = new Dictionary<CabinClass, Price>();
+        private readonly Dictionary<CabinClass, CabinClassAvailability> _classAvailability = new Dictionary<CabinClass, CabinClassAvailability>();
         private ObservableCollection<RouteSchedule> _scheduledFlights;
         private ObservableCollection<Airliner> _assignedAirliners;
-        private RouteStatistics _routeStatistics;
+
+        // How much more than Economy's target rate each class commands - loosely modeled on
+        // real-world fare ratios, not derived from any actual data. Retune freely; only used to seed a
+        // sane starting TargetTicketPrice/TicketPrice for classes the player hasn't priced themselves.
+        private static readonly Dictionary<CabinClass, double> _targetPriceMultiplierByClass = new Dictionary<CabinClass, double>
+        {
+            { CabinClass.Economy, 1.0 },
+            { CabinClass.PremiumEconomy, 1.6 },
+            { CabinClass.Business, 2.8 },
+            { CabinClass.First, 4.5 },
+        };
+
+        // Pricing constants - tunable. Mirrors RouteDemand's convention of keeping its own weight
+        // tables inline rather than in a shared utility.
+        private const double _baseFare = 25.0; // Flat per-ticket cost baked in regardless of distance (fees, ground handling, etc.)
+        private const double _basePerKmRate = 0.09; // $/km at the reference fuel price
+        private const double _referenceFuelPrice = 1.0; // CurrentFuelPrice this per-km rate is calibrated against (roughly the game's 1980s-90s level)
+        private const double _minFuelPriceMultiplier = 0.6; // Clamped so the ~0.04-2.55 range CurrentFuelPrice takes across the game's timeline doesn't swing suggested prices 60x+ - felt as a nudge, not a shock
+        private const double _maxFuelPriceMultiplier = 1.8;
+
+        // Market-size multiplier for TargetTicketPrice - the inverse of RouteDemand's size weighting.
+        // RouteDemand uses airport size as a proxy for market SIZE (bigger = more demand); here it's a
+        // proxy for competition (bigger hubs are more competitive/cheaper per seat, small/quiet
+        // airports command a scarcity premium).
+        private static readonly Dictionary<Enums.AirportSize, double> _marketSizePriceWeights = new Dictionary<Enums.AirportSize, double>
+        {
+            { Enums.AirportSize.Smallest, 1.5 },
+            { Enums.AirportSize.VerySmall, 1.35 },
+            { Enums.AirportSize.Small, 1.2 },
+            { Enums.AirportSize.Medium, 1.0 },
+            { Enums.AirportSize.Large, 0.9 },
+            { Enums.AirportSize.VeryLarge, 0.8 },
+            { Enums.AirportSize.Largest, 0.75 },
+        };
+
+        // Price elasticity per airport type - how sharply demand falls off as TicketPrice rises above
+        // TargetTicketPrice. Higher = more price-sensitive. Domestic/short-haul travelers are assumed
+        // more price-sensitive than international/business travelers. Keyed off Destination.Type, the
+        // same convention RouteDemand uses for its own type weighting.
+        private static readonly Dictionary<Enums.AirportType, double> _elasticityByType = new Dictionary<Enums.AirportType, double>
+        {
+            { Enums.AirportType.Domestic, 2.0 },
+            { Enums.AirportType.Regional, 1.6 },
+            { Enums.AirportType.International, 1.1 },
+        };
 
         // Public vars
         public double Distance { get => GeoUtilities.CalculateDistance(Origin.Coordinates, Destination.Coordinates); }
         public string Name { get => (Origin?.ICAO ?? string.Empty) + " - " + (Destination?.ICAO ?? string.Empty); }
         public Airline Owner { get => _owner; }
+
+        /// <summary>
+        /// What passengers are expected to be willing to pay on average for Economy on this route,
+        /// given its distance, current fuel price, and the origin/destination airports' market size.
+        /// Purely advisory (e.g. for UI display) - does not clamp or affect <see cref="GetTicketPrice"/>
+        /// itself. See <see cref="GetTargetTicketPrice"/> for the other 3 classes' equivalents.
+        /// </summary>
+        public Price TargetTicketPrice => GetTargetTicketPrice(CabinClass.Economy);
+
+        /// <summary>
+        /// Same as <see cref="TargetTicketPrice"/> but for a specific cabin class - Economy's own base
+        /// rate scaled by that class's multiplier (see _targetPriceMultiplierByClass).
+        /// </summary>
+        public Price GetTargetTicketPrice(CabinClass cabinClass)
+        {
+            double fuelMultiplier = Math.Min(_maxFuelPriceMultiplier, Math.Max(_minFuelPriceMultiplier,
+                GameData.Instance.GlobalModifiers.CurrentFuelPrice.Amount / _referenceFuelPrice));
+
+            double marketMultiplier = (_marketSizePriceWeights[Origin.PassengerSize] + _marketSizePriceWeights[Destination.PassengerSize]) / 2;
+
+            double economyRate = (_baseFare + _basePerKmRate * fuelMultiplier * Distance) * marketMultiplier;
+
+            // Scale by the cumulative inflation index so the advisory/target rate keeps pace with
+            // inflation for everyone - this is what keeps a player who has researched
+            // "inflation_indexed_pricing" (and so is escalating their own fares) still aligned with
+            // the market instead of drifting above it. Index is 1.0 until the first January compound.
+            return new Price(economyRate * _targetPriceMultiplierByClass[cabinClass] * GameData.Instance.GlobalModifiers.InflationIndex);
+        }
+
+        /// <summary>
+        /// Fraction of Economy's shared daily demand pool (see GameTasks.CalculateRouteExecutions) this
+        /// route is allowed to draw from, based on how <see cref="GetTicketPrice"/> compares to
+        /// <see cref="GetTargetTicketPrice"/>, for Economy specifically. See
+        /// <see cref="GetDemandMultiplier"/> for the other 3 classes' equivalents.
+        /// </summary>
+        public double DemandMultiplier => GetDemandMultiplier(CabinClass.Economy);
+
+        /// <summary>
+        /// Same as <see cref="DemandMultiplier"/> but for a specific cabin class. 1.0 at or below that
+        /// class's target price (never grows its pool - underpricing just wins it faster against
+        /// competitors), falling off toward 0 the more overpriced the route is for that class.
+        /// </summary>
+        public double GetDemandMultiplier(CabinClass cabinClass) => GetDemandMultiplier(cabinClass, GetTicketPrice(cabinClass));
+
+        /// <summary>
+        /// The same price-elasticity factor as <see cref="GetDemandMultiplier(CabinClass)"/>, but for a
+        /// price the player is merely considering rather than the one currently set - so the price
+        /// popup can show "demand captured" while typing, without changing the route. This is the
+        /// single implementation of the formula; the one-argument overload just passes the stored price.
+        /// </summary>
+        public double GetDemandMultiplier(CabinClass cabinClass, Price ticketPrice)
+        {
+            if (ticketPrice == null || ticketPrice.Amount <= 0)
+                return 0;
+
+            double priceRatio = GetTargetTicketPrice(cabinClass).Amount / ticketPrice.Amount;
+            double elasticity = _elasticityByType[Destination.Type];
+
+            return Math.Min(1.0, Math.Pow(priceRatio, elasticity));
+        }
         public Airport Origin
         {
             get => _origin;
@@ -45,15 +156,79 @@ namespace AeroDynasty.Core.Models.RouteModels
                 OnPropertyChanged(nameof(Destination));
             }
         }
+        /// <summary>
+        /// Economy's ticket price - kept as a simple property (rather than requiring
+        /// GetTicketPrice(CabinClass.Economy) everywhere) since Economy is the one class guaranteed to
+        /// exist/be enabled, and plenty of existing code only cares about "the" fare. See
+        /// GetTicketPrice/SetTicketPrice for the other 3 classes.
+        /// </summary>
         public Price TicketPrice
         {
-            get => _ticketPrice;
-            set
-            {
-                _ticketPrice = value;
-                OnPropertyChanged(nameof(TicketPrice));
-            }
+            get => GetTicketPrice(CabinClass.Economy);
+            set => SetTicketPrice(CabinClass.Economy, value);
         }
+
+        public Price GetTicketPrice(CabinClass cabinClass) => _ticketPrices[cabinClass];
+
+        public void SetTicketPrice(CabinClass cabinClass, Price price)
+        {
+            _ticketPrices[cabinClass] = price;
+            OnPropertyChanged(nameof(TicketPrice));
+        }
+
+        /// <summary>
+        /// Whether this route offers a class at all - a route-level business decision the player
+        /// controls directly (e.g. a budget carrier choosing not to offer First even where otherwise
+        /// possible), independent of whether the assigned aircraft actually has seats configured for it
+        /// (see Airliner.GetSeats) - both have to be true for a class to carry any passengers.
+        /// Economy defaults enabled, the other 3 default disabled (see the constructor) - which is also
+        /// what makes "only Economy exists yet" the natural starting state without needing the planned
+        /// technology-unlock-by-year system built yet: nothing stops a class from being enabled early,
+        /// the player just has no reason to before that class exists in the fleet/market.
+        ///
+        /// Backed by a CabinClassAvailability (_PeriodModel, the same StartDate/EndDate/IsActive shape
+        /// Airport/AircraftModel already use for their own year-gated availability) rather than a plain
+        /// bool - see CabinClassAvailability's doc comment for why: it's a placeholder for the planned
+        /// technology-unlock-by-year system, so that system can later set StartDate to a real unlock
+        /// year instead of anything here needing to change.
+        /// </summary>
+        public bool IsClassEnabled(CabinClass cabinClass) => _classAvailability[cabinClass].IsActive;
+
+        /// <summary>
+        /// Manual on/off toggle (from the Edit Route popup) - until the technology-unlock system exists,
+        /// "enabled" means "the player turned it on", modeled as an always-active period starting
+        /// DateTime.MinValue (so it reads as active immediately, not just from today onward) or a
+        /// period that can never be active (Start == End) when turned off. CheckIsActive is called
+        /// immediately rather than waiting for the next daily sweep, since a player toggling this
+        /// expects the change to show up right away, not up to a day later.
+        /// </summary>
+        public void SetClassEnabled(CabinClass cabinClass, bool enabled)
+        {
+            // A class can only be turned on once the owning airline has researched it (Economy is
+            // always available). Turning a class off is always allowed.
+            if (enabled && cabinClass != CabinClass.Economy && !Owner.UnlockedCabinClasses.Contains(cabinClass))
+                return;
+
+            CabinClassAvailability availability = _classAvailability[cabinClass];
+            availability.SetPeriod(enabled ? DateTime.MinValue : DateTime.MaxValue, DateTime.MaxValue);
+            availability.CheckIsActive(GameState.Instance.CurrentDate);
+
+            OnPropertyChanged(nameof(IsClassEnabled));
+        }
+
+        /// <summary>
+        /// Re-evaluates every class' availability against the current game date - called daily by
+        /// GameTasks.CheckIsActive, same as Airport/AircraftModel's own CheckIsActiveForAllAsync sweep.
+        /// A no-op today (nothing changes StartDate over time except SetClassEnabled, which already
+        /// re-checks itself immediately), but is what makes the future technology-unlock system "just
+        /// work" the moment it starts setting StartDate to a real year - no per-route wiring needed.
+        /// </summary>
+        internal void CheckClassAvailability(DateTime currentDate)
+        {
+            foreach (CabinClassAvailability availability in _classAvailability.Values)
+                availability.CheckIsActive(currentDate);
+        }
+
         public ObservableCollection<RouteSchedule> ScheduledFlights
         {
             get => _scheduledFlights;
@@ -72,14 +247,17 @@ namespace AeroDynasty.Core.Models.RouteModels
                 OnPropertyChanged(nameof(AssignedAirliners));
             }
         }
+        /// <summary>
+        /// Rolled up from every ScheduledFlights entry's own Statistics (see RouteSchedule.Statistics,
+        /// the real, independently-updated source of truth) rather than being tracked here directly -
+        /// each flight's own performance shouldn't get lost in a route-wide blend, and this way the
+        /// route-level view is always exactly consistent with the sum of its flights, never a
+        /// separately-drifting parallel accumulator. Computed fresh on each access; cheap given a
+        /// route realistically has a handful of scheduled flights, not thousands.
+        /// </summary>
         public RouteStatistics RouteStatistics
         {
-            get => _routeStatistics;
-            set
-            {
-                _routeStatistics = value;
-                OnPropertyChanged(nameof(RouteStatistics));
-            }
+            get => RouteStatisticsType.Aggregate(ScheduledFlights.Select(s => s.Statistics));
         }
 
         // Constructor
@@ -88,118 +266,113 @@ namespace AeroDynasty.Core.Models.RouteModels
             Origin = origin;
             Destination = destination;
             _owner = owner;
-            TicketPrice = ticketPrice;
             ScheduledFlights = new ObservableCollection<RouteSchedule>();
             AssignedAirliners = new ObservableCollection<Airliner>();
-            RouteStatistics = new RouteStatistics();
+
+            // Economy takes the caller's price and starts enabled - the other 3 classes seed from
+            // their own computed target rate (a sane non-zero starting price rather than $0) but start
+            // disabled, so "only Economy exists" is the default for every new route until the player
+            // (or, later, the technology-unlock system) turns the others on.
+            foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
+            {
+                _classAvailability[cabinClass] = new CabinClassAvailability();
+                SetTicketPrice(cabinClass, cabinClass == CabinClass.Economy ? ticketPrice : GetTargetTicketPrice(cabinClass));
+                SetClassEnabled(cabinClass, cabinClass == CabinClass.Economy);
+            }
         }
 
         // Private funcs
 
         /// <summary>
-        /// Check if all the airliner requirements are met
+        /// Why this airliner cannot fly this route, or null if it can: the runway at either end is too
+        /// short, or the route is out of range. The reason names the specific requirement that failed -
+        /// "range" and "runway length" look identical to the player as a rejected assignment otherwise.
+        /// Public so a screen can show it before anything is scheduled (the create-route preview);
+        /// <see cref="EnsureAirlinerRequirementsMet"/> throws it for the scheduling path.
         /// </summary>
-        /// <param name="newSchedule"></param>
-        /// <returns></returns>
-        private bool IsAirlinerRequirementsMet(RouteSchedule newSchedule)
+        public string GetAirlinerProblem(Airliner airliner)
         {
             // Select minimum runway length
-            int requiredRunwayLength = newSchedule.AssignedAirliner.Model.minRunwayLength;
+            int requiredRunwayLength = airliner.Model.minRunwayLength;
 
             // Select longest runway at origin and destination
             int originMaxRunwayLength = Origin.Runways.Select(r => r.Length).DefaultIfEmpty(0).Max();
             int destinationMaxRunwayLength = Destination.Runways.Select(r => r.Length).DefaultIfEmpty(0).Max();
 
-            if (requiredRunwayLength > originMaxRunwayLength || requiredRunwayLength > destinationMaxRunwayLength)
+            if (requiredRunwayLength > originMaxRunwayLength)
             {
-                // The runway(s) are not long enough
-                return false;
+                return $"{Origin.ICAO}'s longest runway ({originMaxRunwayLength}m) is too short for this airliner - it needs at least {requiredRunwayLength}m.";
+            }
+
+            if (requiredRunwayLength > destinationMaxRunwayLength)
+            {
+                return $"{Destination.ICAO}'s longest runway ({destinationMaxRunwayLength}m) is too short for this airliner - it needs at least {requiredRunwayLength}m.";
             }
 
             // Select max range
-            double maxRange = newSchedule.AssignedAirliner.Model.maxRange;
+            double maxRange = airliner.Model.maxRange;
 
-            if(maxRange < Distance)
+            if (maxRange < Distance)
             {
-                // The distance is to great for this airliner
-                return false;
+                return $"This airliner's range ({maxRange:N0} km) is too short for this route ({Distance:N0} km).";
             }
 
-            // All requirements are met
-            return true;
+            return null;
         }
 
         /// <summary>
-        /// Check if the airliner is available
+        /// Checks all the airliner requirements, throwing an ApplicationException naming the specific
+        /// requirement that failed (see <see cref="GetAirlinerProblem"/>).
         /// </summary>
         /// <param name="newSchedule"></param>
-        /// <returns></returns>
-        private bool IsAirlinerAvailable(RouteSchedule newSchedule)
+        private void EnsureAirlinerRequirementsMet(RouteSchedule newSchedule)
         {
-            foreach (var existingSchedule in ScheduledFlights)
-            {
-                if (existingSchedule.AssignedAirliner == newSchedule.AssignedAirliner)
-                {
-                    // Check for time overlap
-                    if (SchedulesOverlap(existingSchedule, newSchedule))
-                    {
-                        return false; // Conflict found, airliner is not available
-                    }
-                }
-            }
-            return true; // No conflict found, airliner is available
+            string problem = GetAirlinerProblem(newSchedule.AssignedAirliner);
+
+            if (problem != null)
+                throw new ApplicationException(problem);
         }
 
         /// <summary>
-        /// Check if two RouteSchedules overlap
+        /// Finds an already-scheduled round trip that needs the same airliner at the same time as
+        /// <paramref name="newSchedule"/>, or null if the airliner is free. By default every route is
+        /// searched, not just this one - an airliner can be assigned to several routes, and the same
+        /// airframe must not be in two places at once (known bug #44). Loading a save passes
+        /// <paramref name="checkOtherRoutes"/> = false so an older save that already contains such a
+        /// double booking still loads all of its flights.
         /// </summary>
-        /// <param name="existingSchedule"></param>
-        /// <param name="newSchedule"></param>
-        /// <returns></returns>
-        private bool SchedulesOverlap(RouteSchedule existingSchedule, RouteSchedule newSchedule)
+        private (Route Route, RouteSchedule Schedule)? FindAirlinerConflict(RouteSchedule newSchedule, bool checkOtherRoutes)
         {
-            // Turnaround time (assuming 30 minutes)
-            TimeSpan turnaroundTime = TimeSpan.FromMinutes(30);
+            IEnumerable<(Route Route, RouteSchedule Schedule)> booked = checkOtherRoutes
+                ? GetAirlinerBookings(newSchedule.AssignedAirliner)
+                : ScheduledFlights.Where(s => s.AssignedAirliner == newSchedule.AssignedAirliner).Select(s => (this, s));
 
-            // Extract schedule details
-            TimeSpan existingStart = existingSchedule.Outbound.DepartureTime;
-            TimeSpan existingEnd = existingSchedule.Inbound.ArrivalTime + turnaroundTime; // Added turnaround time
-
-            TimeSpan newStart = newSchedule.Outbound.DepartureTime;
-            TimeSpan newEnd = newSchedule.Inbound.ArrivalTime + turnaroundTime; // Added turnaround time
-
-            // Check if schedules overlap on the same day
-            if (existingSchedule.Outbound.DepartureDay == newSchedule.Outbound.DepartureDay)
+            foreach ((Route route, RouteSchedule schedule) in booked)
             {
-                if (newStart < existingEnd && newEnd > existingStart)
-                {
-                    return true; // Conflict found
-                }
+                if (schedule.ConflictsWith(newSchedule))
+                    return (route, schedule);
             }
 
-            // If arrival extends past midnight, check the next day's availability
-            if (existingSchedule.NextDayArrival || newSchedule.NextDayArrival)
-            {
-                DayOfWeek nextDay = (DayOfWeek)(((int)existingSchedule.Outbound.DepartureDay + 1) % 7);
+            return null;
+        }
 
-                if (newSchedule.Outbound.DepartureDay == nextDay)
-                {
-                    TimeSpan existingNextDayAvailableFrom = existingSchedule.Inbound.ArrivalTime + turnaroundTime;
+        /// <summary>
+        /// Every round trip this airliner is scheduled for, on this route and on every other route
+        /// (this route is always included even if it is not yet in GameData.Routes).
+        /// </summary>
+        private IEnumerable<(Route Route, RouteSchedule Schedule)> GetAirlinerBookings(Airliner airliner)
+        {
+            foreach (RouteSchedule schedule in ScheduledFlights.Where(s => s.AssignedAirliner == airliner))
+                yield return (this, schedule);
 
-                    // If existing flight arrives just before midnight and needs turnaround time, adjust the start of availability
-                    if (existingNextDayAvailableFrom.TotalHours >= 24)
-                    {
-                        existingNextDayAvailableFrom = existingNextDayAvailableFrom.Subtract(TimeSpan.FromHours(24));
-                    }
+            foreach (Route other in GameData.Instance.Routes.Where(r => r != this).ToList())
+                foreach (RouteSchedule schedule in other.ScheduledFlights.Where(s => s.AssignedAirliner == airliner))
+                    yield return (other, schedule);
+        }
 
-                    if (newStart < existingNextDayAvailableFrom && newEnd > existingStart)
-                    {
-                        return true; // Conflict found
-                    }
-                }
-            }
-
-            return false; // No conflict
+        private static string DescribeConflict((Route Route, RouteSchedule Schedule) conflict)
+        {
+            return $"This airliner is already flying {conflict.Route.Name} on {conflict.Schedule.Outbound.DepartureDay} from {conflict.Schedule.Outbound.DepartureTime:hh\\:mm}, which overlaps this time.";
         }
 
 
@@ -210,29 +383,29 @@ namespace AeroDynasty.Core.Models.RouteModels
         }
 
         /// <summary>
-        /// Add a new scheduled flight 
+        /// Add a new scheduled round trip. Throws an ApplicationException whose message names the
+        /// specific reason (airliner already flying at that time, runway too short, out of range).
         /// </summary>
         /// <param name="newSchedule"></param>
-        public void AddSchedule(RouteSchedule newSchedule)
+        /// <param name="checkOtherRoutes">false only when loading a save - see FindAirlinerConflict.</param>
+        public void AddSchedule(RouteSchedule newSchedule, bool checkOtherRoutes = true)
         {
-            // Check if the airliner is available during the new schedule
-            if (!IsAirlinerAvailable(newSchedule))
+            // Check if the airliner is free during the new schedule
+            (Route Route, RouteSchedule Schedule)? conflict = FindAirlinerConflict(newSchedule, checkOtherRoutes);
+            if (conflict.HasValue)
             {
-                throw new ApplicationException("The airliner is already assigned to another flight at this time.");
+                throw new ApplicationException(DescribeConflict(conflict.Value));
             }
 
-            // Check if airport requirements are met
-            if (!IsAirlinerRequirementsMet(newSchedule))
-            {
-                throw new ApplicationException("The airliner requirements are not met.");
-            }
+            // Check if airport requirements are met - throws with the specific reason if not
+            EnsureAirlinerRequirementsMet(newSchedule);
 
             ScheduledFlights.Add(newSchedule);
-            
+
         }
 
         /// <summary>
-        /// Add a new scheduled flight 
+        /// Add a new scheduled round trip
         /// </summary>
         /// <param name="departureDay"></param>
         /// <param name="departureTime"></param>
@@ -241,6 +414,120 @@ namespace AeroDynasty.Core.Models.RouteModels
         {
             RouteSchedule newSchedule = new RouteSchedule(Origin, Destination, departureDay, departureTime, airliner);
             AddSchedule(newSchedule);
+        }
+
+        /// <summary>
+        /// Schedules the same departure time for one airliner on several days, all or nothing: every day
+        /// is checked first (against existing flights on every route and against the other new ones),
+        /// and nothing is added unless every day passes. Returns the days that failed with the reason
+        /// each did; an empty list means all of them were added.
+        /// </summary>
+        public IReadOnlyList<(DayOfWeek Day, string Reason)> AddSchedules(Airliner airliner, IEnumerable<DayOfWeek> days, TimeSpan departureTime)
+        {
+            List<RouteSchedule> accepted = new List<RouteSchedule>();
+            List<(DayOfWeek Day, string Reason)> failures = EvaluateSchedules(airliner, days, departureTime, accepted);
+
+            if (failures.Count == 0)
+            {
+                foreach (RouteSchedule schedule in accepted)
+                    ScheduledFlights.Add(schedule);
+            }
+
+            return failures;
+        }
+
+        /// <summary>
+        /// Dry run of <see cref="AddSchedules"/>: the days that would be rejected and why, without
+        /// adding anything. Lets a screen show "this will not work, because ..." before the player presses Add.
+        /// </summary>
+        public IReadOnlyList<(DayOfWeek Day, string Reason)> CheckSchedules(Airliner airliner, IEnumerable<DayOfWeek> days, TimeSpan departureTime)
+        {
+            return EvaluateSchedules(airliner, days, departureTime, new List<RouteSchedule>());
+        }
+
+        /// <summary>Checks each day, filling <paramref name="accepted"/> with the ones that pass.</summary>
+        private List<(DayOfWeek Day, string Reason)> EvaluateSchedules(Airliner airliner, IEnumerable<DayOfWeek> days, TimeSpan departureTime, List<RouteSchedule> accepted)
+        {
+            List<(DayOfWeek Day, string Reason)> failures = new List<(DayOfWeek Day, string Reason)>();
+
+            foreach (DayOfWeek day in days.Distinct())
+            {
+                RouteSchedule candidate = new RouteSchedule(Origin, Destination, day, departureTime, airliner);
+
+                try
+                {
+                    (Route Route, RouteSchedule Schedule)? conflict = FindAirlinerConflict(candidate, true);
+                    if (conflict.HasValue)
+                        throw new ApplicationException(DescribeConflict(conflict.Value));
+
+                    // Two of the new ones can only clash with each other if a round trip is longer than a day.
+                    RouteSchedule clash = accepted.FirstOrDefault(a => a.ConflictsWith(candidate));
+                    if (clash != null)
+                        throw new ApplicationException($"This round trip overlaps the one on {clash.Outbound.DepartureDay} in the same selection.");
+
+                    EnsureAirlinerRequirementsMet(candidate);
+                    accepted.Add(candidate);
+                }
+                catch (ApplicationException ex)
+                {
+                    failures.Add((day, ex.Message));
+                }
+            }
+
+            return failures;
+        }
+
+        /// <summary>
+        /// Every round trip this airliner is scheduled for across all routes - what "how busy is this
+        /// airliner" and "when is it free" have to be measured against, not just this route's own list.
+        /// </summary>
+        public IReadOnlyList<RouteSchedule> GetAirlinerSchedules(Airliner airliner)
+        {
+            return GetAirlinerBookings(airliner).Select(b => b.Schedule).ToList();
+        }
+
+        /// <summary>
+        /// Suggests departure times at which one more round trip for this airliner would fit on every
+        /// one of the given days: the earliest free time (on a 5 minute grid) at or after
+        /// <paramref name="from"/>, then the next free time after a round trip placed there, and so on
+        /// for up to <paramref name="count"/> suggestions. Considers the airliner's flights on every route.
+        /// </summary>
+        public IReadOnlyList<TimeSpan> GetFreeDepartureSlots(Airliner airliner, IEnumerable<DayOfWeek> days, int count, TimeSpan from)
+        {
+            const int step = 5;
+            const int minutesPerDay = 24 * 60;
+
+            List<int> dayIndexes = days.Select(RouteSchedule.DayIndex).Distinct().ToList();
+            List<TimeSpan> slots = new List<TimeSpan>();
+
+            if (dayIndexes.Count == 0 || airliner == null || count <= 0)
+                return slots;
+
+            int rotationMinutes = (int)RouteSchedule.GetRotationDuration(Origin, Destination, airliner).TotalMinutes;
+            List<(int Start, int Length)> booked = GetAirlinerBookings(airliner)
+                .Select(b => (b.Schedule.WeekStartMinutes, (int)b.Schedule.OccupiedDuration.TotalMinutes))
+                .ToList();
+
+            int minute = (int)Math.Ceiling(from.TotalMinutes / step) * step;
+
+            while (minute < minutesPerDay && slots.Count < count)
+            {
+                bool freeOnEveryDay = dayIndexes.All(day =>
+                    !booked.Any(b => RouteSchedule.IntervalsOverlap(day * minutesPerDay + minute, rotationMinutes, b.Start, b.Length)));
+
+                if (freeOnEveryDay)
+                {
+                    slots.Add(TimeSpan.FromMinutes(minute));
+                    // The next suggestion starts once a round trip placed here would be finished.
+                    minute += (int)Math.Ceiling(rotationMinutes / (double)step) * step;
+                }
+                else
+                {
+                    minute += step;
+                }
+            }
+
+            return slots;
         }
 
         public void RemoveAirliner(Airliner airliner)
@@ -256,6 +543,26 @@ namespace AeroDynasty.Core.Models.RouteModels
 
             // Remove the airliner from assigned airliners list
             AssignedAirliners.Remove(airliner);
+        }
+
+        /// <summary>
+        /// This route's share of passengers carried between its Origin/Destination pair, vs. every
+        /// competing route (other airlines') on the same pair, for a given period - e.g.
+        /// <c>route.GetMarketShare(s => s.CurrentMonth)</c> or <c>s => s.Last12Months</c>/<c>s => s.Ytd</c>,
+        /// the three standard periods (see RouteStatistics). Returns 0-100; 0 if nobody (including
+        /// this route) carried any passengers that period.
+        /// </summary>
+        public double GetMarketShare(Func<RouteStatistics, RouteStatisticsPeriod> period)
+        {
+            int myPassengers = period(RouteStatistics).Passengers;
+
+            int competitorPassengers = GameData.Instance.Routes
+                .Where(r => r != this && r.Owner != Owner && r.Origin == Origin && r.Destination == Destination)
+                .Sum(r => period(r.RouteStatistics).Passengers);
+
+            int total = myPassengers + competitorPassengers;
+
+            return total > 0 ? (double)myPassengers / total * 100 : 0;
         }
     }
 }

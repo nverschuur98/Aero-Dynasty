@@ -22,8 +22,12 @@ namespace AeroDynasty.ViewModels
             {
                 _currentDetailContent = value;
                 OnPropertyChanged(nameof(CurrentDetailContent));
+                OnPropertyChanged(nameof(IsNewGameActive));
             }
         }
+
+        /// <summary>Sidebar highlight - Save/Load are momentary actions with no active state.</summary>
+        public bool IsNewGameActive => _currentDetailContent is NewGameViewModel;
 
         // Commands
         public ICommand NewCommand { get; }

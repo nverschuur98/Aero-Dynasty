@@ -1,0 +1,458 @@
+<UserControl x:Class="AeroDynasty.Views.Routes.Popup.RoutePlannerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:AeroDynasty.Views.Routes.Popup"
+             xmlns:Page="clr-namespace:AeroDynasty.WPF.Views.Page;assembly=AeroDynasty.WPF"
+             xmlns:Form="clr-namespace:AeroDynasty.WPF.Views.Form;assembly=AeroDynasty.WPF"
+             xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu;assembly=AeroDynasty.WPF"
+             xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
+             mc:Ignorable="d"
+             d:DesignHeight="800" d:DesignWidth="1100">
+    <UserControl.Resources>
+        <Style x:Key="PlannerText" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Montserrat"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{StaticResource LightAccentBrush}"/>
+        </Style>
+
+        <Style x:Key="PlannerFaintText" TargetType="TextBlock" BasedOn="{StaticResource PlannerText}">
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="Opacity" Value="0.55"/>
+        </Style>
+
+        <!-- An airliner card: outlined, coral outline + wash when selected. -->
+        <Style x:Key="AirlinerCard" TargetType="Border">
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}"/>
+            <Setter Property="Padding" Value="12,9"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                    <Setter Property="Background" Value="{StaticResource LightTransparentBackgroundBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Shown only while an airliner is being added. -->
+        <Style x:Key="ShowWhenAdding" TargetType="StackPanel">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsAddingAirliner}" Value="True">
+                    <Setter Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Shown only while NOT adding. -->
+        <Style x:Key="HideWhenAdding" TargetType="StackPanel">
+            <Setter Property="Visibility" Value="Visible"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsAddingAirliner}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- The right-hand column only makes sense once an airliner is selected. -->
+        <Style x:Key="ShowWhenSelected" TargetType="StackPanel">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasSelection}" Value="True">
+                    <Setter Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="ShowWhenNoAirliners" TargetType="TextBlock" BasedOn="{StaticResource PlannerText}">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Setter Property="Margin" Value="8,20"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Opacity" Value="0.7"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasAirliners}" Value="False">
+                    <Setter Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Inline "remove this airliner?" strip: hidden until RemovalCandidate is set. -->
+        <Style x:Key="RemovalStrip" TargetType="Border">
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{StaticResource WarningBrush}"/>
+            <Setter Property="Background" Value="{StaticResource WarningWashBrush}"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding RemovalCandidate}" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- A seat-config tile; dimmed when the cabin is locked (not researched yet). -->
+        <Style x:Key="CabinTile" TargetType="Border">
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                    <Setter Property="Opacity" Value="0.45"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HasSeats}" Value="True">
+                    <Setter Property="Background" Value="{StaticResource LightTransparentBackgroundBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- "range" value goes red when the airliner can't reach. -->
+        <Style x:Key="RangeValue" TargetType="TextBlock" BasedOn="{StaticResource PlannerText}">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding RangeIsOk}" Value="False">
+                    <Setter Property="Foreground" Value="{StaticResource ExpenseBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- The modal gives a large card a fixed height: the body (row 0) scrolls on its own, the footer
+         (row 1) never scrolls away. -->
+    <Grid Width="1100">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="330"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ============ LEFT: the route, the market, the airliners ============ -->
+            <StackPanel Grid.Column="0">
+
+                <Page:Wrapper>
+                    <StackPanel Margin="10,8">
+                        <TextBlock Style="{StaticResource CardLabel}" Text="ROUTE"/>
+                        <TextBlock Style="{StaticResource PlannerText}" FontSize="20" FontWeight="SemiBold" Text="{Binding RouteCodes}"/>
+                        <TextBlock Style="{StaticResource PlannerText}" Margin="0,2,0,0" Text="{Binding RouteNames}" TextWrapping="Wrap"/>
+                        <TextBlock Style="{StaticResource PlannerFaintText}" Margin="0,2,0,0" Text="{Binding DistanceText}"/>
+                    </StackPanel>
+                </Page:Wrapper>
+
+                <Page:Wrapper>
+                    <StackPanel Margin="10,8">
+                        <TextBlock Style="{StaticResource CardLabel}" Text="SEATS PER WEEK"/>
+
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="30"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="1" Style="{StaticResource PlannerFaintText}" Text="YOURS" TextAlignment="Right"/>
+                            <TextBlock Grid.Column="2" Style="{StaticResource PlannerFaintText}" Text="COMPETITORS" TextAlignment="Right"/>
+                            <TextBlock Grid.Column="3" Style="{StaticResource PlannerFaintText}" Text="DEMAND" TextAlignment="Right"/>
+                        </Grid>
+
+                        <ItemsControl ItemsSource="{Binding MarketRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="30"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Style="{StaticResource PlannerText}" FontWeight="SemiBold" Text="{Binding Code}"/>
+                                        <TextBlock Grid.Column="1" Style="{StaticResource PlannerText}" FontWeight="SemiBold" Text="{Binding YourSeats}" TextAlignment="Right"/>
+                                        <TextBlock Grid.Column="2" Style="{StaticResource PlannerText}" FontWeight="SemiBold" Text="{Binding CompetitorSeats}" TextAlignment="Right"/>
+                                        <TextBlock Grid.Column="3" Style="{StaticResource PlannerText}" FontWeight="SemiBold" Text="{Binding Demand}" TextAlignment="Right"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Style="{StaticResource PlannerFaintText}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                   Text="Both directions. Demand is the base share for each cabin."/>
+                    </StackPanel>
+                </Page:Wrapper>
+
+                <Page:Wrapper>
+                    <StackPanel Margin="10,8">
+                        <TextBlock Style="{StaticResource CardLabel}" Text="AIRLINER ON THIS ROUTE"/>
+
+                        <ItemsControl ItemsSource="{Binding Airliners}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource AirlinerCard}">
+                                        <Border.InputBindings>
+                                            <MouseBinding Gesture="LeftClick"
+                                                          Command="{Binding DataContext.SelectAirlinerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                          CommandParameter="{Binding}"/>
+                                        </Border.InputBindings>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Style="{StaticResource PlannerText}" FontSize="14" FontWeight="SemiBold" Text="{Binding Registration}"/>
+                                                <TextBlock Style="{StaticResource PlannerFaintText}" Text="{Binding ModelName}"/>
+                                                <TextBlock Style="{StaticResource PlannerFaintText}" Text="{Binding ConfigText}"/>
+                                                <TextBlock Style="{StaticResource PlannerFaintText}" Margin="0,4,0,0" Text="{Binding UsageText}"/>
+                                            </StackPanel>
+                                            <Menu:MenuButton Grid.Column="1" Label="Remove" IsCompact="True" VerticalAlignment="Top"
+                                                             Command="{Binding DataContext.RequestRemoveAirlinerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                             CommandParameter="{Binding}"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Confirm removing an airliner, inline (a second modal can't open on top of this one). -->
+                        <Border Style="{StaticResource RemovalStrip}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource PlannerText}" TextWrapping="Wrap" Text="{Binding RemovalText}"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Menu:MenuButton Label="Remove" IsCompact="True" Command="{Binding ConfirmRemoveAirlinerCommand}" Margin="0,0,6,0"/>
+                                    <Menu:MenuButton Label="Keep" IsCompact="True" Command="{Binding CancelRemoveAirlinerCommand}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Add an airliner to the route -->
+                        <StackPanel Style="{StaticResource HideWhenAdding}" Margin="0,4,0,0">
+                            <Menu:MenuButton Label="+ Add airliner to route" Command="{Binding ToggleAddAirlinerCommand}"/>
+                        </StackPanel>
+
+                        <StackPanel Style="{StaticResource ShowWhenAdding}" Margin="0,4,0,0">
+                            <Form:ComboInput Label="Airliner" ItemSource="{Binding EligibleAirliners}"
+                                             SelectedItem="{Binding AirlinerToAdd}" DisplayMemberPath="Registration.ReturnValue"/>
+                            <TextBlock Style="{StaticResource PlannerFaintText}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                       Text="Only your airliners that can reach this route and are not already on it are listed."/>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Menu:MenuButton Label="Add" IsCompact="True" IsPrimary="True" Command="{Binding ConfirmAddAirlinerCommand}" Margin="0,0,6,0"/>
+                                <Menu:MenuButton Label="Cancel" IsCompact="True" Command="{Binding ToggleAddAirlinerCommand}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </Page:Wrapper>
+            </StackPanel>
+
+            <!-- ============ RIGHT: details, schedule, preview ============ -->
+            <StackPanel Grid.Column="1">
+
+                <TextBlock Style="{StaticResource ShowWhenNoAirliners}"
+                           Text="No airliner is assigned to this route yet. Use &quot;Add airliner to route&quot; on the left, then plan its round trips here."/>
+
+                <StackPanel Style="{StaticResource ShowWhenSelected}">
+
+                    <!-- Selected airliner: one round trip, in numbers -->
+                    <Page:Wrapper>
+                        <StackPanel Margin="10,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Style="{StaticResource CardLabel}" Text="SELECTED AIRLINER - ONE ROUND TRIP"/>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Style="{StaticResource PlannerText}" FontWeight="SemiBold" FontSize="14" TextAlignment="Right" Text="{Binding SelectedTitle}"/>
+                                    <TextBlock Style="{StaticResource PlannerFaintText}" TextAlignment="Right" Text="{Binding SelectedConfigText}"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" VerticalAlignment="Bottom">
+                                    <TextBlock Style="{StaticResource PlannerText}" FontSize="32" FontWeight="Bold" Text="{Binding RotationText}"/>
+                                    <TextBlock Style="{StaticResource PlannerFaintText}" Text="out, back, both turnarounds"/>
+                                </StackPanel>
+                                <Shared:SegmentedBar Grid.Column="1" Segments="{Binding RotationSegments}" BarHeight="22" VerticalAlignment="Bottom"/>
+                            </Grid>
+
+                            <UniformGrid Rows="1" Columns="4" Margin="0,14,0,0">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource PlannerFaintText}" Text="Cruise speed"/>
+                                    <TextBlock Style="{StaticResource PlannerText}" FontWeight="SemiBold" FontSize="13" Text="{Binding CruiseText}"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource PlannerFaintText}" Text="Range vs route"/>
+                                    <TextBlock Style="{StaticResource RangeValue}" Text="{Binding RangeText}"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource PlannerFaintText}" Text="Turnaround"/>
+                                    <TextBlock Style="{StaticResource PlannerText}" FontWeight="SemiBold" FontSize="13" Text="{Binding TurnaroundText}"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource PlannerFaintText}" Text="Most per day"/>
+                                    <TextBlock Style="{StaticResource PlannerText}" FontWeight="SemiBold" FontSize="13" Text="{Binding MaxPerDayText}"/>
+                                </StackPanel>
+                            </UniformGrid>
+
+                            <TextBlock Style="{StaticResource CardLabel}" Margin="0,14,0,6" Text="SEAT CONFIGURATION"/>
+                            <ItemsControl ItemsSource="{Binding CabinTiles}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Rows="1"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource CabinTile}">
+                                            <StackPanel>
+                                                <TextBlock Style="{StaticResource PlannerFaintText}">
+                                                    <Run Text="{Binding Name, Mode=OneWay}"/>
+                                                    <Run Text="{Binding Code, StringFormat=({0}), Mode=OneWay}"/>
+                                                </TextBlock>
+                                                <TextBlock Style="{StaticResource PlannerText}" FontSize="15" FontWeight="SemiBold" Text="{Binding SeatsText}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Page:Wrapper>
+
+                    <!-- Schedule: which days, what time -->
+                    <Page:Wrapper>
+                        <StackPanel Margin="10,8">
+                            <Form:DayPicker Label="Which days" SelectedMask="{Binding DaysMask, Mode=TwoWay}"/>
+
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <Form:TimeInput Grid.Column="0" Label="Departs" Value="{Binding DepartureTime, Mode=TwoWay}" StepMinutes="5" Margin="0,0,16,0"/>
+
+                                <StackPanel Grid.Column="1" VerticalAlignment="Bottom">
+                                    <TextBlock Style="{StaticResource CardLabel}" Text="TIMES THIS AIRLINER IS FREE"/>
+                                    <ItemsControl ItemsSource="{Binding Suggestions}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Menu:MenuButton Label="{Binding Text}" IsCompact="True" IsActive="{Binding IsActive}" Margin="0,0,6,4"
+                                                                 Command="{Binding DataContext.SelectSuggestionCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                 CommandParameter="{Binding}"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- The round trip this will add: the return flight is automatic -->
+                            <WrapPanel Margin="0,10,0,0">
+                                <TextBlock Style="{StaticResource PlannerText}" FontWeight="SemiBold" Foreground="{StaticResource SecondaryBrush}" Text="{Binding LegOutText}" Margin="0,0,14,0"/>
+                                <TextBlock Style="{StaticResource PlannerFaintText}" Text="{Binding TurnText}" Margin="0,0,14,0"/>
+                                <TextBlock Style="{StaticResource PlannerText}" FontWeight="SemiBold" Text="{Binding LegBackText}" Margin="0,0,14,0"/>
+                                <TextBlock Style="{StaticResource PlannerFaintText}" Text="{Binding ReadyText}"/>
+                            </WrapPanel>
+
+                            <Shared:NoticeBar Text="{Binding CheckText}" Severity="Warning" Margin="0,10,0,0"/>
+                        </StackPanel>
+                    </Page:Wrapper>
+
+                    <!-- Week preview + what is already scheduled -->
+                    <Page:Wrapper>
+                        <StackPanel Margin="10,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Style="{StaticResource CardLabel}" Text="WEEK PREVIEW - THIS AIRLINER"/>
+                                <TextBlock Grid.Column="1" Style="{StaticResource PlannerFaintText}"
+                                           Text="solid: scheduled     dashed: will be added     grey: other routes"/>
+                            </Grid>
+
+                            <Shared:WeekTimetable Items="{Binding PreviewItems}" Orientation="Horizontal" CellSize="26"/>
+
+                            <TextBlock Style="{StaticResource CardLabel}" Margin="0,12,0,4" Text="ALREADY SCHEDULED"/>
+                            <TextBlock Text="No round trips scheduled for this airliner on this route yet.">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource PlannerFaintText}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasPatterns}" Value="False">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+
+                            <ItemsControl ItemsSource="{Binding Patterns}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="130"/>
+                                                <ColumnDefinition Width="60"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Style="{StaticResource PlannerText}" FontWeight="SemiBold" Text="{Binding DaysText}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Style="{StaticResource PlannerText}" FontWeight="SemiBold" Text="{Binding TimeText}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Style="{StaticResource PlannerFaintText}" Text="{Binding LegsText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            <Menu:MenuButton Grid.Column="3" Label="Remove" IsCompact="True"
+                                                             Command="{Binding DataContext.RemovePatternCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                             CommandParameter="{Binding}"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Page:Wrapper>
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+        </ScrollViewer>
+
+        <!-- ============ Footer: what adding does to the seats, then the actions ============ -->
+        <Page:PopupFooter Grid.Row="1" Margin="5,6,5,0"
+                          PrimaryLabel="{Binding AddLabel}" PrimaryCommand="{Binding AddCommand}" IsPrimaryEnabled="{Binding CanAdd}"
+                          SecondaryLabel="Close" SecondaryCommand="{Binding CloseCommand}">
+            <Page:PopupFooter.Summary>
+                <StackPanel>
+                    <ItemsControl ItemsSource="{Binding ImpactRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" Margin="0,1">
+                                    <TextBlock Style="{StaticResource PlannerText}" FontWeight="SemiBold" Width="22" Text="{Binding Code}"/>
+                                    <TextBlock Style="{StaticResource PlannerText}" Width="170" Text="{Binding YourSeatsText}"/>
+                                    <TextBlock Style="{StaticResource PlannerText}" Width="60" Foreground="{StaticResource WarningBrush}" Text="{Binding DeltaText}"/>
+                                    <TextBlock Style="{StaticResource PlannerFaintText}" VerticalAlignment="Center">
+                                        <Run Text="all airlines "/>
+                                        <Run Text="{Binding AllSeatsText, Mode=OneWay}"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Shared:NoticeBar Text="{Binding SupplyNoticeText}" Severity="{Binding SupplyNoticeSeverity}" Margin="0,6,0,0" MaxWidth="640" HorizontalAlignment="Left"/>
+                </StackPanel>
+            </Page:PopupFooter.Summary>
+        </Page:PopupFooter>
+    </Grid>
+</UserControl>

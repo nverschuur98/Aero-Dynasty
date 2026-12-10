@@ -23,8 +23,14 @@ namespace AeroDynasty.ViewModels
             {
                 _currentDetailContent = value;
                 OnPropertyChanged(nameof(CurrentDetailContent));
+                OnPropertyChanged(nameof(IsFleetActive));
+                OnPropertyChanged(nameof(IsManufacturersActive));
             }
         }
+
+        // Sidebar highlight - "Manufacturers" stays lit while viewing one manufacturer's catalog too.
+        public bool IsFleetActive => _currentDetailContent is FleetViewModel;
+        public bool IsManufacturersActive => _currentDetailContent is ManufacturersViewModel || _currentDetailContent is ManufacturerViewModel;
 
         // Commands
         public ICommand NavigateFleetCommand { get; }

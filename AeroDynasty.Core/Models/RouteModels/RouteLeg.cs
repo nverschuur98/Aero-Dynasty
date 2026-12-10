@@ -60,11 +60,24 @@ namespace AeroDynasty.Core.Models.RouteModels
             }
         }
 
+        /// <summary>
+        /// Whole days between the departure day and the day this leg lands: 0 for a same-day flight, 1
+        /// for one that crosses midnight. (Departure time + flight time, floored to whole days - this is
+        /// the figure the old `ArrivalTime &lt; DepartureTime` test was trying to detect, which could
+        /// never be true because ArrivalTime used to be left unwrapped past 24:00. Known bug #43.)
+        /// </summary>
+        public int ArrivalDayOffset => (int)Math.Floor((DepartureTime + FlightDuration).TotalDays);
+
+        /// <summary>
+        /// Wall-clock arrival time, always within one day (a 23:30 departure with a 1h20 flight lands at
+        /// 00:50 on ArrivalDay, not "24:50"). Use ArrivalDayOffset/ArrivalDay for which day that is.
+        /// </summary>
         private TimeSpan _arrivalTime
         {
             get
             {
-                return DepartureTime + FlightDuration;
+                TimeSpan total = DepartureTime + FlightDuration;
+                return total - TimeSpan.FromDays(Math.Floor(total.TotalDays));
             }
         }
 
@@ -72,25 +85,13 @@ namespace AeroDynasty.Core.Models.RouteModels
         {
             get
             {
-                if (ArrivalTime < DepartureTime)
-                {
-                    return (DayOfWeek)(((int)DepartureDay + 1) % 7);
-                }
-                else
-                {
-                    return DepartureDay;
-                }
+                return (DayOfWeek)(((int)DepartureDay + ArrivalDayOffset) % 7);
             }
         }
 
         private bool isNextDay()
         {
-            if(DepartureDay != ArrivalDay)
-            {
-                return true;
-            }
-
-            return false;
+            return ArrivalDayOffset > 0;
         }
 
         private String _name

@@ -152,6 +152,42 @@ namespace AeroDynasty.Core.Models.AirportModels
     }
 
     /// <summary>
+    /// Change airport passenger size
+    /// </summary>
+    public class ChangeAirportSizeExpansion : AirportExpansion
+    {
+        public AirportSize Size { get; private set; }
+
+        public ChangeAirportSizeExpansion(AirportSize size, DateTime date) : base(date, AirportExpansionType.ChangeAirportSize)
+        {
+            Size = size;
+        }
+
+        public override void Execute(Airport airport)
+        {
+            // Change the airport passenger size
+            airport.PassengerSize = Size;
+        }
+
+        public static ChangeAirportSizeExpansion TryReadJson(JsonElement expansion)
+        {
+            AirportSize size = (AirportSize)Enum.Parse(typeof(AirportSize), expansion.GetProperty("AirportSize").GetString());
+            DateTime date = new DateTime();
+
+            try
+            {
+                date = DateTime.ParseExact(expansion.GetProperty("Date").ToString(), "dd-MM-yyyy", null);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error on {expansion.GetProperty("Date").ToString()}");
+            }
+
+            return new ChangeAirportSizeExpansion(size, date);
+        }
+    }
+
+    /// <summary>
     /// New runway expansion
     /// </summary>
     public class NewRunwayExpansion : AirportExpansion

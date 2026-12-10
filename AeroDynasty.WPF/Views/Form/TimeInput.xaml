@@ -1,0 +1,84 @@
+<UserControl x:Class="AeroDynasty.WPF.Views.Form.TimeInput"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="70" d:DesignWidth="160">
+    <UserControl.Resources>
+        <!-- The small up/down arrows on the right edge of the field. -->
+        <Style x:Key="StepButtonStyle" TargetType="RepeatButton">
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Foreground" Value="{StaticResource LightAccentBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border x:Name="Bd" Background="Transparent">
+                            <TextBlock Text="{TemplateBinding Content}" FontFamily="Segoe MDL2 Assets" FontSize="8"
+                                       Foreground="{TemplateBinding Foreground}" Opacity="0.7"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource LightTransparentBackgroundBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Text="{Binding Label, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource ToUpperConverter}}"
+                   FontFamily="Montserrat" FontSize="10.5" FontWeight="SemiBold"
+                   Foreground="{StaticResource LightAccentBrush}" Opacity="0.7" Margin="0,0,0,5"/>
+
+        <!-- One field, one height: the digits and the stepper share a single bordered box. -->
+        <Border Grid.Row="1" Height="48"
+                Background="{StaticResource LightTransparentBackgroundBrush}" BorderThickness="1">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="BorderBrush" Value="{StaticResource ControlBorderBrush}"/>
+                    <Style.Triggers>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBox x:Name="TimeBox" Grid.Column="0"
+                         BorderThickness="0" Padding="14,0" VerticalContentAlignment="Center"
+                         FontFamily="Montserrat" FontSize="22" FontWeight="SemiBold"
+                         Background="Transparent" Foreground="{StaticResource LightAccentBrush}"
+                         CaretBrush="{StaticResource LightAccentBrush}" SelectionBrush="{StaticResource AccentBrush}"
+                         MaxLength="5"
+                         LostFocus="TimeBox_LostFocus" KeyDown="TimeBox_KeyDown"/>
+
+                <Grid Grid.Column="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Border Grid.RowSpan="2" BorderThickness="1,0,0,0" BorderBrush="{StaticResource ControlBorderBrush}"/>
+                    <RepeatButton Grid.Row="0" Style="{StaticResource StepButtonStyle}" Content="&#xE70E;" Click="StepUp_Click"/>
+                    <RepeatButton Grid.Row="1" Style="{StaticResource StepButtonStyle}" Content="&#xE70D;" Click="StepDown_Click"/>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

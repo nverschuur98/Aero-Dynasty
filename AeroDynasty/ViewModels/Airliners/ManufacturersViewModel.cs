@@ -45,12 +45,15 @@ namespace AeroDynasty.ViewModels.Airliners
         // Constructor
         public ManufacturersViewModel()
         {
-            // Get all manufacturers
-            Manufacturers = CollectionViewSource.GetDefaultView(GameData.Instance.Manufacturers);
+            // Get all manufacturers, as table rows
+            var rows = GameData.Instance.Manufacturers
+                .Select(m => new ManufacturerRowViewModel(m, GameData.Instance.UserData.Airline))
+                .ToList();
+            Manufacturers = CollectionViewSource.GetDefaultView(rows);
             Manufacturers.Filter = FilterManufacturers;
 
             // Apply sorting by name
-            Manufacturers.SortDescriptions.Add(new SortDescription(nameof(Manufacturer.Name), ListSortDirection.Ascending));
+            Manufacturers.SortDescriptions.Add(new SortDescription(nameof(ManufacturerRowViewModel.Name), ListSortDirection.Ascending));
 
             // Command binding
             OpenManufacturerCommand = new RelayCommand(OpenManufacturer);
@@ -60,11 +63,12 @@ namespace AeroDynasty.ViewModels.Airliners
         private bool FilterManufacturers(object item)
         {
 
-            // Check if the item is an Airline object.
-            if (!(item is Manufacturer manufacturer))
+            // Check if the item is a manufacturer row.
+            if (!(item is ManufacturerRowViewModel row))
             {
                 return false;
             }
+            Manufacturer manufacturer = row.Manufacturer;
 
             // If the search string is null or empty, no filtering is applied, so all items pass.
             if (string.IsNullOrEmpty(SearchString))
@@ -82,10 +86,10 @@ namespace AeroDynasty.ViewModels.Airliners
         // Commando handling
         private void OpenManufacturer(object parameter)
         {
-            if(parameter is Manufacturer selectedManufacturer)
+            if(parameter is ManufacturerRowViewModel selectedRow)
             {
                 //Raise the event that a manufacturer must be opened
-                ManufacturerOpenRequest?.Invoke(selectedManufacturer);
+                ManufacturerOpenRequest?.Invoke(selectedRow.Manufacturer);
             }
         }
     }

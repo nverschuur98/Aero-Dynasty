@@ -1,0 +1,340 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.Globalization;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Media;
+
+namespace AeroDynasty.WPF.Views.Shared
+{
+    /// <summary>
+    /// The app's table for rows of things (manufacturers, airports, airliners, routes) - the companion of
+    /// <see cref="StatementTable"/>, which is for lines x periods. It looks the same (slate heading row,
+    /// hairlines, hover wash) but is built on a virtualized ListView + GridView, so a list of thousands of
+    /// rows stays fast.
+    ///
+    /// Usage: declare the columns as <see cref="RecordColumn"/>s inside RecordTable.Columns, bind
+    /// <see cref="ItemsSource"/>, and set <see cref="RowCommand"/> to make a whole row clickable.
+    ///
+    /// Two layout rules:
+    ///  - A long list needs a bounded height (a "*" grid row). Directly inside a vertically scrolling page
+    ///    it would be given infinite height and draw every row, losing virtualization.
+    ///  - The table has no horizontal scroller of its own: if it can be wider than its card, the PAGE wraps
+    ///    it in a horizontal ScrollViewer (then use pixel widths, not star widths).
+    /// </summary>
+    public class RecordTable : UserControl
+    {
+        private const double MinStarColumnWidth = 160;
+
+        // Room kept free for the vertical scrollbar when sharing out star widths, so the last column is not covered.
+        private const double ScrollBarAllowance = 20;
+
+        public static readonly DependencyProperty ItemsSourceProperty =
+            DependencyProperty.Register(nameof(ItemsSource), typeof(IEnumerable), typeof(RecordTable), new PropertyMetadata(null));
+
+        public static readonly DependencyProperty SelectedItemProperty =
+            DependencyProperty.Register(nameof(SelectedItem), typeof(object), typeof(RecordTable),
+                new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
+
+        /// <summary>Run with the row's item when a row is clicked anywhere (or Enter is pressed on it).</summary>
+        public static readonly DependencyProperty RowCommandProperty =
+            DependencyProperty.Register(nameof(RowCommand), typeof(ICommand), typeof(RecordTable), new PropertyMetadata(null));
+
+        /// <summary>Shown in place of rows when there are none.</summary>
+        public static readonly DependencyProperty EmptyTextProperty =
+            DependencyProperty.Register(nameof(EmptyText), typeof(string), typeof(RecordTable),
+                new PropertyMetadata("Nothing to show.", OnEmptyTextChanged));
+
+        /// <summary>Anything to keep under the rows, e.g. a total line.</summary>
+        public static readonly DependencyProperty FooterContentProperty =
+            DependencyProperty.Register(nameof(FooterContent), typeof(object), typeof(RecordTable), new PropertyMetadata(null));
+
+        /// <summary>
+        /// Keys of columns to leave out (a cabin class that is not unlocked yet). Read when the table is
+        /// first shown, since the column set is built once.
+        /// </summary>
+        public static readonly DependencyProperty HiddenColumnsProperty =
+            DependencyProperty.Register(nameof(HiddenColumns), typeof(IEnumerable<string>), typeof(RecordTable), new PropertyMetadata(null));
+
+        public IEnumerable<string> HiddenColumns
+        {
+            get => (IEnumerable<string>)GetValue(HiddenColumnsProperty);
+            set => SetValue(HiddenColumnsProperty, value);
+        }
+
+        public IEnumerable ItemsSource
+        {
+            get => (IEnumerable)GetValue(ItemsSourceProperty);
+            set => SetValue(ItemsSourceProperty, value);
+        }
+
+        public object SelectedItem
+        {
+            get => GetValue(SelectedItemProperty);
+            set => SetValue(SelectedItemProperty, value);
+        }
+
+        public ICommand RowCommand
+        {
+            get => (ICommand)GetValue(RowCommandProperty);
+            set => SetValue(RowCommandProperty, value);
+        }
+
+        public string EmptyText
+        {
+            get => (string)GetValue(EmptyTextProperty);
+            set => SetValue(EmptyTextProperty, value);
+        }
+
+        public object FooterContent
+        {
+            get => GetValue(FooterContentProperty);
+            set => SetValue(FooterContentProperty, value);
+        }
+
+        /// <summary>The columns, left to right. Filled from XAML.</summary>
+        public List<RecordColumn> Columns { get; } = new List<RecordColumn>();
+
+        /// <summary>
+        /// Property name on a row item that holds the Brush of its left edge (a status, "this one is
+        /// yours"). A null brush draws no edge. Set once, in XAML.
+        /// </summary>
+        public string RowEdgeBrushPath { get; set; }
+
+        /// <summary>
+        /// Property name on a row item that holds a bool: true draws the row dimmed (not available, already
+        /// taken). It stays clickable. Set once, in XAML.
+        /// </summary>
+        public string RowDimPath { get; set; }
+
+        /// <summary>Shorter rows, for small reference lists inside a card.</summary>
+        public bool IsCompact { get; set; }
+
+        private readonly ListView _list;
+        private readonly TextBlock _empty;
+        private GridView _view;
+        private readonly List<RecordColumn> _shown = new List<RecordColumn>(); // index-aligned with _view.Columns
+
+        public RecordTable()
+        {
+            _list = new ListView
+            {
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(0),
+                SelectionMode = SelectionMode.Single,
+                IsSynchronizedWithCurrentItem = false
+            };
+            ScrollViewer.SetHorizontalScrollBarVisibility(_list, ScrollBarVisibility.Disabled);
+            VirtualizingPanel.SetIsVirtualizing(_list, true);
+            VirtualizingPanel.SetVirtualizationMode(_list, VirtualizationMode.Recycling);
+
+            _list.SetBinding(ItemsControl.ItemsSourceProperty, new Binding(nameof(ItemsSource)) { Source = this });
+            _list.SetBinding(Selector.SelectedItemProperty, new Binding(nameof(SelectedItem)) { Source = this, Mode = BindingMode.TwoWay });
+
+            _list.PreviewMouseLeftButtonUp += List_MouseUp;
+            _list.KeyDown += List_KeyDown;
+            ((INotifyCollectionChanged)_list.Items).CollectionChanged += (s, e) => UpdateEmpty();
+
+            _empty = new TextBlock
+            {
+                Text = "Nothing to show.",
+                FontFamily = new FontFamily("Montserrat"),
+                FontSize = 12,
+                Opacity = 0.5,
+                Margin = new Thickness(6, 48, 6, 12),
+                VerticalAlignment = VerticalAlignment.Top,
+                IsHitTestVisible = false
+            };
+            _empty.SetResourceReference(TextBlock.ForegroundProperty, "LightAccentBrush");
+
+            ContentPresenter footer = new ContentPresenter();
+            footer.SetBinding(ContentPresenter.ContentProperty, new Binding(nameof(FooterContent)) { Source = this });
+
+            Grid root = new Grid();
+            root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetRow(footer, 1);
+            root.Children.Add(_list);
+            root.Children.Add(_empty);
+            root.Children.Add(footer);
+            Content = root;
+
+            Loaded += (s, e) => Build();
+            SizeChanged += (s, e) => SizeColumns();
+        }
+
+        private static void OnEmptyTextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (d is RecordTable table)
+                table._empty.Text = e.NewValue as string;
+        }
+
+        /// <summary>Creates the GridView from <see cref="Columns"/>. Once: the column set is part of the page, not data.</summary>
+        private void Build()
+        {
+            if (_view != null)
+            {
+                SizeColumns();
+                return;
+            }
+
+            HashSet<string> hidden = new HashSet<string>(HiddenColumns ?? Enumerable.Empty<string>());
+            _shown.Clear();
+            _shown.AddRange(Columns.Where(c => c.Key == null || !hidden.Contains(c.Key)));
+
+            Style headerStyle = FindStyle("RecordTableHeaderStyle");
+            bool hasGroups = _shown.Any(c => !string.IsNullOrEmpty(c.Group));
+
+            _view = new GridView { AllowsColumnReorder = false, ColumnHeaderContainerStyle = headerStyle };
+
+            foreach (RecordColumn column in _shown)
+            {
+                Style alignedHeader = new Style(typeof(GridViewColumnHeader), headerStyle);
+                alignedHeader.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, column.Alignment));
+
+                _view.Columns.Add(new GridViewColumn
+                {
+                    Header = BuildHeader(column, hasGroups),
+                    HeaderContainerStyle = alignedHeader,
+                    CellTemplate = column.CellTemplate ?? BuildTextTemplate(column),
+                    Width = column.Width.IsStar ? MinStarColumnWidth : column.Width.Value
+                });
+            }
+
+            _list.ItemContainerStyle = BuildRowStyle();
+            _list.View = _view;
+
+            SizeColumns();
+            UpdateEmpty();
+        }
+
+        private Style BuildRowStyle()
+        {
+            Style style = new Style(typeof(ListViewItem), FindStyle("RecordTableRowStyle"));
+
+            if (IsCompact)
+                style.Setters.Add(new Setter(FrameworkElement.MinHeightProperty, 34.0));
+
+            if (!string.IsNullOrEmpty(RowEdgeBrushPath))
+                style.Setters.Add(new Setter(FrameworkElement.TagProperty, new Binding(RowEdgeBrushPath)));
+
+            if (!string.IsNullOrEmpty(RowDimPath))
+            {
+                DataTrigger dim = new DataTrigger { Binding = new Binding(RowDimPath), Value = true };
+                dim.Setters.Add(new Setter(UIElement.OpacityProperty, 0.45));
+                style.Triggers.Add(dim);
+            }
+
+            if (RowCommand != null)
+                style.Setters.Add(new Setter(FrameworkElement.CursorProperty, Cursors.Hand));
+
+            return style;
+        }
+
+        private static object BuildHeader(RecordColumn column, bool hasGroups)
+        {
+            StackPanel panel = new StackPanel();
+
+            // Every heading gets the caption line when any column has one, so the titles stay on one baseline.
+            if (hasGroups)
+                panel.Children.Add(HeaderText((column.Group ?? string.Empty), 9.5, 0.4, column.Alignment));
+
+            panel.Children.Add(HeaderText(column.Header ?? string.Empty, 10.5, 0.7, column.Alignment));
+            return panel;
+        }
+
+        private static TextBlock HeaderText(string text, double size, double opacity, HorizontalAlignment alignment)
+        {
+            return new TextBlock
+            {
+                Text = text.ToUpper(CultureInfo.CurrentCulture),
+                FontSize = size,
+                FontWeight = FontWeights.SemiBold,
+                Opacity = opacity,
+                HorizontalAlignment = alignment,
+                MinHeight = size + 2
+            };
+        }
+
+        private static DataTemplate BuildTextTemplate(RecordColumn column)
+        {
+            bool isRight = column.Alignment == HorizontalAlignment.Right;
+            Style textStyle = column.TextStyle ?? FindStyle(isRight ? "TableCellNumber" : "TableCellText");
+
+            FrameworkElementFactory text = new FrameworkElementFactory(typeof(TextBlock));
+            text.SetValue(FrameworkElement.StyleProperty, textStyle);
+            if (isRight)
+                text.SetValue(TextBlock.TextAlignmentProperty, TextAlignment.Right);
+            if (column.Binding != null)
+                text.SetBinding(TextBlock.TextProperty, column.Binding);
+
+            return new DataTemplate { VisualTree = text };
+        }
+
+        private static Style FindStyle(string key) => Application.Current?.Resources[key] as Style;
+
+        /// <summary>Shares the width left after the pixel columns among the star columns (GridView has no star sizing of its own).</summary>
+        private void SizeColumns()
+        {
+            if (_view == null || ActualWidth <= 0)
+                return;
+
+            double fixedWidth = _shown.Where(c => !c.Width.IsStar).Sum(c => c.Width.Value);
+            double stars = _shown.Where(c => c.Width.IsStar).Sum(c => c.Width.Value);
+            if (stars <= 0)
+                return;
+
+            double left = ActualWidth - fixedWidth - ScrollBarAllowance;
+
+            for (int i = 0; i < _shown.Count && i < _view.Columns.Count; i++)
+            {
+                if (_shown[i].Width.IsStar)
+                    _view.Columns[i].Width = Math.Max(MinStarColumnWidth, left * _shown[i].Width.Value / stars);
+            }
+        }
+
+        private void UpdateEmpty()
+        {
+            _empty.Visibility = _list.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void List_MouseUp(object sender, MouseButtonEventArgs e)
+        {
+            DependencyObject source = e.OriginalSource as DependencyObject;
+
+            // Walk up from what was clicked: a button inside a cell keeps its own click; otherwise find the row.
+            while (source != null && !(source is ListViewItem))
+            {
+                if (source is ButtonBase)
+                    return;
+
+                source = source is Visual ? VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source);
+            }
+
+            if (source is ListViewItem row)
+                RunRowCommand(row.DataContext);
+        }
+
+        private void List_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter && _list.SelectedItem != null)
+            {
+                RunRowCommand(_list.SelectedItem);
+                e.Handled = true;
+            }
+        }
+
+        private void RunRowCommand(object item)
+        {
+            if (RowCommand != null && RowCommand.CanExecute(item))
+                RowCommand.Execute(item);
+        }
+    }
+}

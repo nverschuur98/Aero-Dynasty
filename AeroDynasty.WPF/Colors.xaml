@@ -39,7 +39,11 @@
     <Color x:Key="AccentColorD30">#A84C3F</Color>
     <Color x:Key="AccentColorD40">#924336</Color>
     <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentColorD10}" />
     <SolidColorBrush x:Key="ScrollBarThumbBrush" Color="{StaticResource AccentColorD10}" />
+    <!-- Near-black for text/icons sitting on top of AccentBrush (primary buttons). -->
+    <Color x:Key="AccentInk">#241F28</Color>
+    <SolidColorBrush x:Key="AccentInkBrush" Color="{StaticResource AccentInk}" />
     <Color x:Key="RedTransparentBackground">#80924336</Color>
     <SolidColorBrush x:Key="RedTransparentBackgroundBrush" Color="{StaticResource RedTransparentBackground}" />
 
@@ -55,10 +59,94 @@
     <Color x:Key="LightAccentColorD40">#898A89</Color>
     <SolidColorBrush x:Key="LightAccentBrush" Color="{StaticResource LightAccentColor}" />
 
+    <!-- Income Color (green) - for any income/revenue line item shown alongside expenses, e.g. the
+         route finance donut chart. Different income lines (ticket income per cabin class, and any
+         future revenue source) use different shades of this same hue rather than unrelated colors. -->
+    <Color x:Key="IncomeColor">#5C9C6C</Color>
+    <Color x:Key="IncomeColorL10">#6BA97A</Color>
+    <Color x:Key="IncomeColorL20">#7AB688</Color>
+    <Color x:Key="IncomeColorL30">#89C396</Color>
+    <Color x:Key="IncomeColorL40">#98D0A4</Color>
+    <Color x:Key="IncomeColorD10">#4D8A5C</Color>
+    <Color x:Key="IncomeColorD20">#40784D</Color>
+    <Color x:Key="IncomeColorD30">#33663F</Color>
+    <Color x:Key="IncomeColorD40">#265430</Color>
+    <SolidColorBrush x:Key="IncomeBrush" Color="{StaticResource IncomeColor}" />
+
+    <!-- Expense Color (red) - same idea as Income above, one shade per expense line item (airliner
+         costs, fuel costs, any future cost). Deliberately a duller red than AccentColor's coral, so
+         the two aren't confused when shown together. -->
+    <Color x:Key="ExpenseColor">#B24C4C</Color>
+    <Color x:Key="ExpenseColorL10">#BD5F5F</Color>
+    <Color x:Key="ExpenseColorL20">#C87272</Color>
+    <Color x:Key="ExpenseColorL30">#D38585</Color>
+    <Color x:Key="ExpenseColorL40">#DE9898</Color>
+    <Color x:Key="ExpenseColorD10">#9E4242</Color>
+    <Color x:Key="ExpenseColorD20">#8A3838</Color>
+    <Color x:Key="ExpenseColorD30">#762E2E</Color>
+    <Color x:Key="ExpenseColorD40">#622424</Color>
+    <SolidColorBrush x:Key="ExpenseBrush" Color="{StaticResource ExpenseColor}" />
+
     <Color x:Key="DarkTransparentBackground">#80292632</Color>
     <SolidColorBrush x:Key="DarkTransparentBackgroundBrush" Color="{StaticResource DarkTransparentBackground}" />
-    <Color x:Key="LightTransparentBackground">#20E0E1DD</Color>
+    <!-- Subtle raised-surface overlay: form-field wells, list-item hover/selection, hover fills,
+         faint dividers. A ~12% teal tint (was an off-white #20E0E1DD until 2026-08-29) - the white
+         version lifted a dark panel to a distinctly lighter grey that "popped"; the teal tint sits
+         in a dark hue and blends. Same alpha, so transparency behaviour is unchanged. The name is
+         historical ("Light" now means lightweight, not light-coloured). -->
+    <Color x:Key="LightTransparentBackground">#20378495</Color>
     <SolidColorBrush x:Key="LightTransparentBackgroundBrush" Color="{StaticResource LightTransparentBackground}" />
+
+    <!-- Subtle 1px outline for form fields / list containers - visible against the dark panels
+         without shouting. Focus/selection swaps this for AccentBrush. -->
+    <Color x:Key="ControlBorder">#40E0E1DD</Color>
+    <SolidColorBrush x:Key="ControlBorderBrush" Color="{StaticResource ControlBorder}" />
+
+    <!-- Tables (StatementTable, RecordTable and the hand-built route lists). The heading row gets the app's
+         base slate so it is set apart from the rows without drawing the eye; rows are split by a hairline
+         and take a teal wash on hover. -->
+    <SolidColorBrush x:Key="TableHeaderBrush" Color="{StaticResource PrimaryColor}" />
+    <SolidColorBrush x:Key="TableRowLineBrush" Color="#10E0E1DD" />
+    <SolidColorBrush x:Key="TableHoverBrush" Color="#20378495" />
+
+    <!-- Warning (gold): NoticeBar's warning state, MarketGauge's mid zone. Distinct from the coral accent,
+         which means "primary/active", and from ExpenseBrush, which means money out. -->
+    <Color x:Key="WarningColor">#CFAB59</Color>
+    <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
+    <Color x:Key="WarningWash">#26CFAB59</Color>
+    <SolidColorBrush x:Key="WarningWashBrush" Color="{StaticResource WarningWash}" />
+
+    <!-- Chart palette - ten hues spaced evenly around the color wheel (36 degrees apart) at a matched
+         saturation/lightness (55%/58%), so as a set they read as one deliberate, evenly-distinct
+         family rather than looking picked at random - the same "one consistent HSL recipe, hue as the
+         only thing that varies" logic behind the existing Income/Expense shade ladders, just spread
+         across the full wheel instead of one hue's tints/shades. ChartColor1 starts exactly on
+         AccentColor's own hue (6 degrees) so the palette reads as an extension of the app's existing
+         accent rather than an unrelated set bolted on next to it. Meant for multi-series trend charts
+         (MultiTrendChart) where each series needs to be told apart at a glance - distinct hues, not
+         shades of the same one or two colors (which is what Income/Expense-shade-based series color-
+         coding did before, and was hard to tell apart). Numbered rather than named per-series, since
+         each chart (financial/passenger/demand) assigns its own series to these independently. -->
+    <Color x:Key="ChartColor1">#ED6A5A</Color>
+    <SolidColorBrush x:Key="ChartBrush1" Color="{StaticResource ChartColor1}" />
+    <Color x:Key="ChartColor2">#CFAB59</Color>
+    <SolidColorBrush x:Key="ChartBrush2" Color="{StaticResource ChartColor2}" />
+    <Color x:Key="ChartColor3">#ABCF59</Color>
+    <SolidColorBrush x:Key="ChartBrush3" Color="{StaticResource ChartColor3}" />
+    <Color x:Key="ChartColor4">#65CF59</Color>
+    <SolidColorBrush x:Key="ChartBrush4" Color="{StaticResource ChartColor4}" />
+    <Color x:Key="ChartColor5">#59CF94</Color>
+    <SolidColorBrush x:Key="ChartBrush5" Color="{StaticResource ChartColor5}" />
+    <Color x:Key="ChartColor6">#59C3CF</Color>
+    <SolidColorBrush x:Key="ChartBrush6" Color="{StaticResource ChartColor6}" />
+    <Color x:Key="ChartColor7">#597CCF</Color>
+    <SolidColorBrush x:Key="ChartBrush7" Color="{StaticResource ChartColor7}" />
+    <Color x:Key="ChartColor8">#7C59CF</Color>
+    <SolidColorBrush x:Key="ChartBrush8" Color="{StaticResource ChartColor8}" />
+    <Color x:Key="ChartColor9">#C359CF</Color>
+    <SolidColorBrush x:Key="ChartBrush9" Color="{StaticResource ChartColor9}" />
+    <Color x:Key="ChartColor10">#CF5994</Color>
+    <SolidColorBrush x:Key="ChartBrush10" Color="{StaticResource ChartColor10}" />
 
     <!-- Radial Gradient Background using Primary and Secondary Colors -->
     <RadialGradientBrush x:Key="BackgroundGradient" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">

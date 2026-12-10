@@ -6,7 +6,9 @@
              xmlns:local="clr-namespace:AeroDynasty.WPF.Views.Menu"
              mc:Ignorable="d" 
              d:DesignHeight="30" d:DesignWidth="100">
-    <Button Command="{Binding Command, RelativeSource={RelativeSource AncestorType=UserControl}}" Content="{Binding Label, RelativeSource={RelativeSource AncestorType=UserControl}}">
+    <Button Command="{Binding Command, RelativeSource={RelativeSource AncestorType=UserControl}}"
+            CommandParameter="{Binding CommandParameter, RelativeSource={RelativeSource AncestorType=UserControl}}"
+            Content="{Binding Label, RelativeSource={RelativeSource AncestorType=UserControl}}">
         <Button.Style>
             <Style TargetType="Button">
                 <Setter Property="BorderThickness" Value="0" />
@@ -18,7 +20,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Border Background="{TemplateBinding Background}" Margin="1,0,0,0" Padding="{TemplateBinding Padding}">
+                            <Border x:Name="Border" Background="{TemplateBinding Background}" Margin="1,0,0,0" Padding="{TemplateBinding Padding}">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                             <ControlTemplate.Triggers>
@@ -26,6 +28,15 @@
                                     <Setter Property="Background" Value="{StaticResource AccentBrush}" />
                                     <Setter Property="Cursor" Value="Hand"/>
                                 </Trigger>
+                                <!-- Persistently highlighted (same look as hover) so the active speed
+                                     stays visibly marked without the mouse over it. Bound straight to
+                                     the UserControl's bool IsActive DP - the old version routed it
+                                     through Button.Tag (typed object), where `Value="True"` stayed a
+                                     string and never matched the boxed bool, so the highlight never
+                                     showed. -->
+                                <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                    <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+                                </DataTrigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </Setter.Value>

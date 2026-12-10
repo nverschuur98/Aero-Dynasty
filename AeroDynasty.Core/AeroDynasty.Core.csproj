@@ -104,10 +104,13 @@
     <Compile Include="Enums\AircraftEnums.cs" />
     <Compile Include="Enums\AirportEnums.cs" />
     <Compile Include="Enums\CoreEnums.cs" />
+    <Compile Include="Enums\RouteEnums.cs" />
+    <Compile Include="Enums\TechnologyEnums.cs" />
     <Compile Include="Models\AircraftModels\AircraftCartItem.cs" />
     <Compile Include="Models\AircraftModels\AircraftModel.cs" />
     <Compile Include="Models\AircraftModels\Manufacturer.cs" />
     <Compile Include="Models\AirlineModels\Airline.cs" />
+    <Compile Include="Models\AirlineModels\AirlineFinances.cs" />
     <Compile Include="Models\AirlinerModels\Airliner.cs" />
     <Compile Include="Models\AirportModels\Airport.cs" />
     <Compile Include="Models\AirportModels\AirportExpansion.cs" />
@@ -117,21 +120,34 @@
     <Compile Include="Models\Core\Coordinates.cs" />
     <Compile Include="Models\Core\Country.cs" />
     <Compile Include="Models\Core\GlobalModifiers.cs" />
+    <Compile Include="Models\Core\HistorySeries.cs" />
     <Compile Include="Models\RouteModels\RouteDemand.cs" />
     <Compile Include="Models\RouteModels\RouteLeg.cs" />
     <Compile Include="Models\RouteModels\RouteSchedule.cs" />
     <Compile Include="Models\RouteModels\RouteStatistics.cs" />
     <Compile Include="Models\RouteModels\RouteStatisticsPeriod.cs" />
+    <Compile Include="Models\TechnologyModels\Technology.cs" />
+    <Compile Include="Models\TechnologyModels\TechnologyEffect.cs" />
+    <Compile Include="Models\TechnologyModels\ResearchProgram.cs" />
     <Compile Include="Models\_PeriodModel.cs" />
     <Compile Include="Utilities\GameState.cs" />
+    <Compile Include="Utilities\GameLogger.cs" />
+    <Compile Include="Utilities\RouteDemandScheduler.cs" />
+    <Compile Include="Utilities\RouteMarketAnalysis.cs" />
+    <Compile Include="Utilities\LoadingIndicator.cs" />
+    <Compile Include="Utilities\ModalService.cs" />
+    <Compile Include="Models\Core\Currency.cs" />
     <Compile Include="Models\Core\Price.cs" />
+    <Compile Include="Models\Core\Rating.cs" />
     <Compile Include="Models\Core\Registration.cs" />
     <Compile Include="Models\Core\UserData.cs" />
     <Compile Include="Models\RouteModels\Route.cs" />
+    <Compile Include="Models\RouteModels\CabinClassAvailability.cs" />
     <Compile Include="Models\_BaseModel.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Utilities\GameData.cs" />
     <Compile Include="Utilities\GameTasks.cs" />
+    <Compile Include="Utilities\ResearchManager.cs" />
     <Compile Include="Utilities\RelayCommand.cs" />
     <Compile Include="Utilities\SaveGameManager.cs" />
     <Compile Include="Utilities\_BaseViewModel.cs" />
@@ -158,6 +174,9 @@
     </Content>
     <Content Include="Assets\ManufacturerData.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Assets\TechnologyData.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>
   <!-- Other Files -->

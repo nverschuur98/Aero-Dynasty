@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using AeroDynasty.Core.Models.AirlineModels;
+using AeroDynasty.Core.Models.AirportModels;
 using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Utilities;
 
@@ -25,7 +26,28 @@ namespace AeroDynasty.ViewModels
             {
                 _currentContent = value;
                 OnPropertyChanged(nameof(CurrentContent));
+                RaiseSectionActive();
             }
+        }
+
+        // One bool per top-nav button (see MainWindow.xaml) - highlights whichever section is showing.
+        public bool IsHomeActive => _currentContent is HomeViewModel;
+        public bool IsRoutesActive => _currentContent is RoutesViewModel;
+        public bool IsAirportsActive => _currentContent is AirportsViewModel;
+        public bool IsAirlinersActive => _currentContent is AirlinersViewModel;
+        public bool IsAirlinesActive => _currentContent is AirlinesViewModel;
+        public bool IsManagementActive => _currentContent is ManagementViewModel;
+        public bool IsSettingsActive => _currentContent is SettingsViewModel;
+
+        private void RaiseSectionActive()
+        {
+            OnPropertyChanged(nameof(IsHomeActive));
+            OnPropertyChanged(nameof(IsRoutesActive));
+            OnPropertyChanged(nameof(IsAirportsActive));
+            OnPropertyChanged(nameof(IsAirlinersActive));
+            OnPropertyChanged(nameof(IsAirlinesActive));
+            OnPropertyChanged(nameof(IsManagementActive));
+            OnPropertyChanged(nameof(IsSettingsActive));
         }
 
         public string FormattedCurrentDate{ get => GameState.Instance.FormattedCurrentDate; }
@@ -70,9 +92,21 @@ namespace AeroDynasty.ViewModels
         public ICommand NavigateAirportsCommand { get; }
         public ICommand NavigateAirlinersCommand { get; }
         public ICommand NavigateAirlinesCommand { get; }
+        public ICommand NavigateManagementCommand { get; }
         public ICommand NavigateSettingsCommand { get; }
-        public ICommand PlayCommand { get; }
+        public ICommand SetSpeedCommand { get; }
         public ICommand PauseCommand { get; }
+
+        /// <summary>Current game speed (1/2/4/8) - used by the speed buttons to highlight whichever is active.</summary>
+        public int GameSpeed => GameState.Instance.GameSpeed;
+        public bool IsPaused => GameState.Instance.IsPaused;
+
+        // One bool per speed button (see MainWindow.xaml) - only "active" (highlighted) while actually
+        // playing at that speed, not while paused at whatever speed it'll resume at.
+        public bool IsSpeed1Active => !IsPaused && GameSpeed == 1;
+        public bool IsSpeed2Active => !IsPaused && GameSpeed == 2;
+        public bool IsSpeed4Active => !IsPaused && GameSpeed == 4;
+        public bool IsSpeed8Active => !IsPaused && GameSpeed == 8;
 
         public MainWindowViewModel()
         {
@@ -87,8 +121,9 @@ namespace AeroDynasty.ViewModels
             NavigateAirportsCommand = new RelayCommand(NavigateAirports);
             NavigateAirlinersCommand = new RelayCommand(NavigateAirliners);
             NavigateAirlinesCommand = new RelayCommand(NavigateAirlines);
+            NavigateManagementCommand = new RelayCommand(NavigateManagement);
             NavigateSettingsCommand = new RelayCommand(NavigateSettings);
-            PlayCommand = new RelayCommand(Play);
+            SetSpeedCommand = new RelayCommand(parameter => SetSpeed(Convert.ToInt32(parameter)));
             PauseCommand = new RelayCommand(Pause);
         }
 
@@ -100,11 +135,27 @@ namespace AeroDynasty.ViewModels
 
         private void NavigateRoutes()
         {
-            CurrentContent = new RoutesViewModel();
+            var content = new RoutesViewModel();
+            content.AirportOpenRequest += NavigateToAirport;
+            CurrentContent = content;
         }
         private void NavigateAirports()
         {
-            CurrentContent = new AirportsViewModel();
+            var content = new AirportsViewModel();
+            content.ShowMap();
+            CurrentContent = content;
+        }
+
+        /// <summary>
+        /// Cross-section navigation: switches to the Airports section already showing a specific
+        /// airport's detail page, e.g. in response to an airport marker being clicked on a map
+        /// hosted by a different section (only MainWindowViewModel can switch top-level sections).
+        /// </summary>
+        private void NavigateToAirport(Airport airport)
+        {
+            var content = new AirportsViewModel();
+            content.ShowAirport(airport);
+            CurrentContent = content;
         }
         private void NavigateAirliners()
         {
@@ -115,14 +166,21 @@ namespace AeroDynasty.ViewModels
             CurrentContent = new AirlinesViewModel();
         }
 
+        private void NavigateManagement()
+        {
+            var content = new ManagementViewModel();
+            content.ShowFinance();
+            CurrentContent = content;
+        }
+
         private void NavigateSettings()
         {
             CurrentContent = new SettingsViewModel();
         }
 
-        private void Play()
+        private void SetSpeed(int speed)
         {
-            GameState.Instance.PlayCommand.Execute(null);
+            GameState.Instance.SetSpeedCommand.Execute(speed);
         }
 
         private void Pause()
@@ -154,6 +212,15 @@ namespace AeroDynasty.ViewModels
                 OnPropertyChanged(nameof(FormattedCurrentDate)); // Notify that FormattedCurrentDate has changed
                 OnPropertyChanged(nameof(CurrentDayOfWeek));
                 OnPropertyChanged(nameof(CurrentFuelPrice)); // We know this changes daily, so we can request an update daily
+            }
+            else if (e.PropertyName == nameof(GameState.GameSpeed) || e.PropertyName == nameof(GameState.IsPaused))
+            {
+                OnPropertyChanged(nameof(GameSpeed));
+                OnPropertyChanged(nameof(IsPaused));
+                OnPropertyChanged(nameof(IsSpeed1Active));
+                OnPropertyChanged(nameof(IsSpeed2Active));
+                OnPropertyChanged(nameof(IsSpeed4Active));
+                OnPropertyChanged(nameof(IsSpeed8Active));
             }
         }
 

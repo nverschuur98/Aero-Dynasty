@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aero Dynasty — Management / Finance mockup</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap');
+
+  :root{
+    --bg:#363343;
+    --bg-radial-outer:#2f2d3a;
+    --panel:rgba(41,38,50,0.86);
+    --panel-solid:#292632;
+    --text:#E0E1DD;
+    --text-dim:rgba(224,225,221,0.55);
+    --text-faint:rgba(224,225,221,0.32);
+    --accent:#ED6A5A;      /* coral — separators, CTAs */
+    --secondary:#378495;   /* teal */
+    --income:#7AB688;      /* green */
+    --expense:#D38585;     /* red */
+    --light-overlay:rgba(224,225,221,0.10);
+    --hairline:rgba(224,225,221,0.14);
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:'Montserrat',-apple-system,Segoe UI,Roboto,sans-serif;
+    background:radial-gradient(circle at 50% 45%, var(--bg) 0%, var(--bg-radial-outer) 100%);
+    color:var(--text);
+    padding:22px;
+    min-height:100vh;
+    font-size:13px;
+  }
+  .frame{max-width:1200px;margin:0 auto;border:1px solid var(--hairline);background:rgba(0,0,0,0.12);}
+
+  /* ---- faux app chrome ---- */
+  .chrome{background:rgba(41,38,50,0.55);border-bottom:1px solid var(--hairline);}
+  .speedbar,.navbar{display:flex;justify-content:center;gap:2px;padding:6px 0;}
+  .speedbar{border-bottom:1px solid var(--hairline);}
+  .chip{
+    font-size:11px;font-weight:600;color:var(--text);
+    background:rgba(41,38,50,0.7);padding:5px 12px;border:none;letter-spacing:.02em;
+  }
+  .chip.on{background:var(--accent);color:#2f2d3a;}
+  .nav .chip.active{background:var(--accent);color:#2f2d3a;}
+  .nav .chip.dim{color:var(--text-dim);}
+
+  .footer{
+    display:flex;justify-content:space-between;align-items:center;
+    background:rgba(41,38,50,0.55);border-top:1px solid var(--hairline);
+    padding:8px 22px;font-size:11px;color:var(--accent);
+  }
+  .footer .mid{color:var(--text);font-weight:700;letter-spacing:.03em;}
+
+  /* ---- content: sidebar + page ---- */
+  .content{display:grid;grid-template-columns:minmax(190px,250px) 1fr;gap:0;padding:10px;}
+
+  .card{background:var(--panel);border:none;padding:10px 12px 14px;margin:5px;}
+  .card + .card{margin-top:0;}
+  .card-title{display:flex;align-items:center;gap:7px;font-weight:700;font-size:14px;padding-bottom:6px;}
+  .card-title .ico{width:14px;height:14px;background:var(--accent);
+    -webkit-mask:radial-gradient(circle at 50% 40%, #000 42%, transparent 44%);}
+  .sep{height:2px;background:var(--accent);margin-bottom:10px;}
+
+  /* sidebar buttons */
+  .sidebtn{
+    display:block;width:100%;text-align:left;border:none;
+    font-family:inherit;font-size:12px;font-weight:600;color:var(--text);
+    background:rgba(41,38,50,0.7);padding:8px 12px;margin:2px 0;letter-spacing:.02em;cursor:default;
+  }
+  .sidebtn.active{background:var(--accent);color:#2f2d3a;}
+  .sidebtn.muted{color:var(--text-dim);}
+  .sidenote{font-size:10px;color:var(--text-faint);margin-top:10px;line-height:1.5;}
+
+  .page-caption{font-size:11px;color:var(--text-dim);margin:-2px 0 12px;line-height:1.5;}
+  .tabrow{display:flex;gap:16px;font-size:11px;font-weight:600;margin:-2px 0 12px;}
+  .tabrow span{color:var(--text-faint);}
+  .tabrow span.active{color:var(--text);border-bottom:2px solid var(--accent);padding-bottom:3px;}
+
+  /* ---- the roll-up table ---- */
+  .tbl{width:100%;border-collapse:collapse;font-size:12px;}
+  .tbl th,.tbl td{padding:6px 10px;text-align:right;white-space:nowrap;}
+  .tbl th{
+    font-weight:600;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;
+    color:var(--text-dim);border-bottom:1px solid var(--hairline);
+  }
+  .tbl th:first-child,.tbl td:first-child{text-align:left;}
+  .tbl th.hi,.tbl td.hi{color:var(--text);background:rgba(224,225,221,0.05);}
+  .tbl tr{}
+  .tbl td.lbl{font-weight:600;}
+  .tbl tr.sub td.lbl{font-weight:400;color:var(--text-dim);padding-left:26px;}
+  .tbl tr.sub td{color:var(--text-dim);}
+  .tbl tr.section td{
+    font-weight:700;padding-top:12px;border-bottom:1px solid var(--hairline);
+    text-transform:uppercase;font-size:10.5px;letter-spacing:.05em;color:var(--text-dim);
+  }
+  .tbl tr.subtotal td{border-top:1px solid var(--hairline);font-weight:700;}
+  .tbl tr.total td{
+    border-top:2px solid var(--accent);border-bottom:2px solid var(--accent);
+    font-weight:700;font-size:13px;
+  }
+  .tbl tr.total td{padding-top:9px;padding-bottom:9px;}
+  .neg{color:var(--expense);}
+  .pos{color:var(--income);}
+  .na{color:var(--text-faint);}
+  .rowfoot{font-size:10px;color:var(--text-faint);margin-top:12px;line-height:1.6;}
+  .rowfoot b{color:var(--text-dim);font-weight:600;}
+
+  /* ---- research teaser ---- */
+  .research-wrap{margin:5px;}
+  .tree{position:relative;height:210px;background:rgba(41,38,50,0.4);border:1px dashed var(--hairline);margin-top:4px;overflow:hidden;}
+  .node{position:absolute;width:120px;padding:7px 8px;font-size:10.5px;font-weight:600;line-height:1.25;border:1.5px solid var(--text-faint);color:var(--text-dim);background:var(--panel-solid);}
+  .node.done{border-color:var(--accent);background:var(--accent);color:#2f2d3a;}
+  .node.avail{border-color:var(--secondary);color:var(--text);}
+  .node small{display:block;font-weight:400;font-size:9px;opacity:.8;}
+  .edge{position:absolute;height:1.5px;background:var(--text-faint);transform-origin:left center;}
+  .budget{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:11px;flex-wrap:wrap;}
+  .slider{appearance:none;-webkit-appearance:none;width:220px;height:4px;background:var(--light-overlay);outline:none;}
+  .slider::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:14px;height:14px;background:var(--accent);cursor:pointer;}
+  .pts{color:var(--secondary);font-weight:700;}
+  .legend{display:flex;gap:16px;font-size:10px;color:var(--text-dim);margin-top:10px;flex-wrap:wrap;}
+  .legend i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px;border:1.5px solid;}
+  .legend .l-done{background:var(--accent);border-color:var(--accent);}
+  .legend .l-avail{border-color:var(--secondary);}
+  .legend .l-lock{border-color:var(--text-faint);}
+
+  h1.mocktitle{font-size:12px;font-weight:600;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;margin:0 auto 12px;max-width:1200px;}
+  .divider-label{max-width:1200px;margin:26px auto 8px;font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;}
+</style>
+</head>
+<body>
+
+<h1 class="mocktitle">Mockup — Management section, Finance page &nbsp;·&nbsp; for confirmation, not final art</h1>
+
+<div class="frame">
+  <div class="chrome">
+    <div class="speedbar">
+      <button class="chip on">Pause</button>
+      <button class="chip">1x</button>
+      <button class="chip">2x</button>
+      <button class="chip">4x</button>
+      <button class="chip">8x</button>
+    </div>
+    <div class="navbar nav">
+      <button class="chip dim">Home</button>
+      <button class="chip">Routes</button>
+      <button class="chip">Airports</button>
+      <button class="chip">Airliners</button>
+      <button class="chip">Airlines</button>
+      <button class="chip active">Management</button>
+      <button class="chip">Settings</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- LEFT: section shell sidebar -->
+    <div>
+      <div class="card">
+        <div class="card-title"><span class="ico"></span>Management</div>
+        <div class="sep"></div>
+        <button class="sidebtn active">Finance</button>
+        <button class="sidebtn">Research</button>
+        <div class="sidenote">Same shell pattern as Airliners / Airports: a sidebar of section
+          buttons swapping the page on the right. Finance is the default page.</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Finance page -->
+    <div>
+      <div class="card">
+        <div class="card-title"><span class="ico"></span>Finance</div>
+        <div class="sep"></div>
+
+        <div class="tabrow">
+          <span class="active">Income statement</span>
+          <span>Cash flow &nbsp;·&nbsp; later</span>
+          <span>Balance sheet &nbsp;·&nbsp; later</span>
+        </div>
+
+        <div class="page-caption">
+          Rolled up from every scheduled flight across all routes, plus company-level costs.
+          Snapshot — each column fills in as that month closes.
+        </div>
+
+        <div style="overflow-x:auto;">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>Line</th>
+              <th class="hi">YTD</th>
+              <th class="hi">Current&nbsp;month</th>
+              <th>Jul&nbsp;'59</th>
+              <th>Jun&nbsp;'59</th>
+              <th>May&nbsp;'59</th>
+              <th>Apr&nbsp;'59</th>
+              <th>Mar&nbsp;'59</th>
+              <th>Feb&nbsp;'59</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="lbl">Ticket income</td>
+              <td class="hi">$4,548,000</td><td class="hi">$579,700</td>
+              <td>$607,000</td><td>$591,000</td><td>$564,000</td><td>$543,000</td><td>$522,000</td><td>$511,800</td>
+            </tr>
+            <tr class="sub">
+              <td class="lbl">Economy</td>
+              <td class="hi">$3,010,000</td><td class="hi">$384,000</td>
+              <td>$402,000</td><td>$391,000</td><td>$372,000</td><td>$356,000</td><td>$341,000</td><td>$333,000</td>
+            </tr>
+            <tr class="sub">
+              <td class="lbl">Premium Economy</td>
+              <td class="hi">$322,000</td><td class="hi">$41,000</td>
+              <td>$43,500</td><td>$42,000</td><td>$40,000</td><td>$38,500</td><td>$37,000</td><td>$36,500</td>
+            </tr>
+            <tr class="sub">
+              <td class="lbl">Business</td>
+              <td class="hi">$764,000</td><td class="hi">$96,500</td>
+              <td>$101,000</td><td>$99,000</td><td>$95,000</td><td>$92,500</td><td>$90,000</td><td>$89,000</td>
+            </tr>
+            <tr class="sub">
+              <td class="lbl">First</td>
+              <td class="hi">$452,000</td><td class="hi">$58,200</td>
+              <td>$60,500</td><td>$59,000</td><td>$57,000</td><td>$55,500</td><td>$54,000</td><td>$53,300</td>
+            </tr>
+
+            <tr>
+              <td class="lbl">Airliner costs</td>
+              <td class="hi neg">-$1,331,000</td><td class="hi neg">-$168,000</td>
+              <td class="neg">-$171,000</td><td class="neg">-$170,000</td><td class="neg">-$167,000</td><td class="neg">-$166,000</td><td class="neg">-$164,000</td><td class="neg">-$163,000</td>
+            </tr>
+            <tr>
+              <td class="lbl">Fuel costs</td>
+              <td class="hi neg">-$1,187,000</td><td class="hi neg">-$152,400</td>
+              <td class="neg">-$158,000</td><td class="neg">-$155,000</td><td class="neg">-$150,000</td><td class="neg">-$147,000</td><td class="neg">-$144,000</td><td class="neg">-$142,000</td>
+            </tr>
+
+            <tr class="subtotal">
+              <td class="lbl">Route result</td>
+              <td class="hi">$2,030,000</td><td class="hi">$259,300</td>
+              <td>$278,000</td><td>$266,000</td><td>$247,000</td><td>$230,000</td><td>$214,000</td><td>$206,800</td>
+            </tr>
+
+            <tr class="section">
+              <td>Company costs</td>
+              <td class="hi neg">-$468,000</td><td class="hi neg">-$60,000</td>
+              <td class="neg">-$60,000</td><td class="neg">-$60,000</td><td class="neg">-$60,000</td><td class="neg">-$57,000</td><td class="neg">-$57,000</td><td class="neg">-$57,000</td>
+            </tr>
+            <tr class="sub">
+              <td class="lbl">Research costs</td>
+              <td class="hi neg">-$468,000</td><td class="hi neg">-$60,000</td>
+              <td class="neg">-$60,000</td><td class="neg">-$60,000</td><td class="neg">-$60,000</td><td class="neg">-$57,000</td><td class="neg">-$57,000</td><td class="neg">-$57,000</td>
+            </tr>
+            <tr class="sub">
+              <td class="lbl">Staff costs <span class="na">· later</span></td>
+              <td class="hi na">—</td><td class="hi na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td>
+            </tr>
+            <tr class="sub">
+              <td class="lbl">Loan costs <span class="na">· later</span></td>
+              <td class="hi na">—</td><td class="hi na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td>
+            </tr>
+            <tr class="sub">
+              <td class="lbl">Leasing costs <span class="na">· suggested</span></td>
+              <td class="hi na">—</td><td class="hi na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td>
+            </tr>
+            <tr class="sub">
+              <td class="lbl">Marketing &amp; sales <span class="na">· suggested</span></td>
+              <td class="hi na">—</td><td class="hi na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td>
+            </tr>
+            <tr class="sub">
+              <td class="lbl">Overhead / admin <span class="na">· suggested</span></td>
+              <td class="hi na">—</td><td class="hi na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td>
+            </tr>
+            <tr class="sub">
+              <td class="lbl">Landing &amp; slot fees <span class="na">· suggested</span></td>
+              <td class="hi na">—</td><td class="hi na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td><td class="na">—</td>
+            </tr>
+
+            <tr class="total">
+              <td class="lbl">Net result</td>
+              <td class="hi">$1,562,000</td><td class="hi">$199,300</td>
+              <td>$218,000</td><td>$206,000</td><td>$187,000</td><td>$173,000</td><td>$157,000</td><td>$149,800</td>
+            </tr>
+            <tr>
+              <td class="lbl">Margin</td>
+              <td class="hi">34.3%</td><td class="hi">34.4%</td>
+              <td>35.9%</td><td>34.9%</td><td>33.2%</td><td>31.9%</td><td>30.1%</td><td>29.3%</td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+
+        <div class="rowfoot">
+          <b>—</b> = cost line planned, no simulation behind it yet (Staff / Loan first, then the suggested lines as you decide).<br>
+          <b>In the app:</b> trailing <b>12</b> completed months are shown after YTD / Current month (6 shown here for width). Same
+          <code>StatTableRow</code> + <code>StatisticsDataGridStyle</code> the Route detail page already uses.<br>
+          <b>Route result</b> is today's per-route <code>Balance</code> summed over every flight. <b>Net result</b> = Route result + Company costs.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>$4,120,540<br><span style="font-size:10px;">$0.26 / L</span></span>
+    <span class="mid">Trans-Ocean Airways</span>
+    <span>14-Aug-1959<br><span style="font-size:10px;">Friday</span></span>
+  </div>
+</div>
+
+
+<div class="divider-label">↓ Research page — later phase, rough preview of where it goes (not for confirmation now)</div>
+
+<div class="frame research-wrap">
+  <div class="card" style="margin:10px;">
+    <div class="card-title"><span class="ico"></span>Technology Tree</div>
+    <div class="sep"></div>
+
+    <div class="budget">
+      <span>Monthly research budget</span>
+      <input class="slider" type="range" min="0" max="100" value="42" aria-label="research budget">
+      <span>$60,000 / mo</span>
+      <span style="margin-left:auto;">Research points: <span class="pts">1,240</span> &nbsp;(+310 / mo)</span>
+    </div>
+
+    <div class="tree">
+      <!-- edges -->
+      <div class="edge" style="left:132px;top:41px;width:70px;"></div>
+      <div class="edge" style="left:132px;top:41px;width:74px;transform:rotate(34deg);"></div>
+      <div class="edge" style="left:132px;top:112px;width:70px;"></div>
+      <div class="edge" style="left:264px;top:41px;width:70px;"></div>
+      <div class="edge" style="left:264px;top:112px;width:74px;transform:rotate(-30deg);"></div>
+
+      <div class="node done"  style="left:8px;  top:22px;">Economy class<small>researched</small></div>
+      <div class="node done"  style="left:8px;  top:96px;">Onboard drinks<small>researched</small></div>
+      <div class="node avail" style="left:140px;top:16px;">Business class<small>ready · 1,200 pts</small></div>
+      <div class="node avail" style="left:140px;top:92px;">Onboard food<small>ready · 600 pts</small></div>
+      <div class="node"       style="left:140px;top:150px;">Recliner seats<small>needs Economy class</small></div>
+      <div class="node"       style="left:272px;top:16px;">First class<small>locked · from 1958</small></div>
+      <div class="node"       style="left:272px;top:96px;">Full meals<small>needs Onboard food</small></div>
+    </div>
+
+    <div class="legend">
+      <span><i class="l-done"></i>Researched</span>
+      <span><i class="l-avail"></i>Available to research now</span>
+      <span><i class="l-lock"></i>Locked (needs a predecessor / a later year)</span>
+    </div>
+    <div class="rowfoot">
+      Sideways tree, roots on the left, columns ≈ era. Nodes cost research points (not cash). A node
+      past its "expected" year that you haven't researched drags reputation. Full node list is in
+      <code>AeroDynasty.AI/context/technology.md</code>.
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

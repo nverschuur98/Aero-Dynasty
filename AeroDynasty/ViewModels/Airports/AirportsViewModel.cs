@@ -1,5 +1,6 @@
 ﻿using AeroDynasty.Core.Models.AirportModels;
 using AeroDynasty.Core.Utilities;
+using AeroDynasty.WPF.Views.Form;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -12,11 +13,14 @@ namespace AeroDynasty.ViewModels.Airports
 {
     public class AirportsViewModel : _BaseViewModel
     {
+        private const string FilterAll = "All";
+        private const string FilterDomestic = "Domestic";
+
         // Private vars
         private ICollectionView _airports;
         private string _searchString;
-        private ICollectionView _airportsDomestic;
-        private string _searchStringDomestic;
+        private string _selectedFilter = FilterAll;
+        private readonly HashSet<Airport> _domestic;
 
         // Public vars
         public ICollectionView Airports
@@ -40,24 +44,17 @@ namespace AeroDynasty.ViewModels.Airports
             }
         }
 
-        public ICollectionView AirportsDomestic
-        {
-            get => _airportsDomestic;
-            private set
-            {
-                _airportsDomestic = value;
-                OnPropertyChanged(nameof(AirportsDomestic));
-            }
-        }
+        /// <summary>The All / Domestic buttons beside the search field, each with its count.</summary>
+        public IReadOnlyList<FilterOption> Filters { get; }
 
-        public string SearchStringDomestic
+        public string SelectedFilter
         {
-            get => _searchStringDomestic;
+            get => _selectedFilter;
             set
             {
-                _searchStringDomestic = value;
-                OnPropertyChanged(nameof(SearchStringDomestic));
-                AirportsDomestic.Refresh();
+                _selectedFilter = value;
+                OnPropertyChanged(nameof(SelectedFilter));
+                Airports.Refresh();
             }
         }
 
@@ -70,15 +67,24 @@ namespace AeroDynasty.ViewModels.Airports
         {
             //Get all airports
             Airports = Airport.GetAirports();
-            Airports.Filter = FilterAirports;
 
-            //Get all domestic airports
-            AirportsDomestic = Airport.GetAirports(a => a.Country == GameData.Instance.UserData.Airline.Country);
-            AirportsDomestic.Filter = FilterAirportsDomestic;
+            // Which of them are domestic, worked out once.
+            // Same-nation test rather than Country identity: an airline's Country is one entry (Lufthansa =
+            // Germany) while the area timeline can move its home areas onto other entries (West/East
+            // Germany 1949-1990) - see known_bugs #42.
+            List<Airport> all = Airports.Cast<Airport>().ToList();
+            _domestic = new HashSet<Airport>(all.Where(a => AeroDynasty.Core.Models.Core.AreaChangeManager.IsSameNation(a.Country, GameData.Instance.UserData.Airline.Country)));
+
+            Filters = new List<FilterOption>
+            {
+                new FilterOption(FilterAll, $"All · {all.Count:N0}"),
+                new FilterOption(FilterDomestic, $"Domestic · {_domestic.Count:N0}")
+            };
+
+            Airports.Filter = FilterAirports;
 
             // Apply sorting by Name (ascending)
             Airports.SortDescriptions.Add(new SortDescription(nameof(Airport.Name), ListSortDirection.Ascending));
-            AirportsDomestic.SortDescriptions.Add(new SortDescription(nameof(Airport.Name), ListSortDirection.Ascending));
 
             // Bind commands
             OpenAirportCommand = new RelayCommand(OpenAirport);
@@ -92,6 +98,11 @@ namespace AeroDynasty.ViewModels.Airports
                 return false;
             }
 
+            if (_selectedFilter == FilterDomestic && !_domestic.Contains(airport))
+            {
+                return false;
+            }
+
             if (string.IsNullOrEmpty(SearchString))
             {
                 return true;
@@ -101,23 +112,6 @@ namespace AeroDynasty.ViewModels.Airports
                    airport.IATA?.IndexOf(SearchString, StringComparison.InvariantCultureIgnoreCase) >= 0 ||
                    airport.ICAO?.IndexOf(SearchString, StringComparison.InvariantCultureIgnoreCase) >= 0 ||
                    airport.Country?.Name?.IndexOf(SearchString, StringComparison.InvariantCultureIgnoreCase) >= 0;
-        }
-
-        private bool FilterAirportsDomestic(object item)
-        {
-            if (!(item is Airport airport))
-            {
-                return false;
-            }
-
-            if (string.IsNullOrEmpty(SearchStringDomestic))
-            {
-                return true;
-            }
-
-            return airport.Name?.IndexOf(SearchStringDomestic, StringComparison.InvariantCultureIgnoreCase) >= 0 ||
-                   airport.IATA?.IndexOf(SearchStringDomestic, StringComparison.InvariantCultureIgnoreCase) >= 0 ||
-                   airport.ICAO?.IndexOf(SearchStringDomestic, StringComparison.InvariantCultureIgnoreCase) >= 0;
         }
 
         // Public funcs

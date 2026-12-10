@@ -28,6 +28,50 @@ namespace AeroDynasty.WPF.Views.Form
                     0.0,
                     FrameworkPropertyMetadataOptions.BindsTwoWayByDefault));
 
+        /// <summary>How much one click of the up/down stepper moves the value. 0 (the default) = no stepper shown.</summary>
+        public static readonly DependencyProperty StepProperty =
+            DependencyProperty.Register(
+                nameof(Step),
+                typeof(double),
+                typeof(PriceInput),
+                new PropertyMetadata(0.0, OnStepChanged));
+
+        /// <summary>Lowest value the stepper will go down to.</summary>
+        public static readonly DependencyProperty MinimumProperty =
+            DependencyProperty.Register(
+                nameof(Minimum),
+                typeof(double),
+                typeof(PriceInput),
+                new PropertyMetadata(0.0));
+
+        public double Step
+        {
+            get { return (double)GetValue(StepProperty); }
+            set { SetValue(StepProperty, value); }
+        }
+
+        public double Minimum
+        {
+            get { return (double)GetValue(MinimumProperty); }
+            set { SetValue(MinimumProperty, value); }
+        }
+
+        private static void OnStepChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (d is PriceInput input && input.StepperHost != null)
+                input.StepperHost.Visibility = input.Step > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void StepUp_Click(object sender, RoutedEventArgs e)
+        {
+            Value = Math.Round(Value + Step, 2);
+        }
+
+        private void StepDown_Click(object sender, RoutedEventArgs e)
+        {
+            Value = Math.Round(Math.Max(Minimum, Value - Step), 2);
+        }
+
         // Public properties
         public string Label
         {

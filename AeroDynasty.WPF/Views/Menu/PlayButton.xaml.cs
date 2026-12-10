@@ -16,12 +16,18 @@ using System.Windows.Shapes;
 namespace AeroDynasty.WPF.Views.Menu
 {
     /// <summary>
-    /// Interaction logic for MenuButton.xaml
+    /// Interaction logic for PlayButton.xaml
     /// </summary>
     public partial class PlayButton : UserControl
     {
         public static readonly DependencyProperty CommandProperty = DependencyProperty.Register("Command", typeof(ICommand), typeof(PlayButton), new PropertyMetadata(null));
+        public static readonly DependencyProperty CommandParameterProperty = DependencyProperty.Register("CommandParameter", typeof(object), typeof(PlayButton), new PropertyMetadata(null));
         public static readonly DependencyProperty LabelProperty = DependencyProperty.Register("Label", typeof(string), typeof(PlayButton), new PropertyMetadata(null));
+
+        // True for whichever speed button matches the game's current speed (see MainWindow.xaml's
+        // speed buttons) - kept persistently highlighted, not just on hover, so it's clear at a glance
+        // which speed is active.
+        public static readonly DependencyProperty IsActiveProperty = DependencyProperty.Register("IsActive", typeof(bool), typeof(PlayButton), new PropertyMetadata(false));
 
         public ICommand Command
         {
@@ -29,10 +35,22 @@ namespace AeroDynasty.WPF.Views.Menu
             set { SetValue(CommandProperty, value); }
         }
 
+        public object CommandParameter
+        {
+            get { return GetValue(CommandParameterProperty); }
+            set { SetValue(CommandParameterProperty, value); }
+        }
+
         public string Label
         {
             get { return (string)GetValue(LabelProperty); }
             set { SetValue(LabelProperty, value); }
+        }
+
+        public bool IsActive
+        {
+            get { return (bool)GetValue(IsActiveProperty); }
+            set { SetValue(IsActiveProperty, value); }
         }
 
         public PlayButton()

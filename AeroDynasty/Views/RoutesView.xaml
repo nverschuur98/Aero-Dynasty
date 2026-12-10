@@ -23,9 +23,9 @@
 
                 <Page:WrapperTitle Title="Routes" Grid.Row="0" />
                 <StackPanel Orientation="Vertical" Grid.Row="1" Margin="0,3">
-                    <Menu:MenuButton Label="Routes" Command="{Binding NavigateRoutesCommand}" Margin="0,1"/>
-                    <Menu:MenuButton Label="Create Route" Command="{Binding NavigateNewRouteCommand}" Margin="0,1" />
-                    <Menu:MenuButton Label="Route Statistics" Command="" Margin="0,1" IsEnabled="False"/>
+                    <Menu:NavButton Label="Routes" Command="{Binding NavigateRoutesCommand}" IsActive="{Binding IsRoutesListActive}" Orientation="Vertical" Margin="0,1"/>
+                    <Menu:NavButton Label="Create Route" Command="{Binding NavigateNewRouteCommand}" IsActive="{Binding IsNewRouteActive}" Orientation="Vertical" Margin="0,1"/>
+                    <Menu:NavButton Label="Route Statistics" Orientation="Vertical" Margin="0,1" IsEnabled="False"/>
                 </StackPanel>
             </Grid>
         </Page:Wrapper>

@@ -1,0 +1,18 @@
+<UserControl x:Class="AeroDynasty.Views.Shared.ConfirmationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:AeroDynasty.Views.Shared"
+             xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu;assembly=AeroDynasty.WPF"
+             mc:Ignorable="d"
+             d:DesignHeight="120" d:DesignWidth="320">
+    <StackPanel MinWidth="280" MaxWidth="360">
+        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontFamily="Montserrat" Foreground="{StaticResource LightAccentBrush}" Margin="5"/>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="5,10,5,0">
+            <Menu:MenuButton Label="{Binding ConfirmLabel}" Command="{Binding ConfirmCommand}" Margin="0,0,5,0"/>
+            <Menu:MenuButton Label="Cancel" Command="{Binding CancelCommand}"/>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

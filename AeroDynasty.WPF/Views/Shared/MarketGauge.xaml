@@ -1,0 +1,34 @@
+<UserControl x:Class="AeroDynasty.WPF.Views.Shared.MarketGauge"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="44" d:DesignWidth="260">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="20"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Bar and markers are drawn in code (MarketGauge.Redraw) from the value DPs. -->
+        <Canvas x:Name="GaugeCanvas" Grid.Row="0" SizeChanged="GaugeCanvas_SizeChanged"/>
+
+        <Grid Grid.Row="1" Margin="0,4,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" FontFamily="Montserrat" FontSize="10" Opacity="0.55"
+                       Foreground="{StaticResource LightAccentBrush}"
+                       Text="{Binding LowText, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+            <TextBlock Grid.Column="1" FontFamily="Montserrat" FontSize="10" Opacity="0.8" HorizontalAlignment="Center"
+                       Foreground="{StaticResource LightAccentBrush}"
+                       Text="{Binding MarketText, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+            <TextBlock Grid.Column="2" FontFamily="Montserrat" FontSize="10" Opacity="0.55" HorizontalAlignment="Right"
+                       Foreground="{StaticResource LightAccentBrush}"
+                       Text="{Binding HighText, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+        </Grid>
+    </Grid>
+</UserControl>

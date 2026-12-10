@@ -1,4 +1,6 @@
-﻿using AeroDynasty.Core.Models;
+﻿using AeroDynasty.Core.Enums;
+using AeroDynasty.Core.Models;
+using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.AirportModels;
 using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Models.RouteModels;
@@ -16,11 +18,78 @@ namespace AeroDynasty.Core.Utilities
 {
     internal class GameTasks
     {
+        // Cabin-class demand cascade, used by CalculateRouteExecutions. High to low, never reverses -
+        // "first class might travel business, and even a lower percentage will travel in economy, the
+        // other way round won't exist." Referenced explicitly rather than relying on
+        // CabinClass's ordinal/reverse-iteration, so this stays correct even if that enum is reordered.
+        private static readonly CabinClass[] _cascadeOrder = { CabinClass.First, CabinClass.Business, CabinClass.PremiumEconomy, CabinClass.Economy };
+
+        // What fraction of a city pair's total daily demand wants each class before any cascading -
+        // loosely plausible, not derived from real data. Retune freely.
+        // internal (was private) so RouteMarketAnalysis can show "estimated demand per cabin" from the
+        // very same table the simulation uses, rather than keeping a second copy that could drift.
+        internal static readonly Dictionary<CabinClass, double> _classDemandShare = new Dictionary<CabinClass, double>
+        {
+            { CabinClass.Economy, 0.70 },
+            { CabinClass.PremiumEconomy, 0.15 },
+            { CabinClass.Business, 0.10 },
+            { CabinClass.First, 0.05 },
+        };
+
         internal static async Task TestTask()
         {
             Console.WriteLine("Entering Test Task");
             await Task.Delay(900);
             Console.WriteLine("Finished Test Task");
+        }
+
+        /// <summary>
+        /// Runs processItem over every item in parallel Task.Run batches (split across
+        /// Environment.ProcessorCount cores) - but only once there's enough items to be worth
+        /// Task.Run's own scheduling overhead. Below minItemsToParallelize, everything just runs
+        /// sequentially on the calling task instead.
+        ///
+        /// This matters a lot more here than it would in most apps: the game loop bursts a handful of
+        /// Task.Run calls every single simulated day (route execution batching, route demand
+        /// recalculation, etc.) and then goes idle until the next tick - a bursty, not sustained, load
+        /// pattern. When a burst needs more worker threads than are currently warm, the CLR ThreadPool
+        /// injects new ones at a deliberately throttled rate (its "hill-climbing" algorithm adds
+        /// roughly one thread every several hundred ms, to avoid a thread-explosion under a genuine
+        /// sustained spike) - which was measured costing 400-500ms on a day with only 4 route-groups
+        /// to process, i.e. almost entirely scheduling overhead, not actual work. App.xaml.cs now
+        /// pre-warms the pool at startup so that shouldn't bite any more regardless, but avoiding the
+        /// fan-out for genuinely small workloads is the other, complementary half of the fix - it's
+        /// also just faster on its own merits (no thread hop at all) for the common case of a handful
+        /// of items, which is most days for most of this game's realistic early-to-mid-game route
+        /// counts.
+        /// </summary>
+        private static async Task RunBatched<T>(IReadOnlyList<T> items, Action<T> processItem, int minItemsToParallelize = 8)
+        {
+            if (items.Count == 0)
+                return;
+
+            if (items.Count < minItemsToParallelize)
+            {
+                foreach (T item in items)
+                    processItem(item);
+                return;
+            }
+
+            int logicalCores = Environment.ProcessorCount;
+            int batchSize = Math.Max(1, items.Count / logicalCores);
+            var tasks = new List<Task>();
+
+            for (int i = 0; i < items.Count; i += batchSize)
+            {
+                List<T> batch = items.Skip(i).Take(batchSize).ToList();
+                tasks.Add(Task.Run(() =>
+                {
+                    foreach (T item in batch)
+                        processItem(item);
+                }));
+            }
+
+            await Task.WhenAll(tasks);
         }
 
         /// <summary>
@@ -43,13 +112,14 @@ namespace AeroDynasty.Core.Utilities
             if (routeDemands == null || routeDemands.Count == 0)
                 return;
 
-            // Collect all RouteLegs that have flights today, with their parent Route
+            // Collect all RouteLegs that have flights today, with their parent Route and RouteSchedule
+            // (the specific flight this leg belongs to - needed to update its own Statistics, see below)
             var allRouteLegs = GameData.Instance.Routes
                 .SelectMany(route => route.ScheduledFlights, (route, schedule) => new { Route = route, Schedule = schedule })
-                .SelectMany(rs => new List<(Route Route, RouteLeg Leg)>
+                .SelectMany(rs => new List<(Route Route, RouteSchedule Schedule, RouteLeg Leg)>
                 {
-            (rs.Route, rs.Schedule.Outbound),
-            (rs.Route, rs.Schedule.Inbound)
+            (rs.Route, rs.Schedule, rs.Schedule.Outbound),
+            (rs.Route, rs.Schedule, rs.Schedule.Inbound)
                 })
                 .Where(rl => rl.Leg.ArrivalDay == currentDay)
                 .ToList();
@@ -59,85 +129,168 @@ namespace AeroDynasty.Core.Utilities
                 .GroupBy(rl => (rl.Leg.Origin, rl.Leg.Destination))
                 .ToList();
 
-            // Get the number of logical processors (cores + virtual cores)
-            int logicalCores = Environment.ProcessorCount;
+            // Snapshot into a lookup ONCE per day, under one brief lock, scoped to only the pairs
+            // today's groups actually need - not a lock+O(n) linear FirstOrDefault scan PER
+            // route-group (which used to serialize every one of the day's parallel batches against
+            // every other batch for that one step - see RunBatched's own doc comment for the specific
+            // regression this caused), and not an unscoped dictionary over the *entire* RouteDemands
+            // list either (RouteDemands represents world-wide demand across every active airport
+            // pair, which can be far larger than the handful of pairs this specific airline actually
+            // flies - building a full dictionary from it every single day would mean this method's
+            // cost keeps growing with the size of the game world even though the actual work here
+            // doesn't). neededKeys is cheap to build (groupedLegs is already small) and turns the one
+            // remaining full-list pass into "check membership in a small set" per item rather than
+            // "hash and insert every item into a dictionary nobody but a few entries of will ever be
+            // read from". A persistent, incrementally-maintained index would remove even this one
+            // full-list pass, which is worth reconsidering if RouteDemands ever grows large enough
+            // for even this scoped scan to matter - not needed for the regression actually reported.
+            HashSet<(Airport, Airport)> neededKeys = new HashSet<(Airport, Airport)>(groupedLegs.Select(g => g.Key));
+            Dictionary<(Airport, Airport), RouteDemand> routeDemandLookup;
 
-            // Define batch size (dividing RouteLegs over logical cores)
-            int batchSize = Math.Max(1, groupedLegs.Count / logicalCores);
-
-            // Create tasks for each batch
-            var tasks = new List<Task>();
-
-            // Split the grouped legs into batches and process each batch in parallel
-            for (int i = 0; i < groupedLegs.Count; i += batchSize)
+            lock (routeDemands)
             {
-                var batch = groupedLegs.Skip(i).Take(batchSize).ToList(); // This is the subset of the grouped legs to process
-                tasks.Add(Task.Run(() =>
-                {
-                    foreach (var group in batch)
-                    {
-                        int localDemand = 0;
-
-                        // Ensure routeDemands is not null
-                        if (routeDemands == null)
-                        {
-                            throw new InvalidOperationException("routeDemands is not set.");
-                        }
-
-                        // Get the corresponding RouteDemand object, or null if not found
-                        RouteDemand routeDemand = routeDemands.FirstOrDefault(rd =>
-                            rd.Origin == group.Key.Origin && rd.Destination == group.Key.Destination);
-
-                        // If routeDemand is found, get the demand for the current day; otherwise, localDemand remains 0
-                        if (routeDemand != null)
-                            localDemand = routeDemand[currentDay]; // Local copy of available demand
-
-#if DEBUG
-                        Console.WriteLine($"{currentDay} - {group.Key.Origin.ICAO}-{group.Key.Destination.ICAO} - Total Demand: {localDemand}");
-#endif
-
-                        // Sort RouteLegs by some priority (e.g., largest airline reputation first)
-                        var sortedLegs = group.OrderByDescending(r => r.Route.Owner.Reputation);
-
-                        foreach (var (route, leg) in sortedLegs)
-                        {
-                            // Determine seat availability
-                            int legSeatAvailability = leg.AssignedAirliner.Model.maxPax;
-                            // Determine how many passengers can be filled on this flight
-                            int filledPassengers = Math.Min(localDemand, legSeatAvailability);
-                            // Subtract from the local available demand
-                            localDemand -= filledPassengers;
-
-                            // Calculate revenue and cost
-                            Price ticketIncome = filledPassengers * route.TicketPrice;
-
-                            Price fuelCosts = new Price(route.Distance * leg.AssignedAirliner.Model.FuelConsumptionRate * currentFuelPrice) * -1; // Costs
-                            Price airlinerCosts = new Price(1000) *-1; // Costs
-
-                            Price cost = fuelCosts + airlinerCosts;
-                            Price balance = ticketIncome + cost;
-
-                            // Update route statistics
-                            route.RouteStatistics.UpdateCurrentMonth(currentDate, ticketIncome, airlinerCosts, fuelCosts, filledPassengers, legSeatAvailability);
-
-                            // Update airline balance
-                            route.Owner.addCash(balance);
-
-#if DEBUG
-                            Console.WriteLine($"{currentDay} - {leg.Origin.ICAO}-{leg.Destination.ICAO} - Departure: {leg.DepartureTime}, Pax: {filledPassengers}, Profit: {ticketIncome + cost}, Demand left: {localDemand}");
-#endif
-                        }
-                    }
-                }));
+                routeDemandLookup = routeDemands
+                    .Where(rd => rd != null && rd.Origin != null && rd.Destination != null && neededKeys.Contains((rd.Origin, rd.Destination)))
+                    .GroupBy(rd => (rd.Origin, rd.Destination))
+                    .ToDictionary(g => g.Key, g => g.First());
             }
 
-            // Wait for all tasks to complete
-            await Task.WhenAll(tasks);
+            // See RunBatched's own doc comment - this only actually spins up Task.Run batches once
+            // there's enough groups to be worth it (8+ by default), which most days, for most of this
+            // game's realistic route counts, there aren't. That's the fix for the specific case
+            // reported ("4 groups completed in 501 ms"): 4 groups now just runs sequentially, with no
+            // thread-hop overhead at all.
+            await RunBatched(groupedLegs, group => ProcessRouteGroup(group, currentDay, currentDate, currentFuelPrice, routeDemandLookup));
 
 #if DEBUG
             stopwatch.Stop();
-            Console.WriteLine($"CalculateRouteExecutions completed in {stopwatch.ElapsedMilliseconds} ms");
+
+            // Debug.WriteLine (shows in Visual Studio's Output window) rather than Console.WriteLine
+            // (invisible in a normal run - no console attached) - only above a threshold, same
+            // reasoning as GameState's own tick-timing log, so this doesn't add a line for every
+            // single one of a year's 365 days when it's running fine.
+            if (stopwatch.ElapsedMilliseconds > 20)
+                Debug.WriteLine($"[GameTasks] CalculateRouteExecutions: {groupedLegs.Count} groups completed in {stopwatch.ElapsedMilliseconds} ms.");
 #endif
+        }
+
+        /// <summary>
+        /// One (Origin, Destination) city-pair's worth of a day's simulation - the demand cascade
+        /// across all 4 cabin classes, then writing each leg's boarding results into its own
+        /// Statistics and the owning airline's cash balance. Extracted out of CalculateRouteExecutions
+        /// so it can be handed to RunBatched as a plain per-item action instead of being written
+        /// inline inside a Task.Run closure.
+        /// </summary>
+        private static void ProcessRouteGroup(
+            IGrouping<(Airport Origin, Airport Destination), (Route Route, RouteSchedule Schedule, RouteLeg Leg)> group,
+            DayOfWeek currentDay, DateTime currentDate, double currentFuelPrice,
+            Dictionary<(Airport, Airport), RouteDemand> routeDemandLookup)
+        {
+            int totalDemand = 0;
+
+            // O(1), unlocked - routeDemandLookup is a private snapshot built once by the caller,
+            // never mutated afterward, so no other thread (or task) can be modifying it while this
+            // reads it.
+            routeDemandLookup.TryGetValue((group.Key.Origin, group.Key.Destination), out RouteDemand routeDemand);
+
+            // If routeDemand is found, get the demand for the current day; otherwise, totalDemand remains 0
+            if (routeDemand != null)
+                totalDemand = routeDemand[currentDay];
+
+#if DEBUG
+            Console.WriteLine($"{currentDay} - {group.Key.Origin.ICAO}-{group.Key.Destination.ICAO} - Total Demand: {totalDemand}");
+#endif
+
+            List<(Route Route, RouteSchedule Schedule, RouteLeg Leg)> legs = group.ToList();
+
+            // Every leg's own per-class results, built up across the cascade below and only written
+            // to Statistics/cash once, after all 4 classes are resolved.
+            Dictionary<RouteLeg, Dictionary<CabinClass, ClassBoardingResult>> classResultsByLeg =
+                legs.ToDictionary(l => l.Leg, l => new Dictionary<CabinClass, ClassBoardingResult>());
+
+            // Cascade high to low: each class's own base share of the pool, plus whatever the class
+            // above it couldn't place (nobody offered it, or it was oversold), split proportionally
+            // (not winner-take-all) among this leg-group's competitors that actually offer the class -
+            // weighted by how strong each competitor's reputation is, specifically for this class as
+            // well as overall, so a carrier can't dominate a class purely on general prestige or vice
+            // versa.
+            double carryOver = 0;
+
+            foreach (CabinClass cabinClass in _cascadeOrder)
+            {
+                double pool = totalDemand * _classDemandShare[cabinClass] + carryOver;
+
+                List<(Route Route, RouteSchedule Schedule, RouteLeg Leg)> eligible = legs
+                    .Where(l => l.Route.IsClassEnabled(cabinClass) && l.Leg.AssignedAirliner.GetSeats(cabinClass) > 0)
+                    .ToList();
+
+                if (eligible.Count == 0)
+                {
+                    // Nobody offers this class on this city pair today - the whole pool cascades down
+                    // rather than being lost, same as an oversold pool would.
+                    carryOver = pool;
+                    continue;
+                }
+
+                Dictionary<(Route, RouteSchedule, RouteLeg), double> scores = eligible.ToDictionary(l => l, l =>
+                {
+                    // Effective overall reputation is the earned value minus the "outdated technology"
+                    // drag (0 for AI airlines in v1 - see ResearchManager.GetOutdatedTechDrag), so
+                    // falling behind on expected-date research actually costs demand share here.
+                    double overall = Math.Max(0.0, l.Route.Owner.OverallReputation.Value - ResearchManager.GetOutdatedTechDrag(l.Route.Owner));
+                    double classReputation = l.Route.Owner.GetReputation(cabinClass).Value;
+                    return Math.Sqrt(overall * overall + classReputation * classReputation);
+                });
+                double totalScore = scores.Values.Sum();
+                double totalFilled = 0;
+
+                foreach (var eligibleLeg in eligible)
+                {
+                    int seats = eligibleLeg.Leg.AssignedAirliner.GetSeats(cabinClass);
+                    double share = totalScore > 0 ? pool * (scores[eligibleLeg] / totalScore) : 0;
+                    double priceAdjusted = share * eligibleLeg.Route.GetDemandMultiplier(cabinClass);
+                    int filled = (int)Math.Min(priceAdjusted, seats);
+
+                    totalFilled += filled;
+
+                    classResultsByLeg[eligibleLeg.Leg][cabinClass] = new ClassBoardingResult
+                    {
+                        Passengers = filled,
+                        AvailableSeats = seats,
+                        TicketIncome = filled * eligibleLeg.Route.GetTicketPrice(cabinClass),
+                        DemandMultiplier = eligibleLeg.Route.GetDemandMultiplier(cabinClass)
+                    };
+                }
+
+                // Unfilled/oversold demand within this class (either nobody eligible could take it
+                // all, or - after Economy - it's simply lost, same as before).
+                carryOver = pool - totalFilled;
+            }
+
+            foreach (var (route, schedule, leg) in legs)
+            {
+                Dictionary<CabinClass, ClassBoardingResult> classResults = classResultsByLeg[leg];
+
+                Price fuelCosts = new Price(route.Distance * leg.AssignedAirliner.Model.FuelConsumptionRate * currentFuelPrice) * -1; // Costs
+                Price airlinerCosts = new Price(1000) * -1; // Costs
+
+                // Update this specific flight's own statistics - Route.RouteStatistics is now a
+                // computed rollup of every ScheduledFlights entry's Statistics (see
+                // RouteSchedule.Statistics), not something updated directly; it would otherwise be a
+                // fresh throwaway object discarded immediately after this call.
+                schedule.Statistics.UpdateCurrentMonth(currentDate, classResults, airlinerCosts, fuelCosts);
+
+                Price ticketIncome = new Price(classResults.Values.Sum(r => r.TicketIncome.Amount));
+                Price balance = ticketIncome + fuelCosts + airlinerCosts;
+
+                // Update airline balance
+                route.Owner.addCash(balance);
+
+#if DEBUG
+                int filledPassengers = classResults.Values.Sum(r => r.Passengers);
+                Console.WriteLine($"{currentDay} - {leg.Origin.ICAO}-{leg.Destination.ICAO} - Departure: {leg.DepartureTime}, Pax: {filledPassengers}, Profit: {balance}");
+#endif
+            }
         }
 
 
@@ -151,21 +304,160 @@ namespace AeroDynasty.Core.Utilities
             GameData.Instance.GlobalModifiers.UpdateFuelPrice(GameState.Instance.CurrentDate.Year);
         }
 
+        internal static async Task CalculateGlobalPassengers()
+        {
+            GameData.Instance.GlobalModifiers.UpdateGlobalPassengers(GameState.Instance.CurrentDate.Year);
+        }
+
+        /// <summary>
+        /// Once a year (January), compounds GlobalModifiers.InflationIndex by that year's inflation
+        /// rate. Sibling of CalculateFuelPrice/CalculateGlobalPassengers - world economic drift.
+        /// </summary>
+        internal static async Task CalculateInflation()
+        {
+            DateTime now = GameState.Instance.CurrentDate;
+            if (now.Month != 1)
+                return;
+
+            if (GameData.Instance.Inflations.TryGetValue(now.Year, out double rate))
+                GameData.Instance.GlobalModifiers.ApplyInflation(rate);
+        }
+
         /// <summary>
         /// Task to check on newly available aircraftmodels and airports
         /// Based on the _PeriodModel class
         /// </summary>
+        /// <param name="skipRouteDemandReactions">
+        /// True only from GameData.GameLoadedTasks (New Game/Load Game startup, before either of those
+        /// callers immediately runs an explicit, properly-parallelized GameTasks.CalculateRouteDemand(true)
+        /// full sweep anyway). On a fresh start, every one of potentially thousands of airports
+        /// transitions inactive->active in this single call, since it's the first time activity has
+        /// ever been checked - even batched into one RecalculateRouteDemandForAirports call (see its own
+        /// doc comment), that many airports processed sequentially (deliberately not parallel, for
+        /// correctness - also explained there) would still be real, avoidable work when the forced full
+        /// sweep that follows is going to compute the exact same result anyway, properly parallelized.
+        /// During ordinary daily play this stays false and the reaction still fires normally for
+        /// whichever (usually few) airports open/close on their own that day.
+        /// </param>
         /// <returns></returns>
-        internal static async Task CheckIsActive()
+        internal static async Task CheckIsActive(bool skipRouteDemandReactions = false)
         {
             //Get the current Date
             DateTime currentDate = GameState.Instance.CurrentDate;
 
-            await GameData.Instance.Airports.CheckIsActiveForAllAsync(currentDate);
+            await CheckAirportActivations(currentDate, skipRouteDemandReactions);
             await GameData.Instance.AircraftModels.CheckIsActiveForAllAsync(currentDate);
 
             // Execute airport expansions that match the current date
             await GameData.Instance.Airports.CheckExpansionsForAllAsync(currentDate);
+
+            // Re-evaluate every route's per-class availability (see Route.CheckClassAvailability) -
+            // a no-op today since nothing but the player's own manual toggle changes it, but this is
+            // what makes the planned technology-unlock-by-year system pick up automatically once it
+            // starts setting a class' StartDate to a real year.
+            foreach (Route route in GameData.Instance.Routes)
+                route.CheckClassAvailability(currentDate);
+        }
+
+        /// <summary>
+        /// Like Airport's own (generic) CheckIsActiveForAllAsync, but also reacts to the false->true/
+        /// true->false transition for each one: every airport that newly activated or deactivated
+        /// today is collected and handed, together, to RecalculateRouteDemandForAirports in one call -
+        /// see that method's own doc comment for why batching same-day changes together (rather than
+        /// firing one independent operation per airport) matters. Airport-specific (unlike the generic
+        /// extension, which AircraftModel also uses and has no route-demand concept to react to), so
+        /// this lives here in GameTasks rather than on _PeriodModel/PeriodModelExtensions.
+        /// </summary>
+        private static async Task CheckAirportActivations(DateTime currentDate, bool skipRouteDemandReactions)
+        {
+            List<Airport> airports = GameData.Instance.Airports.ToList();
+            List<Airport> newlyActive = new List<Airport>();
+            List<Airport> newlyInactive = new List<Airport>();
+
+            foreach (Airport airport in airports)
+            {
+                bool wasActive = airport.IsActive;
+                airport.CheckIsActive(currentDate);
+
+                if (airport.IsActive == wasActive || skipRouteDemandReactions)
+                    continue;
+
+                if (airport.IsActive)
+                    newlyActive.Add(airport);
+                else
+                    newlyInactive.Add(airport);
+            }
+
+            if (newlyActive.Count + newlyInactive.Count > 1)
+            {
+                // Confirms/denies exactly this kind of day at a glance in the log - several airports'
+                // StartDate/EndDate landing on the same calendar date isn't rare in seed data (batches
+                // of airports are often given the same round "opened" date), and see
+                // RecalculateRouteDemandForAirports for why that used to cost noticeably more than a
+                // single opening.
+                GameLogger.Log($"CheckAirportActivations: {currentDate:yyyy-MM-dd} - {newlyActive.Count} airport(s) opened, {newlyInactive.Count} closed, same day: {string.Join(", ", newlyActive.Concat(newlyInactive).Select(a => a.ICAO))}.");
+            }
+
+            // Close any route (any airline's, not just the player's) that flies to/from an airport
+            // the moment it goes inactive - the actual fix for a route ever being saved while
+            // pointing at a closed airport in the first place (previously it just kept "running"
+            // indefinitely; see CloseRoutesForClosedAirports' own doc comment for the full story,
+            // including why the loader now also tolerates a legacy save that already has one).
+            // newlyInactive is always empty during New Game/Load Game startup (skipRouteDemandReactions
+            // suppresses populating it above), and no routes exist to close yet at that point anyway.
+            CloseRoutesForClosedAirports(newlyInactive);
+
+            await RecalculateRouteDemandForAirports(newlyActive, newlyInactive);
+
+            if (skipRouteDemandReactions)
+                return;
+
+            // Check whether the January full recalculation needs to start precomputing (or be swapped
+            // in) today - see RouteDemandScheduler's own doc comment for why this lives here (daily,
+            // not tied to the monthly CalculateRouteDemand task). Also skipped during startup - the
+            // explicit forced full sweep that follows covers it, and starting a redundant background
+            // precompute here would just be wasted work racing that same forced sweep.
+            await RouteDemandScheduler.CheckSchedule(currentDate);
+        }
+
+        /// <summary>
+        /// Closes every route (any airline's) that uses one of the given now-inactive airports as its
+        /// Origin or Destination - unassigns every airliner (Route.RemoveAirliner also clears their
+        /// scheduled flights on that route) and removes the route itself, same cleanup
+        /// RouteViewModel.DeleteRoute already does for a player-initiated delete.
+        ///
+        /// This is the actual fix for a route being able to reference a closed airport at all: an
+        /// airport's active/inactive state is purely a function of its _PeriodModel dates, so without
+        /// this, a route could keep being simulated indefinitely against an airport whose real-world
+        /// history says it closed years ago - and worse, a save made in that state couldn't be loaded
+        /// back (RouteConverter.Read has to resolve both endpoints; see its own comment on why it
+        /// still tolerates a missing endpoint gracefully rather than throwing, purely as a safety net
+        /// for saves made before this method existed - going forward, that situation should never
+        /// arise in the first place, because it's fixed here, the moment it happens during play).
+        /// </summary>
+        private static void CloseRoutesForClosedAirports(List<Airport> closedAirports)
+        {
+            if (closedAirports.Count == 0)
+                return;
+
+            HashSet<Airport> closedSet = new HashSet<Airport>(closedAirports);
+
+            List<Route> affectedRoutes = GameData.Instance.Routes
+                .Where(r => closedSet.Contains(r.Origin) || closedSet.Contains(r.Destination))
+                .ToList();
+
+            if (affectedRoutes.Count == 0)
+                return;
+
+            foreach (Route route in affectedRoutes)
+            {
+                foreach (Airliner airliner in route.AssignedAirliners.ToList())
+                    route.RemoveAirliner(airliner);
+
+                GameData.Instance.Routes.Remove(route);
+            }
+
+            GameLogger.Log($"CheckAirportActivations: closed {affectedRoutes.Count} route(s) using now-inactive airport(s) {string.Join(", ", closedAirports.Select(a => a.ICAO))}: {string.Join(", ", affectedRoutes.Select(r => r.Name))}.");
         }
 
         /// <summary>
@@ -207,140 +499,414 @@ namespace AeroDynasty.Core.Utilities
         /// Task to calculate the route demand per month
         /// </summary>
         /// <returns></returns>
-        internal static async Task CalculateRouteDemand()
+        internal static Task CalculateRouteDemand()
         {
-            await CalculateRouteDemand(false);
+            return CalculateRouteDemand(false);
         }
 
         /// <summary>
-        /// Task to calculate the route demand per month
+        /// Task to calculate the route demand per month. April/November recompute just the routes
+        /// already flagged season-influenced (see RecalculateSeasonalRouteDemand) - cheap, awaited
+        /// inline. January's full O(active-airports^2) rediscovery sweep - by far the most expensive
+        /// task in the game - is handled entirely by RouteDemandScheduler instead of from here: it's
+        /// precomputed into an independent "shadow" set well ahead of January 1st and atomically
+        /// swapped in the moment that date arrives (see RouteDemandScheduler's own doc comment for the
+        /// full reasoning, and GameTasks.CheckIsActive for where it's checked daily), so there's
+        /// nothing left for this monthly task to do in January.
         /// </summary>
         /// <param name="forceCalculation">Force the calculation</param>
         /// <returns></returns>
-        internal static async Task CalculateRouteDemand(bool forceCalculation)
+        internal static Task CalculateRouteDemand(bool forceCalculation)
         {
-#if DEBUG
-            // Start the stopwatch to time the tasks
+            // New Game/Load Game already run behind a loading screen and need route demand ready
+            // before the game is shown - kept awaited/blocking, same as before.
+            if (forceCalculation)
+            {
+                GameLogger.Log($"CalculateRouteDemand: forced full recalculation (New Game/Load Game).");
+                return RecalculateFullRouteDemand();
+            }
+
+            DateTime currentDate = GameState.Instance.CurrentDate;
+
+            if (currentDate.Month == 4 || currentDate.Month == 11)
+            {
+                GameLogger.Log($"CalculateRouteDemand: {currentDate:yyyy-MM-dd} is a seasonal recalculation month, starting.");
+                return RecalculateSeasonalRouteDemand();
+            }
+
+            return Task.CompletedTask;
+        }
+
+        /// <summary>
+        /// April/November's actual work: re-run CalculateBaseDemand/CalculateDailyDemand on just the
+        /// routes already flagged season-influenced, dropping any that fall below the demand floor -
+        /// no airport-pair sweep at all, since a genuinely new route only needs discovering once a year
+        /// (January). Turns this from an O(active-airports^2) operation into O(season-influenced route
+        /// count), which is normally a small fraction of all routes - cheap enough to just await inline
+        /// on the game's tick loop rather than needing the backgrounding January gets.
+        /// </summary>
+        private static async Task RecalculateSeasonalRouteDemand()
+        {
             var stopwatch = Stopwatch.StartNew();
-#endif
 
-            // Get all active airports
-            ICollectionView AirportsView = Airport.GetAirports();
-            List<Airport> Airports = AirportsView.Cast<Airport>().ToList();
+            double globalPassengers = GameData.Instance.GlobalModifiers.CurrentGlobalPassengers;
+            List<RouteDemand> seasonalDemands;
 
-            // Use a concurrent collection for thread safety
-            double GlobalPassengers = GameData.Instance.GlobalModifiers.CurrentGlobalPassengers;
-            Console.WriteLine($"Global Passengers: {GlobalPassengers}");
-            DateTime CurrentDate = GameState.Instance.CurrentDate;
-            List<RouteDemand> RouteDemands = null;
-
-            if (forceCalculation || CurrentDate.Month == 1)
+            lock (GameData.Instance.RouteDemands)
             {
-                // new year, so calculate all route demands
-                RouteDemands = GameData.Instance.RouteDemands;
-            }
-            else if (CurrentDate.Month == 4 || CurrentDate.Month == 11)
-            {
-                // not a new year, but check season-influenced routes
-                RouteDemands = GameData.Instance.RouteDemands.Where(d => d.IsSeasonInfluenced).ToList();
+                seasonalDemands = GameData.Instance.RouteDemands.Where(d => d.IsSeasonInfluenced).ToList();
             }
 
-            // If RouteDemands is still null, no need to calculate anything
-            if (RouteDemands == null) return;
-
-            // Dictionary for fast lookup of existing demands
-            //var routeLookup = new ConcurrentDictionary<(Airport, Airport), RouteDemand>(GameData.Instance.RouteDemands.ToDictionary(rd => (rd.Origin, rd.Destination)));
-            var routeLookup = new ConcurrentDictionary<(Airport, Airport), RouteDemand>(
-                GameData.Instance.RouteDemands
-                    .Where(rd => rd != null && rd.Origin != null && rd.Destination != null) // Ensure RouteDemand and its properties are not null
-                    .ToDictionary(rd => (rd.Origin, rd.Destination))
-            );
-
-            // Get the number of logical processors (cores + virtual cores)
-            int logicalCores = Environment.ProcessorCount;
-
-            // Define batch size (dividing airports over logical cores)
-            int batchSize = Math.Max(1, Airports.Count / logicalCores);
-
-            // Create tasks for each batch
-            var tasks = new List<Task>();
-
-            // Split airports into batches and process each batch in parallel
-            for (int i = 0; i < Airports.Count; i += batchSize)
+            if (seasonalDemands.Count == 0)
             {
-                var batch = Airports.Skip(i).Take(batchSize).ToList();
-                tasks.Add(Task.Run(() =>
+                GameLogger.Log("CalculateRouteDemand (seasonal): no season-influenced routes exist yet, nothing to recalculate.");
+                return;
+            }
+
+            var toRemove = new List<RouteDemand>();
+
+            // RunBatched rather than one Task.Run per item (the previous
+            // `seasonalDemands.Select(rd => Task.Run(...))` shape) - with a typical handful of
+            // season-influenced routes, that was spinning up that many separate ThreadPool dispatches
+            // for what's individually trivial arithmetic, the same class of overkill fan-out that made
+            // CalculateRouteExecutions slow (see RunBatched's own doc comment).
+            await RunBatched(seasonalDemands, routeDemand =>
+            {
+                routeDemand.CalculateBaseDemand(globalPassengers);
+
+                if (routeDemand.IsBelowDemandFloor)
                 {
-                    foreach (var origin in batch)
-                    {
-                        foreach (var destination in Airports)
-                        {
-                            if (destination == origin) continue; // Skip same airport
+                    lock (toRemove)
+                        toRemove.Add(routeDemand);
+                    return;
+                }
 
-                            // Check if RouteDemand exists, otherwise create it
-                            if (!routeLookup.TryGetValue((origin, destination), out RouteDemand routeDemand))
-                            {
-                                routeDemand = new RouteDemand(origin, destination);
-                                routeDemand.CalculateBaseDemand(GlobalPassengers);
+                routeDemand.CalculateDailyDemand();
+            });
 
-                                if (routeDemand.BaseDemand <= GlobalPassengers / 100) continue; // Skip adding unnecessary routes
-
-                                // Add only if it passes the demand check
-                                if (routeDemand.Origin != null && routeDemand.Destination != null)
-                                {
-                                    lock (RouteDemands)
-                                    {
-                                        RouteDemands.Add(routeDemand);
-                                        routeLookup[(origin, destination)] = routeDemand;
-                                    }
-                                }
-                            }
-                            else
-                            {
-                                // Only update demand calculations if RouteDemand already exists
-                                routeDemand.CalculateBaseDemand(GlobalPassengers);
-
-                                if (routeDemand.BaseDemand <= GlobalPassengers / 100)
-                                {
-                                    lock (RouteDemands)
-                                    {
-                                        RouteDemands.Remove(routeDemand);
-                                    }
-                                    continue;
-                                }
-
-                            }
-
-                            // Now safe to calculate daily demand
-                            routeDemand.CalculateDailyDemand();
-
-                            if(routeDemand.Origin == null || routeDemand.Destination == null || routeDemand.BaseDemand == 0)
-                            {
-                                throw new Exception($"Error at {routeDemand.Origin} - {routeDemand.Destination}");
-                            }
-                        }
-                    }
-                }));
+            if (toRemove.Count > 0)
+            {
+                lock (GameData.Instance.RouteDemands)
+                {
+                    foreach (RouteDemand routeDemand in toRemove)
+                        GameData.Instance.RouteDemands.Remove(routeDemand);
+                }
             }
 
-            // Wait for all tasks to complete
-            await Task.WhenAll(tasks);
-
-            // After all calculations are complete, filter out RouteDemands with zero base demand
-            GameData.Instance.RouteDemands.RemoveAll(r => r == null || r.Origin == null || r.Destination == null);
-
-
-            // Update GameData after calculations (only valid demands will be added)
-            //GameData.Instance.RouteDemands = new List<RouteDemand>(validRouteDemands);
-
-
-#if DEBUG
-            // Stop the stopwatch after all tasks are completed
             stopwatch.Stop();
+            GameLogger.Log($"CalculateRouteDemand (seasonal, {seasonalDemands.Count} routes, {toRemove.Count} dropped) completed in {stopwatch.ElapsedMilliseconds} ms.");
+        }
 
-            // [DEBUG] Log or display the time it took to complete the tasks
-            Console.WriteLine($"CalculateRouteBaseDemand completed in {stopwatch.ElapsedMilliseconds} ms");
-#endif
+        /// <summary>
+        /// Recomputes (or creates, or removes) the RouteDemand for one ordered (origin,destination)
+        /// pair - the single unit of work shared by the full periodic sweep (RunFullRouteDemandSweep,
+        /// every active-airport pair), the incremental recalculation triggered when one specific
+        /// airport opens/closes (RecalculateRouteDemandForAirportAgainst, just that airport's pairs
+        /// against every other active airport), and RouteDemandScheduler.FinishAndSwap's own
+        /// gap-patching pass (see its comment for what that catches). Every caller passes its own
+        /// routeDemands/routeLookup, so this has no dependency on which one is running - could be
+        /// GameData.Instance.RouteDemands directly, or RouteDemandScheduler's in-progress shadow set.
+        /// internal rather than private specifically so FinishAndSwap (a different class) can call it.
+        /// </summary>
+        internal static void RecalculateRouteDemandPair(
+            Airport origin, Airport destination, double globalPassengers,
+            ConcurrentDictionary<(Airport, Airport), RouteDemand> routeLookup, List<RouteDemand> routeDemands)
+        {
+            if (destination == origin)
+                return;
+
+            // Check if RouteDemand exists, otherwise create it
+            bool alreadyExisted = routeLookup.TryGetValue((origin, destination), out RouteDemand routeDemand);
+
+            if (!alreadyExisted)
+            {
+                // Built and evaluated OUTSIDE any lock, deliberately - this is the expensive part
+                // (RouteDemand's constructor computes a great-circle distance plus several dictionary
+                // weight lookups), and it's pure, thread-local work against a brand-new object nothing
+                // else can see yet, so there's nothing here that needs protecting. RunFullRouteDemandSweep
+                // fans this out across several parallel RunBatched threads specifically so this cost is
+                // paid concurrently - locking around the computation itself (a mistake an earlier version
+                // of this fix made) serializes practically the entire full sweep down to one thread at a
+                // time, since a from-empty sweep hits this "doesn't exist yet" branch for nearly every
+                // pair - turning a multi-second sweep into a multi-*ten*-second one.
+                RouteDemand candidate = new RouteDemand(origin, destination);
+                candidate.CalculateBaseDemand(globalPassengers);
+
+                if (candidate.IsBelowDemandFloor)
+                    return; // Skip adding unnecessary routes
+
+                if (candidate.Origin == null || candidate.Destination == null)
+                    return;
+
+                // Only the "is it still missing, and if so add it" step is inside the lock - the
+                // minimum needed to close the actual race. The TryGetValue above is a cheap, unlocked
+                // read that can race with another thread doing the exact same check for the exact same
+                // pair - specifically, the January background precompute sweep (running unlocked on its
+                // own Task.Run) and a same-day incremental airport-open update (RecalculateRouteDemandForAirports,
+                // via ApplyToShadow) can both be recalculating against the same shadow lookup at once.
+                // Without this, both could see "doesn't exist yet" before either had added it, creating
+                // two separate RouteDemand objects for one (Origin, Destination) - silently relying on
+                // DeduplicateRouteDemands to clean it up after the fact at swap time instead of never
+                // letting it happen. Re-checking once more atomically with the add closes the race at
+                // the source without paying for it on the (overwhelmingly common) uncontested case.
+                lock (routeDemands)
+                {
+                    if (routeLookup.TryGetValue((origin, destination), out routeDemand))
+                    {
+                        alreadyExisted = true; // Another thread won the race - use its entry below instead of ours
+                    }
+                    else
+                    {
+                        routeDemands.Add(candidate);
+                        routeLookup[(origin, destination)] = candidate;
+                        routeDemand = candidate;
+                    }
+                }
+            }
+
+            if (alreadyExisted)
+            {
+                // Only update demand calculations if RouteDemand already existed - whether from
+                // before this call, or because another thread won the race above and added it first.
+                routeDemand.CalculateBaseDemand(globalPassengers);
+
+                if (routeDemand.IsBelowDemandFloor)
+                {
+                    lock (routeDemands)
+                    {
+                        routeDemands.Remove(routeDemand);
+                    }
+                    return;
+                }
+            }
+
+            // Now safe to calculate daily demand
+            routeDemand.CalculateDailyDemand();
+
+            // Deliberately no assert/throw on BaseDemand == 0 here. RouteDemand.IsBelowDemandFloor
+            // (checked in both branches above) is the single, deliberately time-invariant authority
+            // on whether a pair is worth keeping - it tests the fixed BaseFactor, never the
+            // passenger-scaled BaseDemand. A pair can clear that floor yet still have
+            // (UInt16)(globalPassengers * BaseFactor) truncate to 0 while globalPassengers is low:
+            // GlobalData.json's earliest figure is 1946 -> ~95.96, so on a 1946-start game any pair
+            // whose BaseFactor lands between the 0.01 floor and 1/95.96 rounds down to zero daily
+            // demand for the first year or two, then climbs on its own as passenger numbers grow.
+            // That's a valid marginal route, not corruption. This line used to throw an Exception on
+            // that case, which aborted the entire New Game / Load Game full sweep - a hard failure
+            // manufactured from an expected transient (known_bugs.md #32). Origin/Destination are
+            // non-null by construction by this point anyway: the not-yet-added branch checks them
+            // before adding, the already-exists branch only ever gets entries from BuildRouteLookup
+            // (which filters nulls out), and RunFullRouteDemandSweep does a final null sweep of its
+            // own regardless.
+        }
+
+        /// <summary>
+        /// Builds a locked, materialized snapshot of GameData.Instance.RouteDemands as a lookup keyed
+        /// by (Origin, Destination) - shared setup used by both RecalculateFullRouteDemand and
+        /// RecalculateRouteDemandForAirport before they start calling RecalculateRouteDemandPair.
+        /// </summary>
+        private static ConcurrentDictionary<(Airport, Airport), RouteDemand> BuildRouteLookup(List<RouteDemand> routeDemands)
+        {
+            Dictionary<(Airport, Airport), RouteDemand> snapshot;
+
+            lock (routeDemands)
+            {
+                snapshot = routeDemands
+                    .Where(rd => rd != null && rd.Origin != null && rd.Destination != null) // Ensure RouteDemand and its properties are not null
+                    .ToDictionary(rd => (rd.Origin, rd.Destination));
+            }
+
+            return new ConcurrentDictionary<(Airport, Airport), RouteDemand>(snapshot);
+        }
+
+        /// <summary>
+        /// The full O(active-airports^2) rediscovery sweep body - every ordered pair of active
+        /// airports is checked, adding newly-qualifying routes and dropping ones that no longer meet
+        /// the demand floor. Shared by RecalculateFullRouteDemand (writes directly into the live list,
+        /// for the forceCalculation=true path used by New Game/Load Game, already blocking behind a
+        /// loading screen) and RouteDemandScheduler's background precompute (writes into an
+        /// independent shadow list/lookup, swapped in atomically later) - same "one function, run it
+        /// against whichever target" pattern as RecalculateRouteDemandPair itself.
+        /// </summary>
+        internal static async Task RunFullRouteDemandSweep(ConcurrentDictionary<(Airport, Airport), RouteDemand> routeLookup, List<RouteDemand> routeDemands)
+        {
+            List<Airport> airports = Airport.GetAirports().Cast<Airport>().ToList();
+            double globalPassengers = GameData.Instance.GlobalModifiers.CurrentGlobalPassengers;
+
+            // minItemsToParallelize: 1 - always worth batching here (unlike RunBatched's other call
+            // sites), since this is specifically the full O(active-airports^2) sweep: even a modest
+            // active-airport count means each of these "items" is itself an O(active-airports) inner
+            // loop, never the trivial per-item work RunBatched's default threshold exists to skip.
+            await RunBatched(airports, origin =>
+            {
+                foreach (Airport destination in airports)
+                    RecalculateRouteDemandPair(origin, destination, globalPassengers, routeLookup, routeDemands);
+            }, minItemsToParallelize: 1);
+
+            lock (routeDemands)
+            {
+                routeDemands.RemoveAll(r => r == null || r.Origin == null || r.Destination == null);
+            }
+        }
+
+        /// <summary>
+        /// Keeps one entry per (Origin, Destination) pair, dropping the rest - a final safety net
+        /// against duplicate RouteDemand entries, applied wherever a full sweep's result is about to
+        /// become the live list (see RouteDemandScheduler.FinishAndSwap). The residual risk it guards
+        /// against is narrow (a same-instant race between the shadow build's own parallel batches and
+        /// an incremental airport-open update targeting the exact same pair, since neither holds
+        /// RouteDemandScheduler.MutationGate while the sweep itself is running) but cheap to close off
+        /// outright rather than rely on that narrowness alone.
+        /// </summary>
+        internal static List<RouteDemand> DeduplicateRouteDemands(List<RouteDemand> routeDemands)
+        {
+            return routeDemands
+                .GroupBy(rd => (rd.Origin, rd.Destination))
+                .Select(g => g.First())
+                .ToList();
+        }
+
+        /// <summary>
+        /// The forceCalculation=true path (New Game/Load Game) - runs the full sweep directly against
+        /// the live list, still awaited/blocking (already shown behind a loading screen, so there's no
+        /// benefit to precomputing ahead the way January does). Held behind
+        /// RouteDemandScheduler.MutationGate for consistency with every other RouteDemand-mutating
+        /// operation, even though nothing else should realistically be running concurrently with a
+        /// fresh load.
+        /// </summary>
+        private static async Task RecalculateFullRouteDemand()
+        {
+            var stopwatch = Stopwatch.StartNew();
+
+            List<RouteDemand> routeDemands = GameData.Instance.RouteDemands;
+            var routeLookup = BuildRouteLookup(routeDemands);
+
+            await RouteDemandScheduler.MutationGate.WaitAsync();
+            try
+            {
+                await RunFullRouteDemandSweep(routeLookup, routeDemands);
+            }
+            finally
+            {
+                RouteDemandScheduler.MutationGate.Release();
+            }
+
+            stopwatch.Stop();
+            GameLogger.Log($"CalculateRouteDemand (full, {routeDemands.Count} routes) completed in {stopwatch.ElapsedMilliseconds} ms.");
+        }
+
+        /// <summary>
+        /// Applies one airport's incremental recalculation (both directions, against every other given
+        /// active airport) to a given routeDemands/routeLookup - shared so the same logic can target
+        /// either the live list or an in-progress shadow build (see RecalculateRouteDemandForAirport,
+        /// which calls this twice: once for the live list, once via RouteDemandScheduler.ApplyToShadow).
+        /// </summary>
+        private static void RecalculateRouteDemandForAirportAgainst(
+            Airport airport, List<Airport> activeAirports, double globalPassengers,
+            ConcurrentDictionary<(Airport, Airport), RouteDemand> routeLookup, List<RouteDemand> routeDemands)
+        {
+            foreach (Airport other in activeAirports)
+            {
+                if (other == airport)
+                    continue;
+
+                // Both directions - this airport as origin AND as destination - since the full sweep's
+                // batching-by-origin doesn't apply here (there's only one airport to fix).
+                RecalculateRouteDemandPair(airport, other, globalPassengers, routeLookup, routeDemands);
+                RecalculateRouteDemandPair(other, airport, globalPassengers, routeLookup, routeDemands);
+            }
+        }
+
+        /// <summary>
+        /// Recalculates RouteDemand for every pair touching any of <paramref name="opened"/> (both as
+        /// origin and as destination, against every other active airport) and removes every entry
+        /// touching any of <paramref name="closed"/> - O(opened.Count x active airports), not O(active
+        /// airports^2), since only one side of any pair is ever the fixed one. Called once per day from
+        /// CheckAirportActivations with *every* airport that flipped _PeriodModel state that day,
+        /// rather than being called once per airport.
+        ///
+        /// That "once per day, not once per airport" shape is deliberate and is the actual fix for a
+        /// specific regression: seed data isn't evenly spread - it's common for several airports to
+        /// share the exact same StartDate (a round "opened" date given to a batch of them), and the
+        /// previous per-airport version fired one fully independent operation per airport - its own
+        /// MutationGate acquisition, its own BuildRouteLookup scan over the *entire* RouteDemands list,
+        /// its own Task.Run - for every single one. Since they're all serialized through MutationGate
+        /// (needed to stop two same-day openings from racing each other's before-mutation snapshot and
+        /// both adding a duplicate entry - see the gate's own doc comment), N same-day openings meant N
+        /// sequential full setups back to back, which is exactly what showed up as "a random day holds
+        /// for a long time" days after the original New-Game-startup version of this same bug was
+        /// fixed. One shared snapshot and one gate acquisition, covering every airport that changed
+        /// that day, removes the duplication - and CheckAirportActivations logs whenever more than one
+        /// airport changes on the same day, so this is directly confirmable in game.log.
+        ///
+        /// Processed sequentially (not RunBatched) deliberately: opened airports can be each other's
+        /// "other" airport (e.g. two airports opening the same day that also form a pair with each
+        /// other), so running them in parallel batches against the same shared routeLookup would
+        /// reopen exactly the race MutationGate exists to prevent, just one level down. In practice
+        /// same-day batches are small (a handful, not thousands - RunBatched's own threshold wouldn't
+        /// have kicked in anyway), so sequential costs nothing.
+        /// </summary>
+        internal static async Task RecalculateRouteDemandForAirports(List<Airport> opened, List<Airport> closed)
+        {
+            if (opened.Count == 0 && closed.Count == 0)
+                return;
+
+            await RouteDemandScheduler.MutationGate.WaitAsync();
+            try
+            {
+                var stopwatch = Stopwatch.StartNew();
+
+                List<RouteDemand> routeDemands = GameData.Instance.RouteDemands;
+
+                if (closed.Count > 0)
+                {
+                    HashSet<Airport> closedSet = new HashSet<Airport>(closed);
+
+                    lock (routeDemands)
+                    {
+                        routeDemands.RemoveAll(rd => closedSet.Contains(rd.Origin) || closedSet.Contains(rd.Destination));
+                    }
+
+                    RouteDemandScheduler.ApplyToShadow((shadowLookup, shadowList) =>
+                    {
+                        lock (shadowList)
+                        {
+                            shadowList.RemoveAll(rd => closedSet.Contains(rd.Origin) || closedSet.Contains(rd.Destination));
+                        }
+
+                        foreach ((Airport, Airport) key in shadowLookup.Keys.Where(k => closedSet.Contains(k.Item1) || closedSet.Contains(k.Item2)).ToList())
+                            shadowLookup.TryRemove(key, out _);
+                    });
+                }
+
+                if (opened.Count > 0)
+                {
+                    double globalPassengers = GameData.Instance.GlobalModifiers.CurrentGlobalPassengers;
+                    List<Airport> activeAirports = Airport.GetAirports().Cast<Airport>().ToList();
+                    var routeLookup = BuildRouteLookup(routeDemands);
+
+                    foreach (Airport airport in opened)
+                        RecalculateRouteDemandForAirportAgainst(airport, activeAirports, globalPassengers, routeLookup, routeDemands);
+
+                    lock (routeDemands)
+                    {
+                        routeDemands.RemoveAll(r => r == null || r.Origin == null || r.Destination == null);
+                    }
+
+                    RouteDemandScheduler.ApplyToShadow((shadowLookup, shadowList) =>
+                    {
+                        foreach (Airport airport in opened)
+                            RecalculateRouteDemandForAirportAgainst(airport, activeAirports, globalPassengers, shadowLookup, shadowList);
+                    });
+                }
+
+                stopwatch.Stop();
+                GameLogger.Log($"CalculateRouteDemand (airport activity: {opened.Count} opened, {closed.Count} closed) completed in {stopwatch.ElapsedMilliseconds} ms.");
+            }
+            finally
+            {
+                RouteDemandScheduler.MutationGate.Release();
+            }
         }
 
         // Shared static Random instance

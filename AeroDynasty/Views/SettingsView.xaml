@@ -23,9 +23,9 @@
 
                 <Page:WrapperTitle Title="Settings" Grid.Row="0"/>
                 <StackPanel Orientation="Vertical" Grid.Row="1" Margin="0,3">
-                    <Menu:MenuButton Label="New Game" Command="{Binding NewCommand}" Margin="0,1"/>
-                    <Menu:MenuButton Label="Save Game" Command="{Binding SaveCommand}" Margin="0,1"/>
-                    <Menu:MenuButton Label="Load Game" Command="{Binding LoadCommand}" Margin="0,1"/>
+                    <Menu:NavButton Label="New Game" Command="{Binding NewCommand}" IsActive="{Binding IsNewGameActive}" Orientation="Vertical" Margin="0,1"/>
+                    <Menu:NavButton Label="Save Game" Command="{Binding SaveCommand}" Orientation="Vertical" Margin="0,1"/>
+                    <Menu:NavButton Label="Load Game" Command="{Binding LoadCommand}" Orientation="Vertical" Margin="0,1"/>
                 </StackPanel>
             </Grid>
         </Page:Wrapper>

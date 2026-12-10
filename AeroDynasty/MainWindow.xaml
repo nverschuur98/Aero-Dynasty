@@ -5,6 +5,8 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:AeroDynasty"
         xmlns:menu="clr-namespace:AeroDynasty.WPF.Views.Menu;assembly=AeroDynasty.WPF"
+        xmlns:Page="clr-namespace:AeroDynasty.WPF.Views.Page;assembly=AeroDynasty.WPF"
+        xmlns:CoreUtil="clr-namespace:AeroDynasty.Core.Utilities;assembly=AeroDynasty.Core"
         mc:Ignorable="d"
         Title="Aero Dynasty" Height="800" Width="1400" WindowStyle="SingleBorderWindow">
     <Window.Background>
@@ -26,17 +28,20 @@
                 <RowDefinition Height="auto"/>
             </Grid.RowDefinitions>
             <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Center">
-                <menu:PlayButton Label="Pause" Command="{Binding PauseCommand}"/>
-                <menu:PlayButton Label="Play" Command="{Binding PlayCommand}"/>
+                <menu:PlayButton Label="Pause" Command="{Binding PauseCommand}" IsActive="{Binding IsPaused}"/>
+                <menu:PlayButton Label="1x" Command="{Binding SetSpeedCommand}" CommandParameter="1" IsActive="{Binding IsSpeed1Active}"/>
+                <menu:PlayButton Label="2x" Command="{Binding SetSpeedCommand}" CommandParameter="2" IsActive="{Binding IsSpeed2Active}"/>
+                <menu:PlayButton Label="4x" Command="{Binding SetSpeedCommand}" CommandParameter="4" IsActive="{Binding IsSpeed4Active}"/>
+                <menu:PlayButton Label="8x" Command="{Binding SetSpeedCommand}" CommandParameter="8" IsActive="{Binding IsSpeed8Active}"/>
             </StackPanel>
             <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center">
-                <menu:MenuButton Label="Home" Command="{Binding NavigateHomeCommand}" IsEnabled="false"/>
-                <menu:MenuButton Label="Routes" Command="{Binding NavigateRoutesCommand}" IsEnabled="{Binding GameIsLoaded}"/>
-                <menu:MenuButton Label="Airports" Command="{Binding NavigateAirportsCommand}" IsEnabled="{Binding GameIsLoaded}"/>
-                <menu:MenuButton Label="Airliners" Command="{Binding NavigateAirlinersCommand}" IsEnabled="{Binding GameIsLoaded}"/>
-                <menu:MenuButton Label="Airlines" Command="{Binding NavigateAirlinesCommand}" IsEnabled="{Binding GameIsLoaded}"/>
-                <menu:MenuButton Label="Finances" Command="" IsEnabled="false"/>
-                <menu:MenuButton Label="Settings" Command="{Binding NavigateSettingsCommand}"/>
+                <menu:NavButton Label="Home" Command="{Binding NavigateHomeCommand}" IsActive="{Binding IsHomeActive}" IsEnabled="false"/>
+                <menu:NavButton Label="Routes" Command="{Binding NavigateRoutesCommand}" IsActive="{Binding IsRoutesActive}" IsEnabled="{Binding GameIsLoaded}"/>
+                <menu:NavButton Label="Airports" Command="{Binding NavigateAirportsCommand}" IsActive="{Binding IsAirportsActive}" IsEnabled="{Binding GameIsLoaded}"/>
+                <menu:NavButton Label="Airliners" Command="{Binding NavigateAirlinersCommand}" IsActive="{Binding IsAirlinersActive}" IsEnabled="{Binding GameIsLoaded}"/>
+                <menu:NavButton Label="Airlines" Command="{Binding NavigateAirlinesCommand}" IsActive="{Binding IsAirlinesActive}" IsEnabled="{Binding GameIsLoaded}"/>
+                <menu:NavButton Label="Management" Command="{Binding NavigateManagementCommand}" IsActive="{Binding IsManagementActive}" IsEnabled="{Binding GameIsLoaded}"/>
+                <menu:NavButton Label="Settings" Command="{Binding NavigateSettingsCommand}" IsActive="{Binding IsSettingsActive}"/>
             </StackPanel>
         </Grid>
         
@@ -78,8 +83,28 @@
 
                 <TextBlock Grid.Row="1" Foreground="{StaticResource LightAccentBrush}" Text="{Binding FormattedCurrentDate}" FontFamily="Montserrat" HorizontalAlignment="Center" />
                 <TextBlock Grid.Row="2" Foreground="{StaticResource LightAccentBrush}" Text="{Binding CurrentDayOfWeek}" FontFamily="Montserrat" FontSize="11" HorizontalAlignment="Center" />
-                
+
             </Grid>
         </Grid>
+
+        <!-- Global loading overlay - spans every row so it covers header/content/footer alike.
+             Bound directly to the LoadingIndicator singleton rather than through MainWindowViewModel,
+             since any operation anywhere (Core or App) can call LoadingIndicator.Instance.Show()/Hide()
+             without needing a reference to the window's ViewModel. -->
+        <Page:LoadingOverlay Grid.Row="0" Grid.RowSpan="3"
+                             Visible="{Binding Source={x:Static CoreUtil:LoadingIndicator.Instance}, Path=IsActive}"
+                             Message="{Binding Source={x:Static CoreUtil:LoadingIndicator.Instance}, Path=Message}" />
+
+        <!-- Global modal host - same reasoning as the loading overlay above, bound directly to the
+             ModalService singleton. Replaces the old per-page Popup, which was laid out inside that
+             page's own scrollable content and could scroll out of view; this is centered on the whole
+             window instead, so any page can call ModalService.Instance.Show(...) and get a dialog
+             that's always visible regardless of scroll position. -->
+        <Page:ModalHost Grid.Row="0" Grid.RowSpan="3"
+                        Visible="{Binding Source={x:Static CoreUtil:ModalService.Instance}, Path=IsOpen}"
+                        Title="{Binding Source={x:Static CoreUtil:ModalService.Instance}, Path=Title}"
+                        Content="{Binding Source={x:Static CoreUtil:ModalService.Instance}, Path=Content}"
+                        IsLarge="{Binding Source={x:Static CoreUtil:ModalService.Instance}, Path=IsLarge}"
+                        CloseCommand="{Binding Source={x:Static CoreUtil:ModalService.Instance}, Path=CloseCommand}" />
     </Grid>
 </Window>

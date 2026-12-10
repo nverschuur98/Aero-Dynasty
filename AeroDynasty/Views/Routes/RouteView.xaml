@@ -1,257 +1,386 @@
-﻿<UserControl x:Class="AeroDynasty.Views.Routes.RouteView"
+<UserControl x:Class="AeroDynasty.Views.Routes.RouteView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:AeroDynasty.Views.Routes"
              xmlns:Page="clr-namespace:AeroDynasty.WPF.Views.Page;assembly=AeroDynasty.WPF"
-             xmlns:Form="clr-namespace:AeroDynasty.WPF.Views.Form;assembly=AeroDynasty.WPF"
              xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu;assembly=AeroDynasty.WPF"
+             xmlns:Map="clr-namespace:AeroDynasty.WPF.Views.Map;assembly=AeroDynasty.WPF"
              xmlns:Route="clr-namespace:AeroDynasty.WPF.Views.RouteViews;assembly=AeroDynasty.WPF"
-             mc:Ignorable="d" 
-             d:DesignHeight="450" d:DesignWidth="800">
+             xmlns:Behaviors="clr-namespace:AeroDynasty.WPF.Views.Behaviors;assembly=AeroDynasty.WPF"
+             xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
+             mc:Ignorable="d"
+             d:DesignHeight="1450" d:DesignWidth="800">
+
+    <UserControl.Resources>
+        <Style x:Key="RoutePageText" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Montserrat"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{StaticResource LightAccentBrush}"/>
+        </Style>
+
+        <Style x:Key="RoutePageFaintText" TargetType="TextBlock" BasedOn="{StaticResource RoutePageText}">
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="Opacity" Value="0.6"/>
+        </Style>
+
+        <!-- Shown only while the route has no round trips. -->
+        <Style x:Key="NoFlightsText" TargetType="TextBlock" BasedOn="{StaticResource RoutePageText}">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Setter Property="Margin" Value="0,10"/>
+            <Setter Property="Opacity" Value="0.7"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HasFlights}" Value="False">
+                    <Setter Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
 
     <ScrollViewer>
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="auto"/>
+                <!-- Header -->
                 <RowDefinition Height="auto"/>
+                <!-- Map preview -->
                 <RowDefinition Height="auto"/>
+                <!-- Headline cards -->
                 <RowDefinition Height="auto"/>
+                <!-- Round trips timetable -->
+                <RowDefinition Height="auto"/>
+                <!-- Pricing + market share -->
+                <RowDefinition Height="auto"/>
+                <!-- Route statistics -->
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
+            <!-- Header: the route, and the two things you do to it -->
             <Page:Wrapper Grid.Row="0">
                 <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="auto"/>
                         <RowDefinition Height="auto"/>
                         <RowDefinition Height="auto"/>
                     </Grid.RowDefinitions>
 
                     <Page:WrapperTitle Title="{Binding Route.Name}" Grid.Row="0" Icon="{StaticResource RouteIcon}" />
 
-                    <StackPanel Orientation="Horizontal" Grid.Row="1" Margin="0,2">
-                        <Menu:MenuButton Label="Edit" Command="{Binding EditRouteCommand}" Margin="-1,0,0,0"/>
-                        <Menu:MenuButton Label="Delete" Command="{Binding DeleteRouteCommand}" Margin="0,0,0,0"/>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,2">
+                        <Menu:MenuButton Label="Delete" Command="{Binding DeleteRouteCommand}" Margin="-1,0,0,0"/>
                     </StackPanel>
-                
-                    <Grid Grid.Row="2">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="auto"/>
-                            <RowDefinition Height="auto"/>
-                            <RowDefinition Height="auto"/>
-                            <RowDefinition Height="auto"/>
-                            <RowDefinition Height="auto"/>
-                            <RowDefinition Height="auto"/>
-                            <RowDefinition Height="auto"/>
-                            <RowDefinition Height="auto"/>
-                            <RowDefinition Height="auto"/>
-                            <RowDefinition Height="auto"/>
-                            <RowDefinition Height="auto"/>
-                            <RowDefinition Height="auto"/>
-                        </Grid.RowDefinitions>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="2*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <TextBlock Text="Origin" Grid.Row="0" Grid.Column="0" Margin="0,5,0,0" FontFamily="Montserrat" FontWeight="SemiBold" Foreground="{StaticResource LightAccentBrush}"/>
-                        <TextBlock Text="{Binding Route.Origin.Name}" Grid.Row="1" Grid.Column="0" Margin="0,2,0,0" FontFamily="Montserrat" Foreground="{StaticResource LightAccentBrush}" Style="{StaticResource TextBlockButton}">
-                            <TextBlock.InputBindings>
-                                <MouseBinding Gesture="LeftClick" Command="" CommandParameter="{Binding}" />
-                            </TextBlock.InputBindings>
-                        </TextBlock>
-
-                        <TextBlock Grid.Row="2" Grid.Column="0" Margin="0,2,0,0" FontFamily="Montserrat" Foreground="{StaticResource LightAccentBrush}">
-                            <Run Text="{Binding Route.Origin.ICAO}" />
-                            <Run Text="/" />
-                            <Run Text="{Binding Route.Origin.IATA}" />
-                        </TextBlock>
-
-                        <TextBlock Text="Destination" Grid.Row="3" Grid.Column="0" Margin="0,5,0,0" FontFamily="Montserrat" FontWeight="SemiBold" Foreground="{StaticResource LightAccentBrush}"/>
-                        <TextBlock Text="{Binding Route.Destination.Name}" Grid.Row="4" Grid.Column="0" Margin="0,2,0,0" FontFamily="Montserrat" Foreground="{StaticResource LightAccentBrush}" Style="{StaticResource TextBlockButton}">
-                            <TextBlock.InputBindings>
-                                <MouseBinding Gesture="LeftClick" Command="" CommandParameter="{Binding}" />
-                            </TextBlock.InputBindings>
-                        </TextBlock>
-                        <TextBlock Grid.Row="5" Grid.Column="0" Margin="0,2,0,0" FontFamily="Montserrat" Foreground="{StaticResource LightAccentBrush}">
-                            <Run Text="{Binding Route.Destination.ICAO}" />
-                            <Run Text="/" />
-                            <Run Text="{Binding Route.Destination.IATA}" />
-                        </TextBlock>
-
-
-                        <TextBlock Text="Distance" Grid.Row="6" Grid.Column="0" Margin="0,5,0,0" FontFamily="Montserrat" FontWeight="SemiBold" Foreground="{StaticResource LightAccentBrush}"/>
-                        <TextBlock Grid.Row="7" Grid.Column="0" Margin="0,2,0,0" FontFamily="Montserrat" Foreground="{StaticResource LightAccentBrush}">
-                            <TextBlock.Text>
-                                <Binding Path="Route.Distance" StringFormat="{}{0:N0} km" />
-                            </TextBlock.Text>
-                        </TextBlock>
-
-
-                        <TextBlock Text="Ticket Price" Grid.Row="8" Grid.Column="0" Margin="0,5,0,0" FontFamily="Montserrat" FontWeight="SemiBold" Foreground="{StaticResource LightAccentBrush}"/>
-                        <TextBlock Grid.Row="9" Grid.Column="0" Margin="0,2,0,0" FontFamily="Montserrat" Foreground="{StaticResource LightAccentBrush}">
-                            <TextBlock.Text>
-                                <Binding Path="Route.TicketPrice"/>
-                            </TextBlock.Text>
-                        </TextBlock>
-
-                        <TextBlock Text="Total Flights" Grid.Row="10" Grid.Column="0" Margin="0,5,0,0" FontFamily="Montserrat" FontWeight="SemiBold" Foreground="{StaticResource LightAccentBrush}"/>
-                        <TextBlock Grid.Row="11" Grid.Column="0" Margin="0,2,0,0" FontFamily="Montserrat" Foreground="{StaticResource LightAccentBrush}">
-                            <TextBlock.Text>
-                                <Binding Path="Route.ScheduledFlights.Count" StringFormat="{}{0:0}" />
-                            </TextBlock.Text>
-                        </TextBlock>
-                    </Grid>
-
-                    <!--<Route:RouteScheduleWeek RouteSchedules="{Binding Route.ScheduledFlights}" />-->
                 </Grid>
             </Page:Wrapper>
+
+            <!-- Map preview + airport details -->
             <Page:Wrapper Grid.Row="1">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="auto"/>
+                        <RowDefinition Height="auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Map:MapView Grid.Row="0" Height="140" IsControllable="False" ClipToBounds="True" Routes="{Binding RouteCollection}"/>
+
+                    <Grid Grid.Row="1" Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Origin" FontFamily="Montserrat" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource LightAccentBrush}" Opacity="0.6"/>
+                            <TextBlock Style="{StaticResource TextBlockButton}" FontFamily="Montserrat" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightAccentBrush}" Margin="0,2,0,0">
+                                <TextBlock.InputBindings>
+                                    <MouseBinding Gesture="LeftClick" Command="{Binding OpenAirportCommand}" CommandParameter="{Binding Route.Origin}" />
+                                </TextBlock.InputBindings>
+                                <TextBlock.Text>
+                                    <Binding Path="Route.Origin.Name" />
+                                </TextBlock.Text>
+                            </TextBlock>
+                            <TextBlock FontFamily="Montserrat" FontSize="11" Foreground="{StaticResource LightAccentBrush}" Opacity="0.6">
+                                <TextBlock.Text>
+                                    <MultiBinding StringFormat="{}{0} &#183; {1}/{2} &#183; {3}">
+                                        <Binding Path="Route.Origin.Country.Name" />
+                                        <Binding Path="Route.Origin.IATA" />
+                                        <Binding Path="Route.Origin.ICAO" />
+                                        <Binding Path="Route.Origin.Type" />
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
+                        </StackPanel>
+
+                        <!-- The distance sits between the two airports it measures: an arrow, then the figure -->
+                        <StackPanel Grid.Column="1" Margin="24,0" VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock Style="{StaticResource RoutePageFaintText}" HorizontalAlignment="Center" FontSize="16" Text="&#8594;"/>
+                            <TextBlock Style="{StaticResource RoutePageText}" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold"
+                                       Text="{Binding Route.Distance, StringFormat={}{0:N0} km}"/>
+                            <TextBlock Style="{StaticResource RoutePageFaintText}" HorizontalAlignment="Center" FontSize="9" Text="DISTANCE"/>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                            <TextBlock Text="Destination" TextAlignment="Right" FontFamily="Montserrat" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource LightAccentBrush}" Opacity="0.6"/>
+                            <TextBlock Style="{StaticResource TextBlockButton}" TextAlignment="Right" HorizontalAlignment="Right" FontFamily="Montserrat" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource LightAccentBrush}" Margin="0,2,0,0">
+                                <TextBlock.InputBindings>
+                                    <MouseBinding Gesture="LeftClick" Command="{Binding OpenAirportCommand}" CommandParameter="{Binding Route.Destination}" />
+                                </TextBlock.InputBindings>
+                                <TextBlock.Text>
+                                    <Binding Path="Route.Destination.Name" />
+                                </TextBlock.Text>
+                            </TextBlock>
+                            <TextBlock TextAlignment="Right" FontFamily="Montserrat" FontSize="11" Foreground="{StaticResource LightAccentBrush}" Opacity="0.6">
+                                <TextBlock.Text>
+                                    <MultiBinding StringFormat="{}{0} &#183; {1}/{2} &#183; {3}">
+                                        <Binding Path="Route.Destination.Country.Name" />
+                                        <Binding Path="Route.Destination.IATA" />
+                                        <Binding Path="Route.Destination.ICAO" />
+                                        <Binding Path="Route.Destination.Type" />
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Page:Wrapper>
+
+            <!-- Headline numbers -->
+            <UniformGrid Grid.Row="2" Rows="1" Columns="4">
+                <Shared:MetricCard Margin="5" Label="Balance, last 30 days" Value="{Binding BalanceText}" ValueBrush="{Binding BalanceBrush}" Caption="{Binding BalanceCaption}"
+                                   ToolTip="Income minus costs over the last 30 days. Worked out from the monthly figures (this month so far plus the end of last month), so it is an estimate, but it never restarts from zero on the 1st."/>
+                <Shared:MetricCard Margin="5" Label="Load factor" Value="{Binding LoadFactorText}" Progress="{Binding LoadFactorProgress}"
+                                   ProgressBrush="{StaticResource SecondaryBrush}" Caption="Last month and this month so far"
+                                   ToolTip="Seats actually filled vs. seats offered, over the previous month plus this month so far (so it does not restart on the 1st) - depends on competition and day-of-week demand as well as your price."/>
+                <Shared:MetricCard Margin="5" Label="Market share" Value="{Binding MarketShareText}" Progress="{Binding MarketShareProgress}"
+                                   ProgressBrush="{StaticResource AccentBrush}" Caption="{Binding MarketShareCaption}"/>
+                <Shared:MetricCard Margin="5" Label="Round trips / week" Value="{Binding RoundTripsText}" Caption="{Binding RoundTripsCaption}"/>
+            </UniformGrid>
+
+            <!-- Round trips: the whole week at a glance, every flight coloured by how full it is -->
+            <Page:Wrapper Grid.Row="3" Margin="0,5,0,0">
+                <StackPanel>
+                    <Page:WrapperTitle Title="Round trips" Icon="{StaticResource AirplaneIcon}"/>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                        <Menu:MenuButton Label="Plan round trips" IsPrimary="True" Command="{Binding OpenScheduleCommand}" Margin="-1,0,0,0"/>
+                    </StackPanel>
+
+                    <WrapPanel Margin="0,8,0,8">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                            <Border Width="12" Height="12" Background="{StaticResource IncomeBrush}" Opacity="0.7" Margin="0,0,6,0"/>
+                            <TextBlock Style="{StaticResource RoutePageFaintText}" Text="load 75% and up"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                            <Border Width="12" Height="12" Background="{StaticResource WarningBrush}" Opacity="0.6" Margin="0,0,6,0"/>
+                            <TextBlock Style="{StaticResource RoutePageFaintText}" Text="60 to 74%"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                            <Border Width="12" Height="12" Background="{StaticResource AccentBrush}" Opacity="0.6" Margin="0,0,6,0"/>
+                            <TextBlock Style="{StaticResource RoutePageFaintText}" Text="under 60%"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                            <Border Width="12" Height="12" Background="{StaticResource ControlBorderBrush}" Margin="0,0,6,0"/>
+                            <TextBlock Style="{StaticResource RoutePageFaintText}" Text="no data yet"/>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource RoutePageFaintText}" Text="Each block is one flight. Its load is the average for the whole round trip over the last month."/>
+                    </WrapPanel>
+
+                    <TextBlock Style="{StaticResource NoFlightsText}" Text="No round trips are scheduled on this route yet. Use Plan round trips to add some."/>
+
+                    <!-- Always the whole day (00 to 24), so it is the same fixed height on every screen, and no
+                         scrollbar of its own that would swallow the mouse wheel meant for the page. -->
+                    <Shared:WeekTimetable Items="{Binding TimetableItems}" Orientation="Vertical" CellSize="18" FirstHour="0" LastHour="24"
+                                          DayCaptions="{Binding TimetableDayCaptions}"/>
+                </StackPanel>
+            </Page:Wrapper>
+
+            <!-- Pricing against the market, and who carries the passengers -->
+            <UniformGrid Grid.Row="4" Rows="1" Columns="2" Margin="0,5,0,0">
+
+                <Page:Wrapper Margin="0,0,4,0">
+                    <StackPanel>
+                        <Page:WrapperTitle Title="Pricing"/>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                            <Menu:MenuButton Label="Adjust prices" Command="{Binding EditRouteCommand}" Margin="-1,0,0,0"/>
+                        </StackPanel>
+
+                        <ItemsControl ItemsSource="{Binding PricedClasses}" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,14">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Style="{StaticResource RoutePageText}" FontSize="13" FontWeight="SemiBold">
+                                                <Run Text="{Binding Label, Mode=OneWay}"/>
+                                                <Run Text="{Binding Code, StringFormat=({0}), Mode=OneWay}" FontWeight="Normal"/>
+                                            </TextBlock>
+                                            <TextBlock Grid.Column="1" Style="{StaticResource RoutePageText}" FontSize="13" FontWeight="SemiBold" Text="{Binding Price}"/>
+                                        </Grid>
+                                        <Shared:MarketGauge Margin="0,8,0,0" MarketValue="{Binding MarketValue}" CurrentValue="{Binding CurrentValue}" MarketText="{Binding MarketText}"/>
+                                        <TextBlock Style="{StaticResource RoutePageFaintText}" Margin="0,6,0,0">
+                                            <Run Text="Demand captured "/>
+                                            <Run Text="{Binding DemandCaptured, Mode=OneWay}" FontWeight="SemiBold"/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Style="{StaticResource RoutePageFaintText}" TextWrapping="Wrap" Text="{Binding LockedClassesNote}"/>
+
+                        <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" FontFamily="Montserrat" FontSize="10" FontStyle="Italic" Foreground="{StaticResource LightAccentBrush}" Opacity="0.6"
+                                   Text="Demand Captured reflects your price alone. A route can capture 100% of demand here and still show a lower Load Factor above - that gap points to competition or seat capacity, not price."/>
+
+                    <StackPanel Margin="0,10,0,0">
+                        <Route:MultiTrendChart Title="Demand Captured, Last 12 Months" Height="200" Series="{Binding DemandCaptureSeries}"/>
+
+                        <ItemsControl ItemsSource="{Binding DemandCaptureSeries}" Margin="0,0,0,10">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,3,18,3">
+                                        <CheckBox IsChecked="{Binding IsVisible}" VerticalAlignment="Center"/>
+                                        <Rectangle Width="10" Height="10" Fill="{Binding Color}" Margin="4,0,4,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource LightAccentBrush}" FontFamily="Montserrat" FontSize="11" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    </StackPanel>
+                </Page:Wrapper>
+
+                <Page:Wrapper Margin="4,0,0,0">
+                    <StackPanel>
+                        <Page:WrapperTitle Title="Market share by cabin"/>
+
+                        <ItemsControl ItemsSource="{Binding ShareLegend}" Margin="0,8,0,8">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                                        <Border Width="12" Height="12" Background="{Binding Fill}" Margin="0,0,6,0"/>
+                                        <TextBlock Style="{StaticResource RoutePageFaintText}" Text="{Binding Label}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <ItemsControl ItemsSource="{Binding ShareRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,14">
+                                        <TextBlock Style="{StaticResource RoutePageText}" FontWeight="SemiBold" Margin="0,0,0,4" Text="{Binding Label}"/>
+                                        <Shared:SegmentedBar Segments="{Binding Segments}" BarHeight="28"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Style="{StaticResource RoutePageFaintText}" TextWrapping="Wrap"
+                                   Text="Share of the passengers carried between these airports in each cabin, last 12 months."/>
+                    </StackPanel>
+                </Page:Wrapper>
+            </UniformGrid>
+
+            <!-- Route Statistics -->
+            <Page:Wrapper Grid.Row="5" Margin="0,5,0,0">
+                <Grid>
+                    <Grid.RowDefinitions>
                         <RowDefinition Height="auto"/>
                         <RowDefinition Height="auto"/>
                     </Grid.RowDefinitions>
 
                     <Page:WrapperTitle Title="Route Statistics" Grid.Row="0" Icon="{StaticResource StatisticsIcons}" />
 
-                    <Grid Background="Transparent" Grid.Row="1" Margin="0,5,0,0">
+                    <TabControl Grid.Row="1" Margin="0,5,0,0" Style="{StaticResource AppTabControlStyle}">
+                        <TabItem Header="Financial">
+                            <StackPanel Margin="0,8,0,0">
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
 
-                        <!-- Define Rows -->
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
+                                    <Route:MultiTrendChart Grid.Column="0" Title="Financial Trend" Height="200" Series="{Binding FinancialSeries}"/>
 
-                        <!-- Define Columns -->
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="150" />
-                            <!-- Finance Data -->
-                            <ColumnDefinition Width="120" />
-                            <!-- Previous Month -->
-                            <ColumnDefinition Width="120" />
-                            <!-- Current Month -->
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        
-                        <!-- Header Row -->
-                        <Rectangle Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="4" Fill="{StaticResource DarkTransparentBackgroundBrush}" />
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Finance Data" FontWeight="Bold" FontFamily="Montserrat" Foreground="{StaticResource LightAccentBrush}"/>
-                        <TextBlock Grid.Row="0" Grid.Column="1" Text="Previous Month" FontWeight="Bold" FontFamily="Montserrat" Foreground="{StaticResource LightAccentBrush}"/>
-                        <TextBlock Grid.Row="0" Grid.Column="2" Text="Current Month" FontWeight="Bold" FontFamily="Montserrat" Foreground="{StaticResource LightAccentBrush}"/>
+                                    <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                        <TextBlock Text="Income vs Expenses" HorizontalAlignment="Center" FontFamily="Montserrat" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource LightAccentBrush}" Margin="0,0,0,6"/>
+                                        <Route:DonutChart Slices="{Binding FinancialDonutSlices}" ToolTip="Income vs. expenses, rolling 12 months"/>
+                                    </StackPanel>
+                                </Grid>
 
-                        <!-- Ticket Income -->
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Ticket Income" FontFamily="Montserrat" Foreground="{StaticResource LightAccentBrush}"/>
-                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Route.RouteStatistics.PreviousMonth.TicketIncome}" FontFamily="Montserrat" Foreground="{StaticResource LightAccentBrush}"/>
-                        <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Route.RouteStatistics.CurrentMonth.TicketIncome}" FontFamily="Montserrat" Foreground="{StaticResource LightAccentBrush}"/>
-
-                        <!-- Airliner Costs -->
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Airliner Costs" FontFamily="Montserrat" Foreground="{StaticResource LightAccentBrush}"/>
-                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Route.RouteStatistics.PreviousMonth.AirlinerCosts}" FontFamily="Montserrat" Foreground="{StaticResource LightAccentBrush}"/>
-                        <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Route.RouteStatistics.CurrentMonth.AirlinerCosts}" FontFamily="Montserrat" Foreground="{StaticResource LightAccentBrush}"/>
-
-                        <!-- Fuel Costs -->
-                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Fuel Costs" />
-                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Route.RouteStatistics.PreviousMonth.FuelCosts}" />
-                        <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Route.RouteStatistics.CurrentMonth.FuelCosts}" />
-
-                        <!-- Balance -->
-                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Balance" />
-                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Route.RouteStatistics.PreviousMonth.Balance}" />
-                        <TextBlock Grid.Row="4" Grid.Column="2" Text="{Binding Route.RouteStatistics.CurrentMonth.Balance}" />
-
-                    </Grid>
-
-
-
-                </Grid>
-            </Page:Wrapper>
-            
-            <Page:Wrapper Grid.Row="2">
-                <Grid Grid.Row="3" Grid.Column="2">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="auto" />
-                        <RowDefinition Height="auto" />
-                        <RowDefinition Height="auto" />
-                    </Grid.RowDefinitions>
-
-                    <Page:WrapperTitle Title="Assigned Airliners" Grid.Row="0" Icon="{StaticResource AirplaneIcon}"/>
-                
-                    <StackPanel Orientation="Horizontal" Grid.Row="1" Margin="0,2">
-                        <Menu:MenuButton Label="Add Airliner" Command="{Binding OpenAddAirlinerCommand}" Margin="-1,0,0,0"/>
-                        <Menu:MenuButton Label="Clear Schedule" Command="{Binding ClearScheduleCommand}" />
-                    </StackPanel>
-
-                    <ListView Background="Transparent" Grid.Row="2" BorderThickness="0" ItemsSource="{Binding Route.AssignedAirliners}" ItemContainerStyle="{StaticResource ListViewItemStyle}" Margin="0,5,0,0">
-                        <ListView.View>
-                            <GridView ColumnHeaderContainerStyle="{StaticResource GridViewColumnHeaderStyle}">
-                                <GridViewColumn Header="Registration">
-                                    <GridViewColumn.CellTemplate>
+                                <!-- Legend goes below the chart, laid out horizontally (wraps if the card is
+                                     narrow), rather than as a vertical list beside it. -->
+                                <ItemsControl ItemsSource="{Binding FinancialSeries}" Margin="0,0,0,10">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding Registration.ReturnValue}" Style="{StaticResource TextBlockButton}">
-                                                <TextBlock.InputBindings>
-                                                    <MouseBinding Gesture="LeftClick" Command="" CommandParameter="{Binding}" />
-                                                </TextBlock.InputBindings>
-                                            </TextBlock>
+                                            <StackPanel Orientation="Horizontal" Margin="0,3,18,3">
+                                                <CheckBox IsChecked="{Binding IsVisible}" VerticalAlignment="Center"/>
+                                                <Rectangle Width="10" Height="10" Fill="{Binding Color}" Margin="4,0,4,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding Name}" Foreground="{StaticResource LightAccentBrush}" FontFamily="Montserrat" FontSize="11" VerticalAlignment="Center"/>
+                                            </StackPanel>
                                         </DataTemplate>
-                                    </GridViewColumn.CellTemplate>
-                                </GridViewColumn>
-                                <GridViewColumn Header="Model" DisplayMemberBinding="{Binding Model.Name}" />
-                                <GridViewColumn Header="Type" DisplayMemberBinding="{Binding Model.Type}" />
-                                <GridViewColumn Header="Manufacturer" DisplayMemberBinding="{Binding Model.Manufacturer.Name}" />
-                                <GridViewColumn Header="Max Pax" DisplayMemberBinding="{Binding Model.maxPax}" />
-                                <GridViewColumn Header="Max Cargo" DisplayMemberBinding="{Binding Model.maxCargo}" />
-                                <GridViewColumn Header="Engine Type" DisplayMemberBinding="{Binding Model.EngineType}" />
-                                <GridViewColumn Header="Cruise Speed" DisplayMemberBinding="{Binding Model.CruisingSpeed}" />
-                            </GridView>
-                        </ListView.View>
-                    </ListView>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <Grid Behaviors:ScrollBubbleBehavior.IsEnabled="True">
+                                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                        <Shared:StatementTable IsCompact="True" VerticalAlignment="Top" Columns="{Binding TableColumns}" Rows="{Binding FinancialTableRows}"/>
+                                    </ScrollViewer>
+                                </Grid>
+                            </StackPanel>
+                        </TabItem>
+
+                        <TabItem Header="Passengers">
+                            <StackPanel Margin="0,8,0,0">
+                                <Route:MultiTrendChart Title="Passenger Trend" Height="200" Margin="0,0,0,10" Series="{Binding PassengerSeries}"/>
+
+                                <ItemsControl ItemsSource="{Binding PassengerSeries}" Margin="0,0,0,10">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" Margin="0,3,18,3">
+                                                <CheckBox IsChecked="{Binding IsVisible}" VerticalAlignment="Center"/>
+                                                <Rectangle Width="10" Height="10" Fill="{Binding Color}" Margin="4,0,4,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding Name}" Foreground="{StaticResource LightAccentBrush}" FontFamily="Montserrat" FontSize="11" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <Grid Behaviors:ScrollBubbleBehavior.IsEnabled="True">
+                                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                        <Shared:StatementTable IsCompact="True" VerticalAlignment="Top" Columns="{Binding TableColumns}" Rows="{Binding PassengerTableRows}"/>
+                                    </ScrollViewer>
+                                </Grid>
+                            </StackPanel>
+                        </TabItem>
+                    </TabControl>
                 </Grid>
             </Page:Wrapper>
-            <Page:Wrapper Grid.Row="3">
-                <Grid Grid.Row="3" Grid.Column="2">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="auto" />
-                        <RowDefinition Height="auto" />
-                        <RowDefinition Height="auto" />
-                    </Grid.RowDefinitions>
-
-                    <Page:WrapperTitle Title="Route Schedule" Grid.Row="0" />
-
-                    <Grid Grid.Row="1" Margin="0,2">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="auto"/>
-                            <RowDefinition Height="auto"/>
-                        </Grid.RowDefinitions>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="auto"/>
-                            <ColumnDefinition Width="auto"/>
-                            <ColumnDefinition Width="auto"/>
-                            <ColumnDefinition Width="auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <Form:ComboInput Grid.Column="0" Grid.RowSpan="2" Label="Select Airliner" ItemSource="{Binding Route.AssignedAirliners}" SelectedItem="{Binding SelectedAirliner}" DisplayMemberPath="Registration.ReturnValue" Margin="0,0,5,0"/>
-                        <Form:ComboInput Grid.Column="1" Grid.RowSpan="2" Label="Departure Day" ItemSource="{Binding DepartureDays}" SelectedItem="{Binding SelectedDepartureDay}" Margin="0,0,5,0"/>
-                        <Form:ComboInput Grid.Column="2" Grid.RowSpan="2" Label="Departure Time" ItemSource="{Binding DepartureTimes}" SelectedItem="{Binding SelectedDepartureTime}" Margin="0,0,5,0"/>
-                        <Menu:MenuButton Grid.Column="3" Grid.Row="1"  Label="Add Route Schedule" Command="{Binding AddRouteScheduleCommand}" />
-
-                    </Grid>
-
-                    <Route:RouteScheduleWeek Grid.Row="2" RouteSchedules="{Binding Route.ScheduledFlights}" Margin="0,5,0,0" />
-                </Grid>
-            </Page:Wrapper>
-
-            <Page:Popup Grid.Row="0" Grid.RowSpan="4" Title="{Binding PopupTitle}" Visible="{Binding PopupVisible}">
-                <ContentControl Content="{Binding PopupContent}" />
-            </Page:Popup>
         </Grid>
     </ScrollViewer>
-    
+
 </UserControl>

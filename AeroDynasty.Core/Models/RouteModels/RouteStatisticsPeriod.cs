@@ -1,4 +1,5 @@
-﻿using AeroDynasty.Core.Models.Core;
+using AeroDynasty.Core.Enums;
+using AeroDynasty.Core.Models.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,9 +8,34 @@ using System.Threading.Tasks;
 
 namespace AeroDynasty.Core.Models.RouteModels
 {
+    /// <summary>
+    /// One cabin class's own slice of a period's passenger/revenue/demand-capture numbers - see
+    /// RouteStatisticsPeriod.ByClass. Everything here is exactly what the old, pre-multi-class
+    /// RouteStatisticsPeriod tracked as flat top-level fields; it's just scoped per class now, with
+    /// the top-level properties becoming sums across all 4 classes instead.
+    /// </summary>
+    public class ClassPeriodStats
+    {
+        public Price TicketIncome { get; set; } = new Price(0);
+        public int Passengers { get; set; }
+        public int AvailableSeats { get; set; }
+        public double DemandMultiplierSum { get; set; }
+        public int DemandMultiplierSampleCount { get; set; }
+
+        /// <summary>Same meaning as RouteStatisticsPeriod.AverageDemandCapture, scoped to this one class.</summary>
+        public double AverageDemandCapture => DemandMultiplierSampleCount > 0 ? (DemandMultiplierSum / DemandMultiplierSampleCount) * 100 : 0;
+    }
+
     public class RouteStatisticsPeriod
     {
         public DateTime Date { get; set; }
+
+        /// <summary>
+        /// Always has all 4 CabinClass keys, pre-seeded to all-zero by the constructor - so a class
+        /// with nothing recorded yet (not enabled, no seats, or just never captured any demand this
+        /// period) is trivially zero rather than a missing entry callers need to guard against.
+        /// </summary>
+        public Dictionary<CabinClass, ClassPeriodStats> ByClass { get; } = new Dictionary<CabinClass, ClassPeriodStats>();
 
         // Financial properties
         public Price Balance
@@ -19,13 +45,33 @@ namespace AeroDynasty.Core.Models.RouteModels
                 return TicketIncome + (AirlinerCosts + FuelCosts);
             }
         }
-        public Price TicketIncome { get; set; }
+
+        /// <summary>
+        /// Summed across every cabin class - see ByClass for the per-class breakdown. Flight
+        /// operational costs (AirlinerCosts/FuelCosts below) aren't part of this sum - they're not
+        /// tracked per class in the first place, since a flight's fuel burn doesn't depend on its
+        /// cabin mix.
+        /// </summary>
+        public Price TicketIncome => new Price(ByClass.Values.Sum(c => c.TicketIncome.Amount));
         public Price AirlinerCosts { get; set; }
         public Price FuelCosts { get; set; }
 
-        // Passenger properties
-        public int Passengers { get; set; }
-        public int AvailableSeats { get; set; }
+        /// <summary>
+        /// Profit margin - Balance as a percentage of TicketIncome (the only revenue line so far).
+        /// Zero-guarded, unlike FillingPercentage, since a route can easily have zero income in a
+        /// period with no flights yet.
+        /// </summary>
+        public double Margin
+        {
+            get
+            {
+                return TicketIncome.Amount > 0 ? (Balance.Amount / TicketIncome.Amount) * 100 : 0;
+            }
+        }
+
+        // Passenger properties - summed across every cabin class, see ByClass.
+        public int Passengers => ByClass.Values.Sum(c => c.Passengers);
+        public int AvailableSeats => ByClass.Values.Sum(c => c.AvailableSeats);
         public double FillingPercentage
         {
             get
@@ -34,12 +80,39 @@ namespace AeroDynasty.Core.Models.RouteModels
             }
         }
 
+        /// <summary>
+        /// Filling percentage of one cabin only (passengers over seats in that cabin), NaN when the cabin
+        /// had no seats in this period - same NaN convention as <see cref="FillingPercentage"/>.
+        /// </summary>
+        public double GetFillingPercentage(CabinClass cabinClass)
+        {
+            ClassPeriodStats stats = ByClass[cabinClass];
+            return stats.AvailableSeats > 0 ? (double)stats.Passengers / stats.AvailableSeats * 100 : double.NaN;
+        }
+
+        // Demand-capture properties - tracks Route.GetDemandMultiplier (the price-elasticity factor,
+        // independent of seat capacity) so it can be trended over time, distinct from
+        // FillingPercentage which also reflects capacity constraints. Summed across every cabin class,
+        // see ByClass - AverageDemandCapture ends up seat-weighted across classes as a result, same as
+        // it was previously weighted across however many legs/samples contributed in a day.
+        public double DemandMultiplierSum => ByClass.Values.Sum(c => c.DemandMultiplierSum);
+        public int DemandMultiplierSampleCount => ByClass.Values.Sum(c => c.DemandMultiplierSampleCount);
+        public double AverageDemandCapture
+        {
+            get
+            {
+                return DemandMultiplierSampleCount > 0 ? (DemandMultiplierSum / DemandMultiplierSampleCount) * 100 : 0;
+            }
+        }
+
         public RouteStatisticsPeriod(DateTime date)
         {
             Date = new DateTime(date.Year, date.Month, 1); // Always make sure the date is set at the first of the month
-            TicketIncome = new Price(0);
             AirlinerCosts = new Price(0);
             FuelCosts = new Price(0);
+
+            foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
+                ByClass[cabinClass] = new ClassPeriodStats();
         }
     }
 }

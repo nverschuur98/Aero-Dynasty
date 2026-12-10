@@ -1,0 +1,11 @@
+<UserControl x:Class="AeroDynasty.WPF.Views.Shared.Sparkline"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             Width="80" Height="26"
+             d:DesignHeight="26" d:DesignWidth="80">
+    <!-- A tiny, axis-less trend line, drawn in code (Sparkline.Redraw) from Values. -->
+    <Canvas x:Name="Plot" SizeChanged="Plot_SizeChanged"/>
+</UserControl>

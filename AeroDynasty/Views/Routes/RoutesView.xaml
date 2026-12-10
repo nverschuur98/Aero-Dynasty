@@ -1,59 +1,146 @@
 ﻿<UserControl x:Class="AeroDynasty.Views.Routes.RoutesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:local="clr-namespace:AeroDynasty.Views.Routes"
              xmlns:Page="clr-namespace:AeroDynasty.WPF.Views.Page;assembly=AeroDynasty.WPF"
              xmlns:Form="clr-namespace:AeroDynasty.WPF.Views.Form;assembly=AeroDynasty.WPF"
-             mc:Ignorable="d" 
-             d:DesignHeight="450" d:DesignWidth="800">
-    <Grid>
-        <Page:Wrapper>
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="auto"/>
-                    <RowDefinition Height="auto"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
+             xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu;assembly=AeroDynasty.WPF"
+             xmlns:Map="clr-namespace:AeroDynasty.WPF.Views.Map;assembly=AeroDynasty.WPF"
+             xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
+             mc:Ignorable="d"
+             d:DesignHeight="1100" d:DesignWidth="1100">
 
-                <Page:WrapperTitle Title="Routes" Grid.Row="0" />
-                <Form:TextInput Grid.Row="1" Label="Search Route" Value="{Binding SearchString, UpdateSourceTrigger=PropertyChanged}" Margin="0,5"/>
+    <ScrollViewer>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="auto"/>
+                <!-- Header -->
+                <RowDefinition Height="auto"/>
+                <!-- Summary strip -->
+                <RowDefinition Height="auto"/>
+                <!-- Map -->
+                <RowDefinition Height="auto"/>
+                <!-- List -->
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
 
-                <ListView Background="Transparent" Grid.Row="2" BorderThickness="0" ItemsSource="{Binding Routes}" ItemContainerStyle="{StaticResource ListViewItemStyle}" Margin="0,5,0,0">
-                    <ListView.View>
-                        <GridView ColumnHeaderContainerStyle="{StaticResource GridViewColumnHeaderStyle}">
-                            <GridViewColumn Header="Route Name">
-                                <GridViewColumn.CellTemplate>
+            <!-- Header: title, then the one thing you do from here -->
+            <Page:Wrapper Grid.Row="0">
+                <StackPanel>
+                    <Page:WrapperTitle Title="Routes" Icon="{StaticResource RouteIcon}"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                        <Menu:MenuButton Label="Create route" IsPrimary="True" Command="{Binding CreateRouteCommand}" Margin="-1,0,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </Page:Wrapper>
+
+            <!-- The whole network at a glance -->
+            <UniformGrid Grid.Row="1" Rows="1" Columns="4">
+                <Shared:MetricCard Margin="5" Label="Routes" Value="{Binding RoutesText}" Caption="{Binding RoutesCaption}"/>
+                <Shared:MetricCard Margin="5" Label="Round trips / week" Value="{Binding RoundTripsText}" Caption="{Binding RoundTripsCaption}"/>
+                <Shared:MetricCard Margin="5" Label="Network load" Value="{Binding NetworkLoadText}" Progress="{Binding NetworkLoadProgress}"
+                                   ProgressBrush="{StaticResource SecondaryBrush}" Caption="Last month and this month so far"
+                                   ToolTip="Seats filled vs. seats offered across every route, over the previous month plus this month so far."/>
+                <Shared:MetricCard Margin="5" Label="Balance, last 30 days" Value="{Binding BalanceText}" ValueBrush="{Binding BalanceBrush}" Caption="estimated from monthly figures"
+                                   ToolTip="Income minus costs over the last 30 days across every route. Worked out from the monthly figures, so it is an estimate, but it never restarts from zero on the 1st."/>
+            </UniformGrid>
+
+            <!-- Map -->
+            <Page:Wrapper Grid.Row="2" Margin="0,5,0,0">
+                <StackPanel>
+                    <Page:WrapperTitle Title="Route map"/>
+                    <Map:MapView Height="250" Margin="0,8,0,0" IsControllable="True" Routes="{Binding Routes}"
+                                 RouteClickCommand="{Binding OpenRouteCommand}"
+                                 AirportClickCommand="{Binding OpenAirportCommand}"
+                                 ClipToBounds="True"/>
+                </StackPanel>
+            </Page:Wrapper>
+
+            <!-- The routes -->
+            <Page:Wrapper Grid.Row="3" Margin="0,5,0,0">
+                <StackPanel>
+                    <Page:WrapperTitle Title="Your routes"/>
+
+                    <!-- Search and filters as one unit, the sort field beside it at the same height -->
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,10">
+                        <Form:FilterBar Label="Search route"
+                                        SearchText="{Binding SearchString, UpdateSourceTrigger=PropertyChanged}"
+                                        Filters="{Binding Filters}"
+                                        SelectedKey="{Binding SelectedFilterKey}"/>
+                        <Form:ComboInput Width="240" Margin="14,0,0,0" VerticalAlignment="Bottom" Label="Sort by"
+                                         ItemSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}" DisplayMemberPath="Label"/>
+                    </StackPanel>
+
+                    <Shared:RecordTable ItemsSource="{Binding Rows}"
+                                        RowCommand="{Binding OpenRouteCommand}"
+                                        RowEdgeBrushPath="EdgeBrush"
+                                        EmptyText="No routes to show. Create a route to get started, or clear the filter and search.">
+                        <Shared:RecordTable.Columns>
+                            <Shared:RecordColumn Header="Route" Width="*">
+                                <Shared:RecordColumn.CellTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding Name}" Style="{StaticResource TextBlockButton}">
-                                            <TextBlock.InputBindings>
-                                                <MouseBinding Gesture="LeftClick" Command="{Binding DataContext.OpenRouteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
-                                            </TextBlock.InputBindings>
-                                        </TextBlock>
+                                        <StackPanel VerticalAlignment="Center" Margin="4,6,0,6">
+                                            <TextBlock Style="{StaticResource TableCellPrimary}" FontSize="14" Text="{Binding Code}"/>
+                                            <TextBlock Style="{StaticResource TableCellSecondary}" Text="{Binding Names}"/>
+                                        </StackPanel>
                                     </DataTemplate>
-                                </GridViewColumn.CellTemplate>
-                            </GridViewColumn>
-                            <GridViewColumn Header="Origin" DisplayMemberBinding="{Binding Origin.Name}" />
-                            <GridViewColumn Header="Origin ICAO" DisplayMemberBinding="{Binding Origin.ICAO}" />
-                            <GridViewColumn Header="Destination" DisplayMemberBinding="{Binding Destination.Name}" />
-                            <GridViewColumn Header="Destination" DisplayMemberBinding="{Binding Destination.ICAO}" />
-                            <GridViewColumn Header="Distance">
-                                <GridViewColumn.DisplayMemberBinding>
-                                    <Binding Path="Distance" StringFormat="{}{0:N0} km" />
-                                </GridViewColumn.DisplayMemberBinding>
-                            </GridViewColumn>
-                            <GridViewColumn Header="Lifetime Balance" DisplayMemberBinding="{Binding RouteStatistics.LifetimeBalance}" />
-                            <GridViewColumn Header="Lifetime Passengers" DisplayMemberBinding="{Binding RouteStatistics.LifetimePassengers}" />
-                            <GridViewColumn Header="Lifetime Filling %">
-                                <GridViewColumn.DisplayMemberBinding>
-                                    <Binding Path="RouteStatistics.LifetimeFillingPercentage" StringFormat="{}{0:N1} %" />
-                                </GridViewColumn.DisplayMemberBinding>
-                            </GridViewColumn>
-                        </GridView>
-                    </ListView.View>
-                </ListView>
-            </Grid>
-        </Page:Wrapper>
-    </Grid>
+                                </Shared:RecordColumn.CellTemplate>
+                            </Shared:RecordColumn>
+                            <Shared:RecordColumn Header="Distance" Width="80" Alignment="Right" Binding="{Binding DistanceText}"/>
+                            <Shared:RecordColumn Header="Round trips" Width="95" Alignment="Right" Binding="{Binding RoundTripsText}"/>
+                            <Shared:RecordColumn Header="Load" Width="190">
+                                <Shared:RecordColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <!-- overall bar, then the split over the cabins when there is more than one -->
+                                        <StackPanel VerticalAlignment="Center" Margin="12,6,8,6" Width="160" ToolTip="{Binding ClassLoadTooltip}">
+                                            <TextBlock Style="{StaticResource TableCellText}" Text="{Binding LoadText}"/>
+                                            <Shared:SegmentedBar Segments="{Binding LoadSegments}" BarHeight="6" ShowLabels="False" Margin="0,3,0,0"/>
+                                            <TextBlock Style="{StaticResource TableCellSecondary}" FontSize="10" Margin="0,3,0,0" Text="{Binding ClassLoadText}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </Shared:RecordColumn.CellTemplate>
+                            </Shared:RecordColumn>
+                            <Shared:RecordColumn Header="Share" Width="65" Alignment="Right" Binding="{Binding ShareText}"/>
+                            <Shared:RecordColumn Header="30 days" Width="100" Alignment="Right">
+                                <Shared:RecordColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Style="{StaticResource TableCellNumber}" FontWeight="SemiBold"
+                                                   Foreground="{Binding BalanceBrush}" Text="{Binding BalanceText}"/>
+                                    </DataTemplate>
+                                </Shared:RecordColumn.CellTemplate>
+                            </Shared:RecordColumn>
+                            <Shared:RecordColumn Header="12 months" Width="100">
+                                <Shared:RecordColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Shared:Sparkline Width="76" Height="26" Margin="8,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                          Values="{Binding Trend}" Stroke="{Binding TrendBrush}"/>
+                                    </DataTemplate>
+                                </Shared:RecordColumn.CellTemplate>
+                            </Shared:RecordColumn>
+                            <Shared:RecordColumn Header="" Width="200" Alignment="Right">
+                                <Shared:RecordColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <ItemsControl ItemsSource="{Binding Flags}" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Orientation="Horizontal"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Shared:Pill Text="{Binding Text}" Severity="{Binding Severity}" Margin="6,0,0,0"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </DataTemplate>
+                                </Shared:RecordColumn.CellTemplate>
+                            </Shared:RecordColumn>
+                        </Shared:RecordTable.Columns>
+                    </Shared:RecordTable>
+                </StackPanel>
+            </Page:Wrapper>
+        </Grid>
+    </ScrollViewer>
 </UserControl>

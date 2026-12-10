@@ -1,6 +1,7 @@
 ﻿using AeroDynasty.Core.Models;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -15,10 +16,15 @@ namespace AeroDynasty.Core.Utilities
         private static GameState _instance;
         public static GameState Instance => _instance ?? (_instance = new GameState());
 
+        // 1x = 1 real second per simulated day; each step doubles the speed (and halves the delay).
+        private static readonly int[] _allowedSpeeds = { 1, 2, 4, 8 };
+        private const int BaseTickMilliseconds = 1000;
+
         //Private vars
         private DateTime _currentDate;
         private int _currentMonth;
         private bool _isPaused;
+        private int _gameSpeed = 1;
         private CancellationTokenSource _pauseTokenSource;
         private List<Func<Task>> _dailyTasks;
         private List<Func<Task>> _monthlyTasks;
@@ -44,9 +50,30 @@ namespace AeroDynasty.Core.Utilities
             }
         }
 
+        /// <summary>
+        /// 1/2/4/8 - how many simulated days pass per real second. Read fresh at the start of every
+        /// tick (see StartGameTimer), so changing it while already playing takes effect on the very
+        /// next tick without needing to restart the loop.
+        /// </summary>
+        public int GameSpeed
+        {
+            get => _gameSpeed;
+            set
+            {
+                _gameSpeed = value;
+                OnPropertyChanged(nameof(GameSpeed));
+            }
+        }
+
         //Commands
-        public ICommand PlayCommand { get; set; }
         public ICommand PauseCommand { get; set; }
+
+        /// <summary>
+        /// One command for every speed button (1x/2x/4x/8x) - the CommandParameter is the target
+        /// speed. Sets GameSpeed and, if the game was paused, also starts it - a speed button is both
+        /// "play" and "set this speed" at once, there's no separate Play button any more.
+        /// </summary>
+        public ICommand SetSpeedCommand { get; set; }
 
         // Constructor
         private GameState()
@@ -58,7 +85,7 @@ namespace AeroDynasty.Core.Utilities
             SetupGameState();
 
             //Setup commands
-            PlayCommand = new RelayCommand(PlayGame);
+            SetSpeedCommand = new RelayCommand(parameter => SetSpeed(Convert.ToInt32(parameter)));
             PauseCommand = new RelayCommand(PauseGame);
         }
 
@@ -69,6 +96,7 @@ namespace AeroDynasty.Core.Utilities
             CurrentDate = new DateTime(1946, 1, 1);
             _currentMonth = CurrentDate.Month;
             IsPaused = true;
+            GameSpeed = 1;
         }
 
         private async void StartGameTimer(CancellationToken cancelToken)
@@ -77,8 +105,16 @@ namespace AeroDynasty.Core.Utilities
             {
                 try
                 {
-                    // Create a new delay task for each iteration (1 second)
-                    var tasksToWait = new List<Task> { Task.Delay(250, cancelToken) };
+                    // Times the whole tick (daily tasks + any monthly tasks below) so a slow day is
+                    // visible in the log without having to correlate several tasks' own individual
+                    // timings by hand - see GameTasks' own per-task GameLogger entries for the
+                    // breakdown once a slow tick shows up here.
+                    var tickStopwatch = Stopwatch.StartNew();
+
+                    // GameSpeed read fresh each iteration (not captured once when the loop started),
+                    // so a speed change made while already playing applies to the very next tick.
+                    int tickDelayMs = BaseTickMilliseconds / Math.Max(1, GameSpeed);
+                    var tasksToWait = new List<Task> { Task.Delay(tickDelayMs, cancelToken) };
 
                     // Add any additional tasks (daily calculations) to the list
                     tasksToWait.AddRange(_dailyTasks.Select(task => task())); // Tasks registered via RegisterDailyTask
@@ -90,7 +126,9 @@ namespace AeroDynasty.Core.Utilities
                     CurrentDate = CurrentDate.AddDays(1);
 
                     // Check if a new month has started
-                    if (CurrentDate.Month != _currentMonth)
+                    bool isNewMonth = CurrentDate.Month != _currentMonth;
+
+                    if (isNewMonth)
                     {
                         _currentMonth = CurrentDate.Month;
 
@@ -98,6 +136,13 @@ namespace AeroDynasty.Core.Utilities
                         // Run the monthly tasks in the background without blocking the game loop
                         //Task.Run(() => ExecuteMonthlyTasks()); ;
                     }
+
+                    tickStopwatch.Stop();
+
+                    // Only worth logging once it's noticeably above the normal cadence (125-1000ms,
+                    // depending on GameSpeed) - avoids a log line for every single one of a year's 365 ticks.
+                    if (tickStopwatch.ElapsedMilliseconds > 400)
+                        GameLogger.Log($"GameState tick for {CurrentDate:yyyy-MM-dd}{(isNewMonth ? " (new month)" : "")} took {tickStopwatch.ElapsedMilliseconds} ms.");
                 }
                 catch (TaskCanceledException)
                 {
@@ -125,8 +170,10 @@ namespace AeroDynasty.Core.Utilities
         }
 
         //Command handling
-        private void PlayGame()
+        private void SetSpeed(int speed)
         {
+            GameSpeed = Array.IndexOf(_allowedSpeeds, speed) >= 0 ? speed : 1;
+
             if (IsPaused)
             {
                 IsPaused = false;

@@ -1,24 +1,79 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media;
+using AeroDynasty.Core.Models.AirportModels;
 using AeroDynasty.Core.Models.RouteModels;
 using AeroDynasty.Core.Utilities;
+using AeroDynasty.ViewModels.Shared;
+using AeroDynasty.WPF.Views.Form;
 
 namespace AeroDynasty.ViewModels.Routes
 {
+    /// <summary>
+    /// The routes overview: a summary of the whole network, a map, and one row per route (see
+    /// <see cref="RouteRowViewModel"/>) that can be filtered (needs attention, losing money, no round
+    /// trips), searched and sorted - including by filling percentage overall or per cabin.
+    ///
+    /// Rows are persistent objects updated in place and the list is re-ordered by moving rows, never by
+    /// replacing them, so a click is never lost to a row that was swapped out under the mouse (the same
+    /// trap the route page's chart legends fell into). The cheap, own-statistics figures follow every
+    /// simulated day; market share and the seats-versus-demand warning are rebuilt about weekly.
+    /// </summary>
     public class RoutesViewModel : _BaseViewModel
     {
+        public enum RouteFilter
+        {
+            All,
+            NeedsAttention,
+            LosingMoney,
+            NoRoundTrips
+        }
+
         // Private vars
-        private ICollectionView _routes;
+        private const int _heavyEveryTicks = 7;
+
+        private readonly Dictionary<Route, RouteRowViewModel> _rowsByRoute = new Dictionary<Route, RouteRowViewModel>();
+        private readonly List<RouteRowViewModel> _allRows = new List<RouteRowViewModel>();
+        private int _tick;
         private string _searchString;
+        private RouteFilter _filter = RouteFilter.All;
+        private RouteSortOption _selectedSort;
+
+        private string _routesText, _routesCaption, _roundTripsText, _roundTripsCaption;
+        private string _networkLoadText, _balanceText;
+        private double _networkLoadProgress = double.NaN;
+        private Brush _balanceBrush;
+        private IReadOnlyList<FilterOption> _filters;
 
         // Public vars
-        public ICollectionView Routes { get; set; }
+
+        /// <summary>Every route of the user's airline, for the map (not filtered: the map is the whole network).</summary>
+        public ICollectionView Routes { get; }
+
+        /// <summary>The rows currently shown, after the filter, search and sort.</summary>
+        public ObservableCollection<RouteRowViewModel> Rows { get; } = new ObservableCollection<RouteRowViewModel>();
+
+        public IReadOnlyList<RouteSortOption> SortOptions { get; }
+
+        public RouteSortOption SelectedSort
+        {
+            get => _selectedSort;
+            set
+            {
+                if (value == null || value == _selectedSort)
+                    return;
+
+                _selectedSort = value;
+                OnPropertyChanged(nameof(SelectedSort));
+                Rebuild();
+            }
+        }
+
         public string SearchString
         {
             get => _searchString;
@@ -26,57 +81,275 @@ namespace AeroDynasty.ViewModels.Routes
             {
                 _searchString = value;
                 OnPropertyChanged(nameof(SearchString));
-                Routes.Refresh();
+                Rebuild();
             }
         }
 
+        // Filter buttons beside the search field. Their counts change while the game runs.
+        public IReadOnlyList<FilterOption> Filters { get => _filters; private set { _filters = value; OnPropertyChanged(nameof(Filters)); } }
+
+        /// <summary>The pressed filter button, as the <see cref="RouteFilter"/> name.</summary>
+        public string SelectedFilterKey
+        {
+            get => _filter.ToString();
+            set
+            {
+                if (!Enum.TryParse(value, out RouteFilter filter) || filter == _filter)
+                    return;
+
+                _filter = filter;
+                OnPropertyChanged(nameof(SelectedFilterKey));
+                Rebuild();
+            }
+        }
+
+        // Summary strip
+        public string RoutesText { get => _routesText; private set { _routesText = value; OnPropertyChanged(nameof(RoutesText)); } }
+        public string RoutesCaption { get => _routesCaption; private set { _routesCaption = value; OnPropertyChanged(nameof(RoutesCaption)); } }
+        public string RoundTripsText { get => _roundTripsText; private set { _roundTripsText = value; OnPropertyChanged(nameof(RoundTripsText)); } }
+        public string RoundTripsCaption { get => _roundTripsCaption; private set { _roundTripsCaption = value; OnPropertyChanged(nameof(RoundTripsCaption)); } }
+        public string NetworkLoadText { get => _networkLoadText; private set { _networkLoadText = value; OnPropertyChanged(nameof(NetworkLoadText)); } }
+        public double NetworkLoadProgress { get => _networkLoadProgress; private set { _networkLoadProgress = value; OnPropertyChanged(nameof(NetworkLoadProgress)); } }
+        public string BalanceText { get => _balanceText; private set { _balanceText = value; OnPropertyChanged(nameof(BalanceText)); } }
+        public Brush BalanceBrush { get => _balanceBrush; private set { _balanceBrush = value; OnPropertyChanged(nameof(BalanceBrush)); } }
+
+        public bool HasRows => Rows.Count > 0;
+        public bool HasNoRoutes => _allRows.Count == 0;
+
         // Commands and events
         public ICommand OpenRouteCommand { get; }
+        public ICommand OpenAirportCommand { get; }
+        public ICommand CreateRouteCommand { get; }
         public event Action<Route> RouteOpenRequest;
+        public event Action<Airport> AirportOpenRequest;
+        public event Action NewRouteRequest;
 
         // Constructor
         public RoutesViewModel()
         {
-            Routes = CollectionViewSource.GetDefaultView(GameData.Instance.Routes.Where(r => r.Owner == GameData.Instance.UserData.Airline));
-            Routes.SortDescriptions.Add(new SortDescription(nameof(Route.Origin.Name), ListSortDirection.Ascending));
-            Routes.Filter = FilterRoutes;
+            Routes = CollectionViewSource.GetDefaultView(UserRoutes().ToList());
 
-            // Bind command
+            SortOptions = BuildSortOptions();
+            _selectedSort = SortOptions[0];
+
             OpenRouteCommand = new RelayCommand(OpenRoute);
+            OpenAirportCommand = new RelayCommand(OpenAirport);
+            CreateRouteCommand = new RelayCommand(() => NewRouteRequest?.Invoke());
+
+            UpdateAll(heavy: true);
         }
 
         // Private funcs
-        private bool FilterRoutes(object item)
+
+        private static IEnumerable<Route> UserRoutes()
         {
-            // Check if the item is an Route object
-            if(!(item is Route route))
+            return GameData.Instance.Routes.Where(r => r.Owner == GameData.Instance.UserData.Airline);
+        }
+
+        private List<RouteSortOption> BuildSortOptions()
+        {
+            List<RouteSortOption> options = new List<RouteSortOption>
             {
-                return false;
+                new RouteSortOption("Balance, last 30 days", (a, b) => b.Balance.CompareTo(a.Balance)),
+                new RouteSortOption("Load, all cabins", (a, b) => CompareDescendingNanLast(a.LoadValue, b.LoadValue))
+            };
+
+            // One load option per cabin the airline can sell - the split of the filling percentage over the classes.
+            foreach (var cabin in CabinClassInfo.AllClasses.Where(c => GameData.Instance.UserData.Airline.UnlockedCabinClasses.Contains(c)))
+            {
+                var captured = cabin;
+                options.Add(new RouteSortOption($"Load, {CabinClassInfo.Label(captured)}",
+                    (a, b) => CompareDescendingNanLast(a.GetClassLoad(captured), b.GetClassLoad(captured))));
             }
 
-            // If the string is null or empty, no filtering is applied
-            if (string.IsNullOrEmpty(SearchString))
+            options.Add(new RouteSortOption("Profit margin, last 12 months", (a, b) => b.Margin12.CompareTo(a.Margin12)));
+            options.Add(new RouteSortOption("Round trips", (a, b) => b.RoundTrips.CompareTo(a.RoundTrips)));
+            options.Add(new RouteSortOption("Distance, longest first", (a, b) => b.Route.Distance.CompareTo(a.Route.Distance)));
+            options.Add(new RouteSortOption("Name", (a, b) => string.Compare(a.Code, b.Code, StringComparison.OrdinalIgnoreCase)));
+
+            return options;
+        }
+
+        /// <summary>Highest first, with "no data" (NaN) always last.</summary>
+        private static int CompareDescendingNanLast(double a, double b)
+        {
+            bool aNan = double.IsNaN(a);
+            bool bNan = double.IsNaN(b);
+
+            if (aNan && bNan)
+                return 0;
+            if (aNan)
+                return 1;
+            if (bNan)
+                return -1;
+
+            return b.CompareTo(a);
+        }
+
+        /// <summary>
+        /// Brings every row up to date (light always, heavy on the weekly beat or for a route seen for
+        /// the first time), refreshes the summary strip, then re-applies filter and sort.
+        /// </summary>
+        private void UpdateAll(bool heavy)
+        {
+            List<Route> current = UserRoutes().ToList();
+
+            // Rows for routes that appeared, drop rows for routes that are gone.
+            List<RouteRowViewModel> fresh = new List<RouteRowViewModel>();
+            foreach (Route route in current)
             {
+                if (!_rowsByRoute.ContainsKey(route))
+                {
+                    RouteRowViewModel row = new RouteRowViewModel(route);
+                    _rowsByRoute[route] = row;
+                    _allRows.Add(row);
+                    fresh.Add(row);
+                }
+            }
+
+            foreach (RouteRowViewModel gone in _allRows.Where(r => !current.Contains(r.Route)).ToList())
+            {
+                _allRows.Remove(gone);
+                _rowsByRoute.Remove(gone.Route);
+            }
+
+            Dictionary<Route, double> demand = heavy || fresh.Count > 0
+                ? RouteMarketAnalysis.GetWeeklyTotalDemand(current)
+                : null;
+
+            foreach (RouteRowViewModel row in _allRows)
+            {
+                row.UpdateLight();
+
+                if (demand != null && (heavy || fresh.Contains(row)))
+                    row.UpdateHeavy(demand.TryGetValue(row.Route, out double total) ? total : 0);
+            }
+
+            UpdateSummary();
+            Rebuild();
+        }
+
+        private void UpdateSummary()
+        {
+            int attention = _allRows.Count(r => r.NeedsAttention);
+            int roundTrips = _allRows.Sum(r => r.RoundTrips);
+            int seats = _allRows.Sum(r => CabinClassInfo.AllClasses.Sum(c => RouteMarketAnalysis.GetWeeklySeats(r.Route, c)));
+            int passengers = _allRows.Sum(r => r.RecentPassengers);
+            int recentSeats = _allRows.Sum(r => r.RecentSeats);
+            double balance = _allRows.Sum(r => r.Balance);
+
+            RoutesText = _allRows.Count.ToString("N0");
+            RoutesCaption = attention == 0 ? "no route needs attention" : attention == 1 ? "1 needs your attention" : $"{attention} need your attention";
+
+            RoundTripsText = roundTrips.ToString("N0");
+            RoundTripsCaption = $"{roundTrips * 2:N0} flights, {seats:N0} seats a week";
+
+            bool hasLoad = recentSeats > 0;
+            NetworkLoadText = hasLoad ? $"{passengers * 100.0 / recentSeats:N0}%" : "-";
+            NetworkLoadProgress = hasLoad ? passengers * 100.0 / recentSeats : double.NaN;
+
+            BalanceText = MoneyFormatting.Compact(balance, withSign: true);
+            BalanceBrush = ThemeBrushes.Get(balance >= 0 ? "IncomeBrush" : "ExpenseBrush");
+
+            Filters = new List<FilterOption>
+            {
+                new FilterOption(RouteFilter.All.ToString(), $"All {_allRows.Count}"),
+                new FilterOption(RouteFilter.NeedsAttention.ToString(), $"Needs attention {attention}"),
+                new FilterOption(RouteFilter.LosingMoney.ToString(), $"Losing money {_allRows.Count(r => r.IsLosingMoney)}"),
+                new FilterOption(RouteFilter.NoRoundTrips.ToString(), $"No round trips {_allRows.Count(r => r.HasNoRoundTrips)}")
+            };
+
+            OnPropertyChanged(nameof(HasNoRoutes));
+        }
+
+        private bool PassesFilter(RouteRowViewModel row)
+        {
+            switch (_filter)
+            {
+                case RouteFilter.NeedsAttention: return row.NeedsAttention;
+                case RouteFilter.LosingMoney: return row.IsLosingMoney;
+                case RouteFilter.NoRoundTrips: return row.HasNoRoundTrips;
+                default: return true;
+            }
+        }
+
+        private bool PassesSearch(RouteRowViewModel row)
+        {
+            if (string.IsNullOrWhiteSpace(_searchString))
                 return true;
+
+            Route route = row.Route;
+            return Contains(route.Origin?.Name) || Contains(route.Origin?.ICAO) || Contains(route.Origin?.Town)
+                || Contains(route.Destination?.Name) || Contains(route.Destination?.ICAO) || Contains(route.Destination?.Town)
+                || Contains(route.Name);
+        }
+
+        private bool Contains(string text)
+        {
+            return text != null && text.IndexOf(_searchString, StringComparison.InvariantCultureIgnoreCase) >= 0;
+        }
+
+        /// <summary>Applies filter, search and sort, then makes <see cref="Rows"/> match by moving/adding/removing - never replacing.</summary>
+        private void Rebuild()
+        {
+            Comparison<RouteRowViewModel> compare = _selectedSort.Compare;
+
+            List<RouteRowViewModel> wanted = _allRows
+                .Where(r => PassesFilter(r) && PassesSearch(r))
+                .OrderBy(r => r, Comparer<RouteRowViewModel>.Create(compare))
+                .ThenBy(r => r.Code, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            for (int i = 0; i < wanted.Count; i++)
+            {
+                if (i < Rows.Count && Rows[i] == wanted[i])
+                    continue;
+
+                int existing = Rows.IndexOf(wanted[i]);
+
+                if (existing >= 0)
+                    Rows.Move(existing, i);
+                else
+                    Rows.Insert(i, wanted[i]);
             }
 
-            // Check if routes origin or destination name or ICAO is in the list
-            return route.Origin?.Name?.IndexOf(SearchString, StringComparison.InvariantCultureIgnoreCase) >= 0 ||
-                route.Origin?.ICAO?.IndexOf(SearchString, StringComparison.InvariantCultureIgnoreCase) >= 0 ||
-                route.Destination?.Name?.IndexOf(SearchString, StringComparison.InvariantCultureIgnoreCase) >= 0 ||
-                route.Destination?.ICAO?.IndexOf(SearchString, StringComparison.InvariantCultureIgnoreCase) >= 0 ||
-                route.Name?.IndexOf(SearchString, StringComparison.InvariantCultureIgnoreCase) >= 0;
+            while (Rows.Count > wanted.Count)
+                Rows.RemoveAt(Rows.Count - 1);
+
+            OnPropertyChanged(nameof(HasRows));
         }
 
         // Public funcs
 
+        /// <summary>
+        /// Called by RoutesView's code-behind on every GameState tick while this page is on screen.
+        /// Light figures follow every tick; market share and seats-versus-demand every
+        /// <c>_heavyEveryTicks</c>-th one.
+        /// </summary>
+        public void Refresh()
+        {
+            _tick++;
+            UpdateAll(heavy: _tick % _heavyEveryTicks == 0);
+        }
+
         // Command and event handling
         private void OpenRoute(object parameter)
         {
-            if(parameter is Route selectedRoute)
+            Route route = parameter as Route ?? (parameter as RouteRowViewModel)?.Route;
+
+            if (route != null)
             {
                 //Raise the event that a route must be opened
-                RouteOpenRequest?.Invoke(selectedRoute);
+                RouteOpenRequest?.Invoke(route);
+            }
+        }
+
+        private void OpenAirport(object parameter)
+        {
+            if (parameter is Airport selectedAirport)
+            {
+                //Raise the event that an airport must be opened
+                AirportOpenRequest?.Invoke(selectedAirport);
             }
         }
     }

@@ -1,0 +1,36 @@
+<UserControl x:Class="AeroDynasty.WPF.Views.Shared.MetricCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="110" d:DesignWidth="200">
+    <!-- Same flat dark card as Page:Wrapper (no outline); the outer margin is the consumer's, as with a Wrapper. -->
+    <Border Background="{StaticResource DarkTransparentBackgroundBrush}" Padding="16,14">
+        <StackPanel>
+            <TextBlock Text="{Binding Label, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource ToUpperConverter}}"
+                       FontFamily="Montserrat" FontSize="10.5" FontWeight="SemiBold"
+                       Foreground="{StaticResource LightAccentBrush}" Opacity="0.7"/>
+
+            <TextBlock x:Name="ValueText" Margin="0,4,0,0"
+                       Text="{Binding Value, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                       FontFamily="Montserrat" FontSize="26" FontWeight="Bold"
+                       Foreground="{StaticResource LightAccentBrush}"/>
+
+            <!-- Optional progress bar: two star columns whose ratio is set in code (MetricCard.UpdateProgress). -->
+            <Grid x:Name="ProgressGrid" Height="5" Margin="0,8,0,0" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="FilledColumn" Width="0*"/>
+                    <ColumnDefinition x:Name="RestColumn" Width="1*"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.ColumnSpan="2" Background="{StaticResource ControlBorderBrush}"/>
+                <Border x:Name="FilledBar" Grid.Column="0" Background="{StaticResource AccentBrush}"/>
+            </Grid>
+
+            <TextBlock Margin="0,6,0,0"
+                       Text="{Binding Caption, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                       FontFamily="Montserrat" FontSize="11"
+                       Foreground="{StaticResource LightAccentBrush}" Opacity="0.55" TextWrapping="Wrap"/>
+        </StackPanel>
+    </Border>
+</UserControl>

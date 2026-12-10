@@ -1,0 +1,63 @@
+<UserControl x:Class="AeroDynasty.Views.Management.FinanceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:AeroDynasty.Views.Management"
+             xmlns:Page="clr-namespace:AeroDynasty.WPF.Views.Page;assembly=AeroDynasty.WPF"
+             xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu;assembly=AeroDynasty.WPF"
+             xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
+             xmlns:Behaviors="clr-namespace:AeroDynasty.WPF.Views.Behaviors;assembly=AeroDynasty.WPF"
+             mc:Ignorable="d"
+             d:DesignHeight="600" d:DesignWidth="800">
+    <!-- The whole page scrolls vertically when the window is not tall enough (the Management shell hosts
+         its pages without a scroller of its own - same arrangement as RoutesView/RouteView). -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <Page:Wrapper>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="auto"/>
+                <RowDefinition Height="auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Page:WrapperTitle Title="Finance" Grid.Row="0" />
+
+            <!-- Title -> the card's one separator -> the row of tabs and buttons -> content. The number-format
+                 toggle is the app's existing compact action button; the active one gets the coral outline. -->
+            <Grid Grid.Row="1" Margin="0,8,0,2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Income statement" FontFamily="Montserrat" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource LightAccentBrush}" Margin="0,0,16,0"/>
+                    <TextBlock Text="Cash flow &#183; later" FontFamily="Montserrat" FontSize="11" Foreground="{StaticResource LightAccentBrush}" Opacity="0.35" Margin="0,0,16,0"/>
+                    <TextBlock Text="Balance sheet &#183; later" FontFamily="Montserrat" FontSize="11" Foreground="{StaticResource LightAccentBrush}" Opacity="0.35"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="PERIOD" Style="{StaticResource CardLabel}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <Menu:MenuButton Label="Monthly" IsCompact="True" Command="{Binding ShowMonthlyCommand}" IsActive="{Binding IsMonthly}" Margin="0,0,4,0"/>
+                    <Menu:MenuButton Label="Yearly" IsCompact="True" Command="{Binding ShowYearlyCommand}" IsActive="{Binding IsYearly}" Margin="0,0,16,0"/>
+                    <TextBlock Text="NUMBERS" Style="{StaticResource CardLabel}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <Menu:MenuButton Label="Full" IsCompact="True" Command="{Binding UseFullNumbersCommand}" IsActive="{Binding IsFullNumbers}" Margin="0,0,4,0"/>
+                    <Menu:MenuButton Label="Compact" IsCompact="True" Command="{Binding UseCompactNumbersCommand}" IsActive="{Binding IsCompactNumbers}"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- The page scrolls sideways when the table is wider than the card, not the table itself. The
+                 Grid carries ScrollBubbleBehavior (it looks for a ScrollViewer BELOW the element it is on):
+                 the vertical wheel still reaches the page, the tilt wheel scrolls this. -->
+            <Grid Grid.Row="2" Margin="0,10,0,0" VerticalAlignment="Top" Behaviors:ScrollBubbleBehavior.IsEnabled="True">
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <Shared:StatementTable VerticalAlignment="Top"
+                                           Columns="{Binding TableColumns}"
+                                           Rows="{Binding FinancialTableRows}"/>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </Page:Wrapper>
+    </ScrollViewer>
+</UserControl>

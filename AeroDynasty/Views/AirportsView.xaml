@@ -21,8 +21,9 @@
                 </Grid.RowDefinitions>
 
                 <Page:WrapperTitle Title="Airports" Grid.Row="0"/>
-                <StackPanel Orientation="Vertical" Grid.Row="2" Margin="0,3">
-                    <Menu:MenuButton Label="Airports" Command="{Binding NavigateAirportsCommand}" Margin="0,1"/>
+                <StackPanel Orientation="Vertical" Grid.Row="1" Margin="0,3">
+                    <Menu:NavButton Label="Airports Map" Command="{Binding NavigateMapCommand}" IsActive="{Binding IsMapActive}" Orientation="Vertical" Margin="0,1"/>
+                    <Menu:NavButton Label="Airports List" Command="{Binding NavigateAirportsListCommand}" IsActive="{Binding IsAirportsListActive}" Orientation="Vertical" Margin="0,1"/>
                 </StackPanel>
             </Grid>
         </Page:Wrapper>

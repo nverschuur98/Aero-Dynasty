@@ -29,6 +29,24 @@ namespace AeroDynasty.Core.Models.RouteModels
         private static readonly double _globalPassengerFactor = 0.2;   // scales global passenger count into our demand units
         private static readonly UInt16 _minDemand = 0;                       // minimum demand threshold
         private static readonly double _maxDistanceForScaling = 11250;   // km at which the distance factor becomes 0 (or nearly 0)
+        private const double _demandFloorFactor = 0.01;   // a pair with BaseFactor at or below this isn't worth tracking - see IsBelowDemandFloor
+
+        /// <summary>
+        /// Whether this pair's demand is too marginal to bother tracking. Checked against BaseFactor
+        /// directly rather than against the already-rounded BaseDemand (as every caller used to do via
+        /// `BaseDemand &lt;= globalPassengers / 100`) - BaseDemand is `(UInt16)(globalPassengers *
+        /// BaseFactor)`, and comparing that already-truncated integer against the un-truncated
+        /// `globalPassengers / 100` isn't equivalent to comparing `BaseFactor` against
+        /// `_demandFloorFactor` the way it looks like it should be: for a pair whose BaseFactor sits
+        /// just above the floor, the truncation can round `BaseDemand` down across a whole-number
+        /// boundary that `globalPassengers / 100` doesn't also cross, flipping the outcome purely
+        /// because of which specific globalPassengers value happened to be current when it was
+        /// checked - not because the pair actually became more or less viable. BaseFactor itself is
+        /// fixed for a pair's whole lifetime (distance/size/type never change for two airports that are
+        /// simply still open), so this property always gives the same answer for the same pair,
+        /// regardless of when or how many times it's asked.
+        /// </summary>
+        public bool IsBelowDemandFloor => BaseFactor <= _demandFloorFactor;
 
         // Cached size and type weights for performance
         private static readonly Dictionary<Enums.AirportSize, double> _sizeWeights = new Dictionary<Enums.AirportSize, double>
@@ -74,7 +92,24 @@ namespace AeroDynasty.Core.Models.RouteModels
         /// <returns></returns>
         public static ICollectionView GetRouteDemands(Airport airport, Func<RouteDemand, bool> additionalFilter)
         {
-            var filteredRouteDemands = GameData.Instance.RouteDemands.Where(r => r != null && r.Origin == airport).Where(additionalFilter);
+            // Locked and materialized (ToList()) rather than left as a lazy query over the live list -
+            // GameTasks.CalculateRouteDemand's recalculation (now partly backgrounded, see its own doc
+            // comment) can be mutating GameData.Instance.RouteDemands on another thread at any moment
+            // while the game is running, and CollectionViewSource.GetDefaultView enumerates its source
+            // immediately to build a snapshot - enumerating the live list here, unlocked, while another
+            // thread is Add-ing/Remove-ing to it threw "Collection was modified; enumeration operation
+            // may not execute." Locking just long enough to copy out a safe snapshot avoids that without
+            // holding the lock for anything else this method does.
+            List<RouteDemand> filteredRouteDemands;
+
+            lock (GameData.Instance.RouteDemands)
+            {
+                filteredRouteDemands = GameData.Instance.RouteDemands
+                    .Where(r => r != null && r.Origin == airport)
+                    .Where(additionalFilter)
+                    .ToList();
+            }
+
             var routeDemandsView = CollectionViewSource.GetDefaultView(filteredRouteDemands);
             routeDemandsView.SortDescriptions.Add(new SortDescription(nameof(RouteDemand.BaseFactor), ListSortDirection.Descending));
 
@@ -111,11 +146,6 @@ namespace AeroDynasty.Core.Models.RouteModels
         private double CalculateBaseFactor()
         {
             double distance = GeoUtilities.CalculateDistance(Origin.Coordinates, Destination.Coordinates);
-
-            if(Origin.ICAO == "EHAM" && Destination.IATA == "SUG")
-            {
-
-            }
 
             // Skip routes that don't make sense:
             // 0. Same city flights
@@ -179,11 +209,13 @@ namespace AeroDynasty.Core.Models.RouteModels
             double baseFactor = _globalPassengerFactor * averageWeight * distanceFactor;
 
 #if DEBUG
-            //Console.WriteLine($"{Origin.ICAO} - {Destination.ICAO}; Destination Weight =; {destinationWeight};");
-            //Console.WriteLine($"{Origin.ICAO} - {Destination.ICAO}; Average Weight =; {averageWeight};");
-            //Console.WriteLine($"{Origin.ICAO} - {Destination.ICAO}; Distance Factor =; {distanceFactor};");
-            //Console.WriteLine($"{Origin.ICAO} - {Destination.ICAO}; Base Factor =; {baseFactor} = {_globalPassengerFactor} * {averageWeight} * {distanceFactor};");
-
+            if (Origin.IATA == "OTP" && Destination.IATA == "IST")
+            {
+                Console.WriteLine($"{Origin.ICAO} - {Destination.ICAO}; Destination Weight =; {destinationWeight};");
+                Console.WriteLine($"{Origin.ICAO} - {Destination.ICAO}; Average Weight =; {averageWeight};");
+                Console.WriteLine($"{Origin.ICAO} - {Destination.ICAO}; Distance Factor =; {distanceFactor};");
+                Console.WriteLine($"{Origin.ICAO} - {Destination.ICAO}; Base Factor =; {baseFactor} = {_globalPassengerFactor} * {averageWeight} * {distanceFactor};");
+            }
 #endif
             return baseFactor;
         }
