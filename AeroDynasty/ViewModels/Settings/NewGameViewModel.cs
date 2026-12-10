@@ -1,6 +1,6 @@
 using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.AirportModels;
-using AeroDynasty.Core.Models.Core;
+using AeroDynasty.Core.Services;
 using AeroDynasty.Core.Utilities;
 using System;
 using System.Collections.Generic;
@@ -29,6 +29,7 @@ namespace AeroDynasty.ViewModels.Settings
     public class NewGameViewModel : _BaseViewModel
     {
         // Private vars
+        private readonly IHubService _hubService = new HubService();
         private int _currentStep;
         private string _firstName;
         private string _lastName;
@@ -323,38 +324,17 @@ namespace AeroDynasty.ViewModels.Settings
         }
 
         /// <summary>
-        /// Rebuilds <see cref="HubAirports"/> from the airports whose active period contains 1 Jan of
-        /// the selected start year, optionally clamped to the selected airline's country when
+        /// Rebuilds <see cref="HubAirports"/> from <see cref="IHubService.GetCandidates"/> for 1 Jan of
+        /// the selected start year, clamped to the selected airline's nation when
         /// <see cref="HistoricallyAccurate"/> is on. The search term is layered on as a live
-        /// <see cref="ICollectionView.Filter"/>.
-        ///
-        /// Uses the period (<c>StartDate</c>/<c>EndDate</c>) directly rather than
-        /// <c>Airport.IsActive</c>, because during new-game setup the game clock isn't at the start
-        /// year yet, so <c>IsActive</c> would reflect whatever date the previous session left behind.
-        /// Same rebuild-the-view shape as EditRouteViewModel's country filter.
-        ///
-        /// The home-country clamp has the same date problem and gets the same cure.
-        /// <c>Airport.Country</c> is the live <c>AreaCountryMap</c> - the game clock's world - which
-        /// before a game starts is just the load-time placeholder (every area parked on one arbitrary
-        /// country), so comparing it to the airline's country matched nothing and Step 4 listed zero
-        /// airports (known_bugs #40). The clamp instead asks Core which areas belonged to the airline's
-        /// nation on the start date (<see cref="AreaChangeManager.GetAreasOfNationOn"/>).
+        /// <see cref="ICollectionView.Filter"/>. Same rebuild-the-view shape as EditRouteViewModel's
+        /// country filter.
         /// </summary>
         private void RebuildHubAirports()
         {
             int year = _selectedStartingYear > 0 ? _selectedStartingYear : 1946;
-            DateTime start = new DateTime(year, 1, 1);
 
-            IEnumerable<Airport> source = GameData.Instance.Airports
-                .Where(a => start >= a.StartDate && start < a.EndDate);
-
-            if (_historicallyAccurate && _selectedAirline?.Country != null)
-            {
-                HashSet<Area> homeAreas = AreaChangeManager.GetAreasOfNationOn(_selectedAirline.Country, start);
-                source = source.Where(a => homeAreas.Contains(a.Area));
-            }
-
-            List<Airport> eligible = source.ToList();
+            IReadOnlyList<Airport> eligible = _hubService.GetCandidates(_selectedAirline?.Country, new DateTime(year, 1, 1), _historicallyAccurate);
 
             ICollectionView view = CollectionViewSource.GetDefaultView(eligible);
             view.SortDescriptions.Add(new SortDescription(nameof(Airport.Name), ListSortDirection.Ascending));

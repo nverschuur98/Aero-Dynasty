@@ -3,6 +3,7 @@ using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Models.TechnologyModels;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -47,6 +48,15 @@ namespace AeroDynasty.Core.Models.AirlineModels
             }
         }
         public Country Country { get; set; }
+
+        /// <summary>
+        /// This airline's hubs, the first one being the home hub. Grant one through HubService, so the
+        /// rules for opening a hub apply to every airline alike.
+        /// </summary>
+        public ObservableCollection<AirlineHub> Hubs { get; } = new ObservableCollection<AirlineHub>();
+
+        /// <summary>Null for an airline without a hub.</summary>
+        public AirlineHub HomeHub => Hubs.FirstOrDefault();
 
         /// <summary>
         /// General-purpose star rating (1.0-5.0) - what GameTasks.CalculateRouteExecutions' per-class

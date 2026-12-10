@@ -111,6 +111,7 @@
     <Compile Include="Models\AircraftModels\Manufacturer.cs" />
     <Compile Include="Models\AirlineModels\Airline.cs" />
     <Compile Include="Models\AirlineModels\AirlineFinances.cs" />
+    <Compile Include="Models\AirlineModels\AirlineHub.cs" />
     <Compile Include="Models\AirlinerModels\Airliner.cs" />
     <Compile Include="Models\AirportModels\Airport.cs" />
     <Compile Include="Models\AirportModels\AirportExpansion.cs" />
@@ -152,6 +153,8 @@
     <Compile Include="Services\DemandAllocationEngine.cs" />
     <Compile Include="Services\IFlightCostService.cs" />
     <Compile Include="Services\FlightCostService.cs" />
+    <Compile Include="Services\IHubService.cs" />
+    <Compile Include="Services\HubService.cs" />
     <Compile Include="Models\Core\Currency.cs" />
     <Compile Include="Models\Core\Price.cs" />
     <Compile Include="Models\Core\Rating.cs" />
