@@ -1,7 +1,7 @@
 ---
 title: Route economics - price competition and profit estimate (hand-off plan)
 scope: AeroDynasty.Core (simulation), later the price popup and create-route page
-status: PROPOSAL, written 2026-12-10 for hand-off to an agent. WAITING FOR ANSWERS - ask the questions in part 1 before writing any code.
+status: ANSWERED 2026-12-10 (see Answers), no code yet. Waiting for core_operations_plan.md phases 2 to 4; step 3 also waits for a cost redesign.
 ---
 
 ## Instructions for the agent
@@ -87,7 +87,22 @@ The price sensitivity `e` should follow each **flight's** destination, not the r
 
 ## Answers
 
-*(none yet)*
+Given by the user 2026-12-10. The user chose from the options shown and gave no further reasons; "means" is the consequence put to them.
+
+| Question | Answer | Means |
+|---|---|---|
+| Q1 price in Economy | `s` = 3 | A 3-star needs 16% off to take half from a 5-star. Above the market rate an airline pays twice: less pull, and today's overpricing penalty. |
+| Q2 other cabins | Economy 3, Premium 2.5, Business 1.5, First 1 | Reputation matters most in the front cabins. |
+| Q3 cheap fares create passengers | No | An airline flying alone is unaffected. |
+| Q4 frequency | Keep as today | Every flight pulls equally. |
+| Q5 full flight | Leave it | No spill to other flights: overflow drops a cabin or is lost, as today. |
+| Q6 costs | **Redesign costs first** (not the recommendation) | The estimator (step 3) waits until flight costs have been redesigned. That design is not written yet. Steps 1 and 2 do not depend on it. |
+| Q7 who sees the estimate | Not for now | No UI. Step 4 is dropped; the estimator is for competitors only. |
+| Order | **Core operations first** | Finish core_operations_plan.md phases 2 to 4 before step 1. |
+
+No objection was raised to `e` following each flight's destination.
+
+Where part 2 and part 3 differ from these answers (spill, UI), the answers win.
 
 ## Part 2 - design
 
