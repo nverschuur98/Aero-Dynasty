@@ -22,7 +22,6 @@ namespace AeroDynasty.Core.Utilities
 
         //Private vars
         private DateTime _currentDate;
-        private int _currentMonth;
         private bool _isPaused;
         private int _gameSpeed = 1;
         private CancellationTokenSource _pauseTokenSource;
@@ -94,7 +93,6 @@ namespace AeroDynasty.Core.Utilities
         {
             //Set startdate
             CurrentDate = new DateTime(1946, 1, 1);
-            _currentMonth = CurrentDate.Month;
             IsPaused = true;
             GameSpeed = 1;
         }
@@ -123,15 +121,16 @@ namespace AeroDynasty.Core.Utilities
                     await Task.WhenAll(tasksToWait);
 
                     // Advance the game date after waiting for all tasks
-                    CurrentDate = CurrentDate.AddDays(1);
+                    DateTime previousDate = CurrentDate;
+                    CurrentDate = previousDate.AddDays(1);
 
-                    // Check if a new month has started
-                    bool isNewMonth = CurrentDate.Month != _currentMonth;
+                    // Check if a new month has started - against the date just left, not a remembered
+                    // month: New Game and Load Game set CurrentDate directly, so a stored value went stale
+                    // and ran the monthly tasks again a day after loading (known bug #59).
+                    bool isNewMonth = CurrentDate.Month != previousDate.Month;
 
                     if (isNewMonth)
                     {
-                        _currentMonth = CurrentDate.Month;
-
                         await Task.Run(ExecuteMonthlyTasks);
                         // Run the monthly tasks in the background without blocking the game loop
                         //Task.Run(() => ExecuteMonthlyTasks()); ;
