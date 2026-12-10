@@ -161,6 +161,8 @@
     <Compile Include="Services\RouteService.cs" />
     <Compile Include="Services\IFleetService.cs" />
     <Compile Include="Services\FleetService.cs" />
+    <Compile Include="Services\ICabinService.cs" />
+    <Compile Include="Services\CabinService.cs" />
     <Compile Include="Services\AirlinerMaintenance.cs" />
     <Compile Include="Services\IUsedMarketService.cs" />
     <Compile Include="Services\UsedMarketService.cs" />
