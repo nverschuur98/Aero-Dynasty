@@ -1,7 +1,7 @@
 ---
 title: Core operations - move game logic out of the App (hand-off plan)
 scope: AeroDynasty.Core and the App project
-status: DONE, all phases (committed 2026-12-10; build and test results not recorded here).
+status: DONE, all phases (committed 2026-12-10; the user reported it works the same day).
 ---
 
 ## Why
