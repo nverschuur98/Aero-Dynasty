@@ -157,6 +157,10 @@ namespace AeroDynasty.WPF.Views.Form
             // directly to InputComboBox would always run too late to intercept them. Attaching higher up
             // the tree means this handler fires first, while the event is still tunneling down to it.
             PreviewKeyDown += ComboInput_PreviewKeyDown;
+
+            // Up here for the same reason: on the first click ComboBox's own class handler focuses the
+            // field and marks the event handled, so a handler on the TextBox never saw that click.
+            PreviewMouseLeftButtonDown += ComboInput_PreviewMouseLeftButtonDown;
         }
 
         private static void OnItemSourceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -240,6 +244,13 @@ namespace AeroDynasty.WPF.Views.Form
             if (_editableTextBox != null)
             {
                 _editableTextBox.IsReadOnly = !IsSearchable;
+
+                if (!IsSearchable)
+                {
+                    // WPF still selects the text when the box gets focus back: keep that invisible
+                    _editableTextBox.SelectionOpacity = 0;
+                    _editableTextBox.Cursor = Cursors.Hand;
+                }
                 _editableTextBox.PreviewMouseLeftButtonDown += EditableTextBox_PreviewMouseLeftButtonDown;
                 _editableTextBox.PreviewTextInput += EditableTextBox_PreviewTextInput;
             }
@@ -282,13 +293,7 @@ namespace AeroDynasty.WPF.Views.Form
             // for "click once, type to replace", but it also fires on every subsequent click, making
             // it impossible to click into a specific spot to edit. Only let that default behavior
             // happen on the click that actually brings focus in; once focused, click normally.
-            if (!IsSearchable)
-            {
-                // No caret to place and nothing to select: the click only opens the list
-                e.Handled = true;
-                _editableTextBox.Focus();
-            }
-            else if (!_editableTextBox.IsKeyboardFocusWithin)
+            if (!_editableTextBox.IsKeyboardFocusWithin)
             {
                 e.Handled = true;
                 _editableTextBox.Focus();
@@ -314,6 +319,24 @@ namespace AeroDynasty.WPF.Views.Form
             // committed to a selection - snapping its text back to its last real selection, which
             // looked like that other box getting "reset" for no reason. Running this after the current
             // click has fully finished (focus already settled) avoids both.
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => InputComboBox.IsDropDownOpen = true));
+        }
+
+        // A click on the closed field opens the list, the first one included
+        private void ComboInput_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            // Only the field itself: clicks on the list's items pass through here too
+            bool isOnField = _editableTextBox != null && e.OriginalSource is Visual source
+                && (source == _editableTextBox || _editableTextBox.IsAncestorOf(source));
+
+            if (!isOnField || InputComboBox.IsDropDownOpen)
+                return;
+
+            // Without search there is nothing to focus or select, so ComboBox never gets the click.
+            // With search it goes on, and the selected text is replaced by what is typed.
+            if (!IsSearchable)
+                e.Handled = true;
+
             Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => InputComboBox.IsDropDownOpen = true));
         }
 
