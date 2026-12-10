@@ -11,6 +11,8 @@ All reusable, styleable controls live here as `UserControl`s with `DependencyPro
 ## Form input family (`Views/Form/`)
 Same structural template: `Grid` with a label row above a `Border`-wrapped input, a `Label` DP, and a two-way-bound `Value`/`SelectedValue` DP. **Restyled 2026-08-29** (`TextInput` + `ComboInput`): the label is now a `TextBlock` (was `Label`), upper-cased via `{StaticResource ToUpperConverter}`, 10.5px SemiBold at 0.7 opacity; the field `Border` is taller (`MinHeight="34"`), font bumped to 13, and carries a 1px `ControlBorderBrush` outline that turns `AccentBrush` on `IsKeyboardFocusWithin`. `TextBox`es get `SelectionBrush="{StaticResource AccentBrush}"`. `PriceInput`/`NumberInput` were **not** touched — reconcile them if a consistent form-field look matters.
 
+A `TextInput` or `ComboInput` with no `Label` collapses the label row, so the field can stand in a table cell (Management > Service).
+
 ### TextInput
 `Label` (`string`), `Value` (`string`, two-way). Plain `TextBox`. No code-behind beyond `InitializeComponent()`. See the restyle note above.
 

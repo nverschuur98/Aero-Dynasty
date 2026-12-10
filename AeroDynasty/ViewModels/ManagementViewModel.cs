@@ -6,7 +6,7 @@ namespace AeroDynasty.ViewModels
 {
     /// <summary>
     /// Root shell for the Management section - a pure router that swaps <see cref="CurrentDetailContent"/>
-    /// between the Finance, Research and Maintenance pages. Same shell/list/detail shape as
+    /// between the Finance, Research, Service and Maintenance pages. Same shell/list/detail shape as
     /// <see cref="AirlinersViewModel"/> (see AeroDynasty.AI/context/workflow.md).
     /// </summary>
     public class ManagementViewModel : _BaseViewModel
@@ -22,6 +22,7 @@ namespace AeroDynasty.ViewModels
                 OnPropertyChanged(nameof(CurrentDetailContent));
                 OnPropertyChanged(nameof(IsFinanceActive));
                 OnPropertyChanged(nameof(IsResearchActive));
+                OnPropertyChanged(nameof(IsServiceActive));
                 OnPropertyChanged(nameof(IsMaintenanceActive));
             }
         }
@@ -29,16 +30,19 @@ namespace AeroDynasty.ViewModels
         // Sidebar highlight.
         public bool IsFinanceActive => _currentDetailContent is FinanceViewModel;
         public bool IsResearchActive => _currentDetailContent is ResearchViewModel;
+        public bool IsServiceActive => _currentDetailContent is ServiceViewModel;
         public bool IsMaintenanceActive => _currentDetailContent is MaintenanceViewModel;
 
         public ICommand NavigateFinanceCommand { get; }
         public ICommand NavigateResearchCommand { get; }
+        public ICommand NavigateServiceCommand { get; }
         public ICommand NavigateMaintenanceCommand { get; }
 
         public ManagementViewModel()
         {
             NavigateFinanceCommand = new RelayCommand(NavigateFinance);
             NavigateResearchCommand = new RelayCommand(NavigateResearch);
+            NavigateServiceCommand = new RelayCommand(NavigateService);
             NavigateMaintenanceCommand = new RelayCommand(NavigateMaintenance);
         }
 
@@ -48,6 +52,8 @@ namespace AeroDynasty.ViewModels
         private void NavigateFinance() => CurrentDetailContent = new FinanceViewModel();
 
         private void NavigateResearch() => CurrentDetailContent = new ResearchViewModel();
+
+        private void NavigateService() => CurrentDetailContent = new ServiceViewModel();
 
         private void NavigateMaintenance() => CurrentDetailContent = new MaintenanceViewModel();
     }

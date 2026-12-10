@@ -1,0 +1,177 @@
+<UserControl x:Class="AeroDynasty.Views.Management.ServiceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:Page="clr-namespace:AeroDynasty.WPF.Views.Page;assembly=AeroDynasty.WPF"
+             xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu;assembly=AeroDynasty.WPF"
+             xmlns:Form="clr-namespace:AeroDynasty.WPF.Views.Form;assembly=AeroDynasty.WPF"
+             xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
+             xmlns:Behaviors="clr-namespace:AeroDynasty.WPF.Views.Behaviors;assembly=AeroDynasty.WPF"
+             mc:Ignorable="d"
+             d:DesignHeight="600" d:DesignWidth="1000">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+
+        <!-- The matrix is a label column beside one column per level. They are separate stacks, so every
+             kind of row has a fixed height to keep them level with each other. -->
+        <Style x:Key="MatrixRow" TargetType="Border">
+            <Setter Property="Height" Value="46"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="BorderBrush" Value="{StaticResource TableRowLineBrush}"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        </Style>
+        <Style x:Key="MatrixHeaderRow" TargetType="Border" BasedOn="{StaticResource MatrixRow}">
+            <Setter Property="Background" Value="{StaticResource TableHeaderBrush}"/>
+        </Style>
+        <Style x:Key="MatrixGroupRow" TargetType="Border" BasedOn="{StaticResource MatrixRow}">
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Background" Value="{StaticResource TableGroupRowBrush}"/>
+        </Style>
+        <Style x:Key="MatrixLabel" TargetType="TextBlock" BasedOn="{StaticResource TableCellText}">
+            <Setter Property="Opacity" Value="0.7"/>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- The whole page scrolls vertically when the window is not tall enough, as Finance does. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Page:Wrapper>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="auto"/>
+                    <RowDefinition Height="auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Page:WrapperTitle Title="Service" Grid.Row="0"/>
+
+                <DockPanel Grid.Row="1" Margin="0,8,0,2">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <!-- Disabled until the popups of the next phase exist -->
+                        <Menu:MenuButton Label="+ New level" IsCompact="True" IsEnabled="False" Margin="0,0,4,0"
+                                         ToolTip="Not available yet" ToolTipService.ShowOnDisabled="True"/>
+                        <Menu:MenuButton Label="Save" IsCompact="True" Command="{Binding SaveCommand}"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding StatusText}" Style="{StaticResource TableCellText}" Margin="0,0,12,0"/>
+                </DockPanel>
+
+                <Grid Grid.Row="2" Margin="0,10,0,0" VerticalAlignment="Top">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="200"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Row labels: stay put while the level columns scroll sideways -->
+                    <StackPanel Grid.Column="0">
+                        <Border Style="{StaticResource MatrixHeaderRow}">
+                            <TextBlock Text="SERVICE LEVEL" Style="{StaticResource TableCellPrimary}" FontSize="11"/>
+                        </Border>
+                        <Border Style="{StaticResource MatrixGroupRow}">
+                            <TextBlock Text="Summary (estimates)" Style="{StaticResource TableCellPrimary}"/>
+                        </Border>
+                        <Border Style="{StaticResource MatrixRow}">
+                            <TextBlock Text="Passenger appeal" Style="{StaticResource MatrixLabel}"/>
+                        </Border>
+                        <Border Style="{StaticResource MatrixRow}">
+                            <TextBlock Text="Crew cost per passenger" Style="{StaticResource MatrixLabel}"/>
+                        </Border>
+                        <Border Style="{StaticResource MatrixRow}">
+                            <TextBlock Text="Catering per passenger" Style="{StaticResource MatrixLabel}"/>
+                        </Border>
+                        <Border Style="{StaticResource MatrixRow}">
+                            <TextBlock Text="Routes" Style="{StaticResource MatrixLabel}"/>
+                        </Border>
+                        <Border Style="{StaticResource MatrixGroupRow}">
+                            <TextBlock Text="Cabin crew" Style="{StaticResource TableCellPrimary}"/>
+                        </Border>
+                        <Border Style="{StaticResource MatrixRow}">
+                            <TextBlock Text="Crew" Style="{StaticResource MatrixLabel}"/>
+                        </Border>
+                        <Border Style="{StaticResource MatrixGroupRow}">
+                            <TextBlock Text="Catering" Style="{StaticResource TableCellPrimary}"/>
+                        </Border>
+                        <ItemsControl ItemsSource="{Binding CabinLabels}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource MatrixRow}">
+                                        <TextBlock Text="{Binding}" Style="{StaticResource MatrixLabel}"/>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Border Style="{StaticResource MatrixRow}"/>
+                    </StackPanel>
+
+                    <!-- ScrollBubbleBehavior goes on the element above the ScrollViewer: the vertical wheel
+                         still reaches the page, the tilt wheel scrolls the columns. -->
+                    <Grid Grid.Column="1" Behaviors:ScrollBubbleBehavior.IsEnabled="True">
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding Levels}" Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Width="230">
+                                            <Border Style="{StaticResource MatrixHeaderRow}">
+                                                <Form:TextInput Value="{Binding Name, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <Border Style="{StaticResource MatrixGroupRow}"/>
+                                            <Border Style="{StaticResource MatrixRow}">
+                                                <Shared:StarRating Value="{Binding Appeal}" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <Border Style="{StaticResource MatrixRow}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding CrewCostText}" Style="{StaticResource TableCellText}"/>
+                                                    <TextBlock Text="per flight hour" Style="{StaticResource TableCellUnit}" Margin="5,0,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Style="{StaticResource MatrixRow}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding CateringCostText}" Style="{StaticResource TableCellText}"/>
+                                                    <TextBlock Text="per flight" Style="{StaticResource TableCellUnit}" Margin="5,0,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Style="{StaticResource MatrixRow}">
+                                                <DockPanel>
+                                                    <Menu:MenuButton DockPanel.Dock="Right" Label="See routes" IsCompact="True" IsEnabled="False" VerticalAlignment="Center"
+                                                                     ToolTip="Not available yet" ToolTipService.ShowOnDisabled="True"/>
+                                                    <TextBlock Text="{Binding RouteCount}" Style="{StaticResource TableCellText}"/>
+                                                </DockPanel>
+                                            </Border>
+                                            <Border Style="{StaticResource MatrixGroupRow}"/>
+                                            <Border Style="{StaticResource MatrixRow}">
+                                                <Form:ComboInput ItemSource="{Binding CrewOptions}" SelectedItem="{Binding Crew}" DisplayMemberPath="Name" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <Border Style="{StaticResource MatrixGroupRow}"/>
+                                            <ItemsControl ItemsSource="{Binding Catering}" Focusable="False">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Style="{StaticResource MatrixRow}">
+                                                            <Grid>
+                                                                <Form:ComboInput ItemSource="{Binding Options}" SelectedItem="{Binding Selected}" DisplayMemberPath="Name" VerticalAlignment="Center"
+                                                                                 Visibility="{Binding IsUnlocked, Converter={StaticResource BoolToVisibility}}"/>
+                                                                <TextBlock Text="Locked" Style="{StaticResource MatrixLabel}"
+                                                                           Visibility="{Binding IsLocked, Converter={StaticResource BoolToVisibility}}"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Border Style="{StaticResource MatrixRow}">
+                                                <Menu:MenuButton Label="Delete" IsCompact="True" IsEnabled="False" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                                 ToolTip="Not available yet" ToolTipService.ShowOnDisabled="True"/>
+                                            </Border>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Page:Wrapper>
+    </ScrollViewer>
+</UserControl>

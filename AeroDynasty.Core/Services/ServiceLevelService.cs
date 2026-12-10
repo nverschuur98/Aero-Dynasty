@@ -1,6 +1,8 @@
 using AeroDynasty.Core.Enums;
 using AeroDynasty.Core.Models.AircraftModels;
 using AeroDynasty.Core.Models.AirlineModels;
+using AeroDynasty.Core.Models.AirlinerModels;
+using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Models.RouteModels;
 using AeroDynasty.Core.Utilities;
 using System;
@@ -123,6 +125,52 @@ namespace AeroDynasty.Core.Services
             }
 
             return Math.Max(1.0, Math.Min(5.0, stars));
+        }
+
+        public double GetAverageAppeal(Airline airline, ServiceLevel level)
+        {
+            return WeighByDemand(airline, cabin => GetAppeal(level, cabin));
+        }
+
+        public Price GetCrewCostPerPassengerHour(Airline airline, ServiceLevel level)
+        {
+            // An airliner without seats (cargo) carries no passengers to share the crew over
+            List<double> crewPerSeat = new FleetService().GetFleet(airline)
+                .Select(a => new { a.Model, Seats = GetTotalSeats(a) })
+                .Where(a => a.Seats > 0)
+                .Select(a => (double)GetCrew(level, a.Model) / a.Seats)
+                .ToList();
+
+            if (crewPerSeat.Count == 0)
+                return null;
+
+            // One multiplication, because Price rounds to cents on every operation
+            CostEnvironment environment = FlightInputs.GetCostEnvironment(GameState.Instance.CurrentDate);
+            return environment.Rates.CabinCrewHourly
+                * (crewPerSeat.Average() * environment.GetFactor(CostCategory.CabinCrew));
+        }
+
+        public Price GetCateringCostPerPassenger(Airline airline, ServiceLevel level)
+        {
+            CostEnvironment environment = FlightInputs.GetCostEnvironment(GameState.Instance.CurrentDate);
+            double levelFactor = WeighByDemand(airline,
+                cabin => environment.Rates.CateringLevelFactor[level.GetCatering(cabin)]);
+
+            return environment.Rates.CateringPerPassenger
+                * (levelFactor * environment.GetFactor(CostCategory.Catering));
+        }
+
+        // The average of a per-cabin figure over the unlocked cabins, weighted by who wants which
+        private static double WeighByDemand(Airline airline, Func<CabinClass, double> getValue)
+        {
+            double total = airline.UnlockedCabinClasses.Sum(c => DemandAllocationEngine._classDemandShare[c]);
+
+            return airline.UnlockedCabinClasses.Sum(c => getValue(c) * DemandAllocationEngine._classDemandShare[c]) / total;
+        }
+
+        private static int GetTotalSeats(Airliner airliner)
+        {
+            return Enum.GetValues(typeof(CabinClass)).Cast<CabinClass>().Sum(c => airliner.GetSeats(c));
         }
 
         // The airline's levels in their own order, each replaced by its edited version if there is one

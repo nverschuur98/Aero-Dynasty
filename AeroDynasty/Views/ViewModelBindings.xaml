@@ -114,6 +114,10 @@
         <vManagement:FinanceView/>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type vmManagement:ServiceViewModel}">
+        <vManagement:ServiceView/>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type vmManagement:MaintenanceViewModel}">
         <vManagement:MaintenanceView/>
     </DataTemplate>

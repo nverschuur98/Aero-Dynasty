@@ -1,6 +1,7 @@
 using AeroDynasty.Core.Enums;
 using AeroDynasty.Core.Models.AircraftModels;
 using AeroDynasty.Core.Models.AirlineModels;
+using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Models.RouteModels;
 using System.Collections.Generic;
 
@@ -39,5 +40,23 @@ namespace AeroDynasty.Core.Services
 
         /// <summary>Passenger appeal of one cabin in stars, 1 to 5. Standard is 3.</summary>
         double GetAppeal(ServiceLevel level, CabinClass cabinClass);
+
+        /// <summary>
+        /// The one figure for a whole level: the appeal of the cabins the airline has unlocked, each
+        /// weighted by the share of demand that wants it.
+        /// </summary>
+        double GetAverageAppeal(Airline airline, ServiceLevel level);
+
+        /// <summary>
+        /// Estimate of today's cabin crew cost per seat and flight hour, averaged over the airline's
+        /// fleet. Null when it has no airliner with seats.
+        /// </summary>
+        Price GetCrewCostPerPassengerHour(Airline airline, ServiceLevel level);
+
+        /// <summary>
+        /// Estimate of today's catering cost per passenger on one flight, over the same cabins and
+        /// weights as <see cref="GetAverageAppeal"/>.
+        /// </summary>
+        Price GetCateringCostPerPassenger(Airline airline, ServiceLevel level);
     }
 }

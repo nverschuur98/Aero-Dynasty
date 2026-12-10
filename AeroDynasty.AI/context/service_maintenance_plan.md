@@ -1,7 +1,7 @@
 ---
 title: Service levels and Maintenance screen - implementation plan
 scope: AeroDynasty.Core (service levels, costs, demand, save), AeroDynasty (two Management pages, popups)
-status: IN PROGRESS. Phases 0-2 done and tested; phase 3 written 2026-12-10 (not compiled or run; waiting for the user to test).
+status: IN PROGRESS. Phases 0-2 done and tested; phases 3 and 4 written 2026-12-10 (not compiled or run; waiting for the user to test). On the Service page "+ New level", "See routes" and "Delete" are disabled until phase 5; ask D4 first.
 ---
 
 # Service levels and Maintenance

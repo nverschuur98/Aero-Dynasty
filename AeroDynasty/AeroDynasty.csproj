@@ -195,6 +195,10 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
+    <Page Include="Views\Management\ServiceView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="Views\Management\MaintenanceView.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -342,6 +346,13 @@
     <Compile Include="ViewModels\ManagementViewModel.cs" />
     <Compile Include="ViewModels\Management\FinanceViewModel.cs" />
     <Compile Include="ViewModels\Management\MaintenanceViewModel.cs" />
+    <Compile Include="ViewModels\Management\ServiceViewModel.cs" />
+    <Compile Include="ViewModels\Management\ServiceColumnViewModel.cs" />
+    <Compile Include="ViewModels\Management\ServiceCateringCellViewModel.cs" />
+    <Compile Include="ViewModels\Management\ServiceOption.cs" />
+    <Compile Include="Views\Management\ServiceView.xaml.cs">
+      <DependentUpon>ServiceView.xaml</DependentUpon>
+    </Compile>
     <Compile Include="ViewModels\Management\MaintenanceRowViewModel.cs" />
     <Compile Include="Views\Management\MaintenanceView.xaml.cs">
       <DependentUpon>MaintenanceView.xaml</DependentUpon>

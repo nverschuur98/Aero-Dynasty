@@ -19,7 +19,18 @@
                    FontWeight="SemiBold"
                    Foreground="{StaticResource LightAccentBrush}"
                    Opacity="0.7"
-                   Margin="0,0,0,5"/>
+                   Margin="0,0,0,5">
+            <!-- Without a Label the field stands on its own, as in a table cell -->
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Label, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
 
         <Border Grid.Row="1" MinHeight="34"
                 Background="{StaticResource LightTransparentBackgroundBrush}"
