@@ -137,7 +137,7 @@ Entries are numbered in the rough order they were found; numbering is stable onc
 
 65. ~~**Route page donut labelled all ticket income "Ticket Income (Economy)"** (`RouteViewModel.BuildFinancialDonutSlices`): the slice holds every cabin class's income.~~ **Fixed 2026-12-10**, relabelled "Ticket Income" (found and fixed while adding the per-category cost slices).
 
-66. **Open - found 2026-12-10 working out a flight cost check (read from source, not reproduced).** `GlobalModifiers.UpdateFuelPrice` rounds the new fuel price to 4 decimals, but stores it in `CurrentFuelPrice.Amount`, and the `Price.Amount` setter rounds to 2. The price therefore moves only in whole cents, and a daily nudge under half a cent is lost. In 1946 (0.04) one step changes fuel cost by 25%. A fix changes simulation results, so ask first.
+66. ~~**Found 2026-12-10 working out a flight cost check (read from source, not reproduced).** `GlobalModifiers.UpdateFuelPrice` rounds the new fuel price to 4 decimals, but stores it in `CurrentFuelPrice.Amount`, and the `Price.Amount` setter rounds to 2. The price therefore moves only in whole cents, and a daily nudge under half a cent is lost. In 1946 (0.04) one step changes fuel cost by 25%.~~ **Fixed 2026-12-10** (user asked): `Price` has `Decimals` (2 by default, results of its operators included), and the fuel price is created with 4 (`GlobalModifiers.CreateFuelPrice`, copied by `CostEnvironment`), so the top bar shows 4 too. Caution: assigning `new Price(x)` to `CurrentFuelPrice` brings the bug back.
 
 ## Pending / easy to lose track of (not bugs)
 

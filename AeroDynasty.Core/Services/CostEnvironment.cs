@@ -26,7 +26,7 @@ namespace AeroDynasty.Core.Services
         public CostEnvironment(DateTime date, Price fuelPrice, double priceLevel, CostModifiers modifiers)
         {
             Date = date;
-            FuelPrice = new Price(fuelPrice.Amount, fuelPrice.Currency);
+            FuelPrice = new Price(fuelPrice.Amount, fuelPrice.Currency, fuelPrice.Decimals);
             _priceLevel = priceLevel;
             Rates = modifiers.Rates;
             _historicalMultipliers = Enum.GetValues(typeof(CostCategory)).Cast<CostCategory>()

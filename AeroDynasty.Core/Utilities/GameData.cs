@@ -686,7 +686,7 @@ namespace AeroDynasty.Core.Utilities
             JsonElement globalPassengers = root.GetProperty("GlobalPassengers");
             readYearValue(globalPassengers, GlobalModifiers.GlobalPassengersMap);
 
-            GlobalModifiers.CurrentFuelPrice = new Price(0);
+            GlobalModifiers.CurrentFuelPrice = GlobalModifiers.CreateFuelPrice(0);
             GlobalModifiers.CurrentGlobalPassengers = 0;
             //GlobalModifiers.CurrentFuelPrice = new Price(GlobalModifiers.FuelPriceMap[y]);
             //GlobalModifiers.CurrentGlobalPassengers = GlobalModifiers.GlobalPassengersMap[y];
@@ -933,7 +933,7 @@ namespace AeroDynasty.Core.Utilities
             await GameLoadedTasks();
 
             int y = GameState.Instance.CurrentDate.Year;
-            GlobalModifiers.CurrentFuelPrice = new Price(GlobalModifiers.FuelPriceMap[y]);
+            GlobalModifiers.CurrentFuelPrice = GlobalModifiers.CreateFuelPrice(GlobalModifiers.FuelPriceMap[y]);
             GlobalModifiers.CurrentGlobalPassengers = GlobalModifiers.GlobalPassengersMap[y];
 
             await GameTasks.CalculateFuelPrice();

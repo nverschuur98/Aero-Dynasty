@@ -11,6 +11,9 @@ namespace AeroDynasty.Core.Models.Core
     public class GlobalModifiers : _BaseModel
     {
         // Private vars
+        /// <summary>A litre of fuel costs a few cents in the early years, so cents are too coarse.</summary>
+        private const int _fuelPriceDecimals = 4;
+
         private Price _currentFuelPrice;
         private double _currentGlobalPassengers;
 
@@ -55,6 +58,9 @@ namespace AeroDynasty.Core.Models.Core
                 OnPropertyChanged(nameof(InflationIndex));
             }
         }
+
+        /// <summary>A new fuel price, with the precision <see cref="CurrentFuelPrice"/> needs.</summary>
+        public static Price CreateFuelPrice(double amount) => new Price(amount, Currency.Default, _fuelPriceDecimals);
 
         // Maps
         public Dictionary<int, double> FuelPriceMap { get; set; }
@@ -108,7 +114,7 @@ namespace AeroDynasty.Core.Models.Core
             double newFuelPrice = this.CurrentFuelPrice.Amount + (randomPrice - this.CurrentFuelPrice.Amount) * smoothingFactor;
             newFuelPrice = Math.Min(max, Math.Max(min, newFuelPrice));
 
-            this.CurrentFuelPrice.Amount = Math.Round(newFuelPrice, 4);
+            this.CurrentFuelPrice.Amount = newFuelPrice;
         }
 
         public void UpdateGlobalPassengers(int year)

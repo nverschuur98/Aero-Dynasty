@@ -175,7 +175,7 @@ Both update methods share the same smoothed-random-walk shape:
 2. `min`/`max` = the last/next year values (min-max'd); for fuel specifically, if the gap is < 0.1 an artificial overshoot is added (`min -= 0.05`, `max += 0.05`) to avoid the random walk stalling when years are nearly flat.
 3. Draw a uniform random value in `[min, max]` via a shared `Random` instance.
 4. `newValue = current + (randomValue - thisYearBaseline) * smoothingFactor` (0.15) — an exponential-smoothing nudge toward a randomized target near this year's baseline, computed **against the current live value**, not a fixed year-anchor (fixed 2026-08-28 - computing against the anchor let the delta compound unboundedly, e.g. fuel hitting ~$3 by 1950). A hard `Math.Min(max, Math.Max(min, newValue))` clamp was added the same day as a second layer of protection.
-5. Fuel price rounds to 4 decimals; global passengers rounds to 2.
+5. Fuel price keeps 4 decimals (it is a `Price` made by `GlobalModifiers.CreateFuelPrice`; ordinary `Price`s round to cents, known_bugs #66); global passengers rounds to 2.
 
 This is the primary mechanism the game uses to keep fuel price and total passenger demand drifting realistically year to year without hard jumps at year boundaries.
 

@@ -5,6 +5,9 @@ namespace AeroDynasty.Core.Models.Core
 {
     public class Price : _BaseModel
     {
+        /// <summary>The decimals of an amount of money: whole cents.</summary>
+        private const int _moneyDecimals = 2;
+
         private double _amount;
         public double Amount
         {
@@ -13,7 +16,7 @@ namespace AeroDynasty.Core.Models.Core
             {
                 if (_amount != value)
                 {
-                    _amount = Math.Round(value, 2);
+                    _amount = Math.Round(value, Decimals);
                     OnPropertyChanged(nameof(Amount));
                 }
             }
@@ -26,13 +29,20 @@ namespace AeroDynasty.Core.Models.Core
         /// </summary>
         public Currency Currency { get; }
 
+        /// <summary>
+        /// How many decimals <see cref="Amount"/> keeps. Cents, except for a price per unit too small
+        /// for them (fuel per litre). The operators always give back cents: their results are money.
+        /// </summary>
+        public int Decimals { get; }
+
         public Price(double amount) : this(amount, Currency.Default)
         {
         }
 
-        public Price(double amount, Currency currency)
+        public Price(double amount, Currency currency, int decimals = _moneyDecimals)
         {
             Currency = currency ?? Currency.Default;
+            Decimals = decimals; // Before Amount, which rounds to it
             Amount = amount;
         }
 
@@ -114,7 +124,7 @@ namespace AeroDynasty.Core.Models.Core
 
         public override string ToString()
         {
-            return Currency.Format(Amount);
+            return Currency.Format(Amount, Decimals);
         }
         #endregion
     }
