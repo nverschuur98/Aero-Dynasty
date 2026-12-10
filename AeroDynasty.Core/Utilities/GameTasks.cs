@@ -397,6 +397,7 @@ namespace AeroDynasty.Core.Utilities
             // newlyInactive is always empty during New Game/Load Game startup (skipRouteDemandReactions
             // suppresses populating it above), and no routes exist to close yet at that point anyway.
             CloseRoutesForClosedAirports(newlyInactive);
+            MoveHubsFromClosedAirports(newlyInactive, currentDate);
 
             await RecalculateRouteDemandForAirports(newlyActive, newlyInactive);
 
@@ -444,6 +445,46 @@ namespace AeroDynasty.Core.Utilities
                 routeService.Close(route);
 
             GameLogger.Log($"CheckAirportActivations: closed {affectedRoutes.Count} route(s) using now-inactive airport(s) {string.Join(", ", closedAirports.Select(a => a.ICAO))}: {string.Join(", ", affectedRoutes.Select(r => r.Name))}.");
+        }
+
+        /// <summary>
+        /// A hub (any airline's) on a now-inactive airport follows a relocation - another entry with the
+        /// same ICAO that is open today - and is otherwise removed. Moving is not opening a new hub, so
+        /// it keeps its date and bypasses HubService.Establish. Routes do not follow: see
+        /// <see cref="CloseRoutesForClosedAirports"/>.
+        /// </summary>
+        private static void MoveHubsFromClosedAirports(List<Airport> closedAirports, DateTime currentDate)
+        {
+            if (closedAirports.Count == 0)
+                return;
+
+            HashSet<Airport> closedSet = new HashSet<Airport>(closedAirports);
+
+            foreach (Airline airline in GameData.Instance.Airlines)
+            {
+                // Backwards, so removing a hub does not shift the ones still to check.
+                for (int i = airline.Hubs.Count - 1; i >= 0; i--)
+                {
+                    AirlineHub hub = airline.Hubs[i];
+
+                    if (!closedSet.Contains(hub.Airport))
+                        continue;
+
+                    Airport successor = GameData.Instance.Airports.FirstOrDefault(a => a.ICAO == hub.Airport.ICAO && a.IsActive);
+
+                    // Already a hub there (only possible with several hubs): drop this one instead of doubling it.
+                    if (successor != null && !airline.Hubs.Any(h => h.Airport == successor))
+                    {
+                        airline.Hubs[i] = new AirlineHub(successor, hub.Since);
+                        GameLogger.Log($"CheckAirportActivations: {currentDate:yyyy-MM-dd} - {airline.Name}'s hub moved from {hub.Airport.Name} to {successor.Name} ({successor.ICAO}).");
+                    }
+                    else
+                    {
+                        airline.Hubs.RemoveAt(i);
+                        GameLogger.Log($"CheckAirportActivations: {currentDate:yyyy-MM-dd} - {airline.Name} lost its hub at {hub.Airport.Name} ({hub.Airport.ICAO}), which closed.");
+                    }
+                }
+            }
         }
 
         /// <summary>
