@@ -21,6 +21,9 @@ namespace AeroDynasty.Core.Models.AircraftModels
         public UsedAircraftListing Listing { get; }
         public bool IsUsed => Listing != null;
 
+        /// <summary>A new passenger aircraft: a used one comes as it is, a freighter has no cabin.</summary>
+        public bool CanConfigure => !IsUsed && Model.SeatsAbreast > 0;
+
         public CabinLayout Cabin
         {
             get => _cabin;

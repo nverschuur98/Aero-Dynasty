@@ -18,6 +18,7 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibility"/>
     </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
@@ -45,6 +46,17 @@
                     </Shared:RecordColumn.CellTemplate>
                 </Shared:RecordColumn>
                 <Shared:RecordColumn Header="Total" Width="130" Alignment="Right" Binding="{Binding TotalPrice.Amount, StringFormat=C0}"/>
+                <Shared:RecordColumn Width="50">
+                    <Shared:RecordColumn.CellTemplate>
+                        <DataTemplate>
+                            <Menu:MenuButton Icon="{StaticResource GearIcon}" IsCompact="True" ToolTip="Configure the cabin"
+                                             HorizontalAlignment="Center" VerticalAlignment="Center"
+                                             Visibility="{Binding CanConfigure, Converter={StaticResource BooleanToVisibility}}"
+                                             Command="{Binding DataContext.ConfigureCommand, RelativeSource={RelativeSource AncestorType=Shared:RecordTable}}"
+                                             CommandParameter="{Binding}"/>
+                        </DataTemplate>
+                    </Shared:RecordColumn.CellTemplate>
+                </Shared:RecordColumn>
             </Shared:RecordTable.Columns>
 
             <Shared:RecordTable.FooterContent>

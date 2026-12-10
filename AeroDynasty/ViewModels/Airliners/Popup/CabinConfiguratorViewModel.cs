@@ -24,6 +24,23 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         public CabinLayout Cabin { get; set; }
     }
 
+    /// <summary>A line of the review table: one class, or the total.</summary>
+    public class CabinReviewRow
+    {
+        private const string Nothing = "–";
+
+        public Brush Colour { get; set; }
+        public string Class { get; set; }
+        public string Rows { get; set; } = Nothing;
+        public string Seats { get; set; } = Nothing;
+        public string Seat { get; set; }
+        public string Tray { get; set; }
+        public string Screen { get; set; }
+        public string Light { get; set; }
+        public string ExtraPerSeat { get; set; }
+        public string FitOut { get; set; } = Nothing;
+    }
+
     /// <summary>The popup that fits the cabin of new aircraft before they go in the basket.</summary>
     public class CabinConfiguratorViewModel : _BaseViewModel
     {
@@ -33,6 +50,9 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         private readonly ConfigurationChoice _custom = new ConfigurationChoice { Label = "Custom, not saved" };
         private ConfigurationChoice _selectedConfiguration;
         private string _newName;
+        private int _quantity = 1;
+        private readonly AircraftOrderLine _line;
+        private readonly Action _closed;
 
         // Public vars
         public AircraftModel Model { get; }
@@ -78,15 +98,51 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         public string LayoutProblem { get; private set; }
         public bool IsLayoutValid => LayoutProblem == null;
 
+        // The review step
+
+        public IReadOnlyList<CabinReviewRow> ReviewRows { get; private set; }
+
+        public string ConfigurationText
+        {
+            get
+            {
+                string name = _selectedConfiguration.Name ?? "Custom";
+
+                return $"{name} ({CabinPresentation.ClassCounts(Layout)})";
+            }
+        }
+
+        public string DeliveryText => "At once";
+
+        public int Quantity
+        {
+            get => _quantity;
+            set
+            {
+                _quantity = Math.Max(1, value);
+                OnPropertyChanged(nameof(Quantity));
+                OnPropertyChanged(nameof(TotalText));
+            }
+        }
+
+        public string ListPriceText => Money(Model.Price);
+        public string TotalText => Money((Model.Price + _cabins.GetFitOutCost(Layout)) * Quantity);
+
+        /// <summary>What finishing does: a new line, or the basket line being configured.</summary>
+        public string FinishLabel => _line == null ? "Add to basket" : "Update basket";
+
         // Commands
         public ICommand SaveCommand { get; }
         public ICommand FinishCommand { get; }
         public ICommand CancelCommand { get; }
 
         // Constructor
-        public CabinConfiguratorViewModel(AircraftModel model)
+        public CabinConfiguratorViewModel(AircraftModel model, AircraftOrderLine line = null, Action closed = null)
         {
             Model = model;
+            _line = line;
+            _closed = closed;
+            _quantity = line?.Amount ?? 1;
 
             Panels = CabinClassInfo.ConfigOrder
                 .Where(c => _airline.UnlockedCabinClasses.Contains(c))
@@ -100,7 +156,7 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
             FinishCommand = new RelayCommand(Finish);
             CancelCommand = new RelayCommand(Close);
 
-            Apply(CabinLayout.CreateDefault(model));
+            Apply(line?.Cabin ?? CabinLayout.CreateDefault(model));
         }
 
         // Public funcs
@@ -115,6 +171,13 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
             }
 
             ModalService.Instance.Show($"Configure {model.Name}", new CabinConfiguratorViewModel(model), true);
+        }
+
+        /// <summary>Opens the configurator on a basket line; <paramref name="closed"/> runs after Cancel or Finish.</summary>
+        public static void Edit(AircraftOrderLine line, Action closed)
+        {
+            ModalService.Instance.Show($"Configure {line.Model.Name}",
+                new CabinConfiguratorViewModel(line.Model, line, closed), true);
         }
 
         // Private funcs
@@ -181,10 +244,60 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
             LengthText = $"{Model.CabinLength - free:N0} of {Model.CabinLength:N0} cm · {free:N0} cm free";
             LayoutProblem = _cabins.CheckLayout(_airline, Model, Layout);
 
+            ReviewRows = BuildReviewRows();
             RefreshConfigurations();
 
             // Everything shown follows from the layout
             OnPropertyChanged(string.Empty);
+        }
+
+        private IReadOnlyList<CabinReviewRow> BuildReviewRows()
+        {
+            var rows = new List<CabinReviewRow>();
+
+            foreach (CabinClassPanelViewModel panel in Panels)
+            {
+                if (panel.Seats == 0)
+                {
+                    rows.Add(new CabinReviewRow
+                    {
+                        Colour = panel.Colour,
+                        Class = panel.Name,
+                        Seat = "Not fitted",
+                        Tray = "–",
+                        Screen = "–",
+                        Light = "–",
+                        ExtraPerSeat = "–"
+                    });
+                    continue;
+                }
+
+                Price extra = _cabins.GetSeatExtra(panel.CabinClass, panel.Fit);
+
+                rows.Add(new CabinReviewRow
+                {
+                    Colour = panel.Colour,
+                    Class = panel.Name,
+                    Rows = panel.Rows.ToString("N0"),
+                    Seats = panel.Seats.ToString("N0"),
+                    Seat = panel.Seat.Name,
+                    Tray = panel.Tray.Name,
+                    Screen = panel.Screen.Name,
+                    Light = panel.Light.Name,
+                    ExtraPerSeat = Money(extra),
+                    FitOut = Money(extra * panel.Seats)
+                });
+            }
+
+            rows.Add(new CabinReviewRow
+            {
+                Class = "Total",
+                Rows = Panels.Sum(p => p.Rows).ToString("N0"),
+                Seats = Layout.TotalSeats.ToString("N0"),
+                FitOut = Money(_cabins.GetFitOutCost(Layout))
+            });
+
+            return rows;
         }
 
         // The saved cabins of this model, with the one that matches selected. The list is only replaced
@@ -224,13 +337,25 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
             if (!IsLayoutValid)
                 return;
 
-            GameData.Instance.UserData.Basket.AddNew(Model, Layout, 1);
+            AircraftBasket basket = GameData.Instance.UserData.Basket;
+
+            if (_line != null && basket.Contains(_line))
+            {
+                _line.Cabin = Layout;
+                _line.Amount = Quantity;
+            }
+            else
+            {
+                basket.AddNew(Model, Layout, Quantity);
+            }
+
             Close();
         }
 
         private void Close()
         {
             ModalService.Instance.Close();
+            _closed?.Invoke();
         }
 
         private static string Money(Price price) => price.Currency.FormatWhole(price.Amount);

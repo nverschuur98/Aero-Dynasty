@@ -27,11 +27,7 @@ namespace AeroDynasty.ViewModels.Airliners
         // Command handling
         private void View()
         {
-            var popupContent = new ShoppingCartPopupViewModel(Basket);
-            popupContent.OrderPlaced += Empty;
-            popupContent.CancelCartRequest += Empty;
-            popupContent.CloseRequest += ModalService.Instance.Close;
-            ModalService.Instance.Show("Your basket", popupContent);
+            ShoppingCartPopupViewModel.Show();
         }
 
         private void Empty()

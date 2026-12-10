@@ -54,6 +54,7 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         // Commands and Events
         public ICommand OrderCommand { get; }
         public ICommand CancelCommand { get; }
+        public ICommand ConfigureCommand { get; }
         public ICommand IncreaseCommand { get; }
         public ICommand DecreaseCommand { get; }
         /// <summary>The order went through: the cart is to be emptied.</summary>
@@ -81,8 +82,27 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
             // Bind commands to actions
             OrderCommand = new RelayCommand(Order);
             CancelCommand = new RelayCommand(Cancel);
+            ConfigureCommand = new RelayCommand(p =>
+            {
+                if (p is AircraftOrderLine line && line.CanConfigure)
+                    CabinConfiguratorViewModel.Edit(line, Show);
+            });
             IncreaseCommand = new RelayCommand(p => ChangeAmount(p as AircraftOrderLine, 1));
             DecreaseCommand = new RelayCommand(p => ChangeAmount(p as AircraftOrderLine, -1));
+        }
+
+        // Public funcs
+
+        /// <summary>Opens the popup on the game's basket.</summary>
+        public static void Show()
+        {
+            AircraftBasket basket = GameData.Instance.UserData.Basket;
+
+            var popup = new ShoppingCartPopupViewModel(basket);
+            popup.OrderPlaced += basket.Clear;
+            popup.CancelCartRequest += basket.Clear;
+            popup.CloseRequest += ModalService.Instance.Close;
+            ModalService.Instance.Show("Your basket", popup);
         }
 
         // Private funcs

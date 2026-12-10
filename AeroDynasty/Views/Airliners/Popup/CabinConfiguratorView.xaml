@@ -22,7 +22,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Page:Wizard FinishLabel="Add to basket"
+    <Page:Wizard FinishLabel="{Binding FinishLabel}"
                  FinishCommand="{Binding FinishCommand}"
                  CanFinish="{Binding IsLayoutValid}"
                  CancelCommand="{Binding CancelCommand}">
@@ -100,6 +100,87 @@
                                 <TextBlock Text="{Binding PriceText}" Style="{StaticResource TableCellPrimary}" FontSize="20"/>
                             </StackPanel>
                         </UniformGrid>
+                    </StackPanel>
+                </ScrollViewer>
+            </Page:WizardStep>
+
+            <Page:WizardStep Header="Review" IsValid="{Binding IsLayoutValid}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <Shared:CabinMap MaxHeight="320" CabinLength="{Binding CabinLength}" Sections="{Binding CabinSections}"/>
+
+                        <Shared:RecordTable ItemsSource="{Binding ReviewRows}" Margin="0,10,0,0">
+                            <Shared:RecordTable.Columns>
+                                <Shared:RecordColumn Header="Class" Width="180">
+                                    <Shared:RecordColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,6,0,6">
+                                                <Border Width="10" Height="10" Background="{Binding Colour}" Margin="0,0,8,0"/>
+                                                <TextBlock Text="{Binding Class}" Style="{StaticResource TableCellPrimary}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </Shared:RecordColumn.CellTemplate>
+                                </Shared:RecordColumn>
+                                <Shared:RecordColumn Header="Rows" Width="60" Alignment="Right" Binding="{Binding Rows}"/>
+                                <Shared:RecordColumn Header="Seats" Width="60" Alignment="Right" Binding="{Binding Seats}"/>
+                                <Shared:RecordColumn Header="Seat" Width="140" Binding="{Binding Seat}"/>
+                                <Shared:RecordColumn Header="Tray table" Width="130" Binding="{Binding Tray}"/>
+                                <Shared:RecordColumn Header="TV screen" Width="130" Binding="{Binding Screen}"/>
+                                <Shared:RecordColumn Header="Reading light" Width="110" Binding="{Binding Light}"/>
+                                <Shared:RecordColumn Header="Extra per seat" Width="110" Alignment="Right" Binding="{Binding ExtraPerSeat}"/>
+                                <Shared:RecordColumn Header="Fit-out" Width="110" Alignment="Right" Binding="{Binding FitOut}"/>
+                            </Shared:RecordTable.Columns>
+                        </Shared:RecordTable>
+
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource Panel}">
+                                <StackPanel>
+                                    <TextBlock Text="AIRCRAFT" Style="{StaticResource SectionTitle}"/>
+                                    <DockPanel Margin="0,3">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Model.Name, Mode=OneWay}" Style="{StaticResource TableCellPrimary}"/>
+                                        <TextBlock Text="Type" Style="{StaticResource TableCellSecondary}"/>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,3">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding ConfigurationText, Mode=OneWay}" Style="{StaticResource TableCellPrimary}"/>
+                                        <TextBlock Text="Configuration" Style="{StaticResource TableCellSecondary}"/>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,3">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding DeliveryText, Mode=OneWay}" Style="{StaticResource TableCellPrimary}"/>
+                                        <TextBlock Text="Delivery date" Style="{StaticResource TableCellSecondary}"/>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,3">
+                                        <Form:NumberInput DockPanel.Dock="Right" Width="130" Minimum="1" Value="{Binding Quantity}"/>
+                                        <TextBlock Text="Quantity" Style="{StaticResource TableCellSecondary}" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Style="{StaticResource Panel}">
+                                <StackPanel>
+                                    <TextBlock Text="PRICE" Style="{StaticResource SectionTitle}"/>
+                                    <DockPanel Margin="0,3">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding ListPriceText, Mode=OneWay}" Style="{StaticResource TableCellPrimary}"/>
+                                        <TextBlock Text="List price" Style="{StaticResource TableCellSecondary}"/>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,3">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding FitOutText, Mode=OneWay}" Style="{StaticResource TableCellPrimary}"/>
+                                        <TextBlock Text="Cabin fit-out" Style="{StaticResource TableCellSecondary}"/>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,3">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding PriceText, Mode=OneWay}" Style="{StaticResource TableCellPrimary}"/>
+                                        <TextBlock Text="Per aircraft" Style="{StaticResource TableCellSecondary}"/>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,3">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding TotalText}" Style="{StaticResource TableCellPrimary}" FontSize="18"/>
+                                        <TextBlock Text="Total" Style="{StaticResource TableCellPrimary}" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
                     </StackPanel>
                 </ScrollViewer>
             </Page:WizardStep>
