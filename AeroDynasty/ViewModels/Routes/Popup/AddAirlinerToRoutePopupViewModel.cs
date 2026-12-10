@@ -29,7 +29,7 @@ namespace AeroDynasty.ViewModels.Routes.Popup
         public List<Airliner> Airliners {
             get => GameData.Instance.Airliners
                     .Where(air => air.Owner == Route.Owner &&
-                    air.CanExecuteRoute(Route) &&
+                    Route.GetAirlinerProblem(air) == null &&
                     !Route.AssignedAirliners.Contains(air))
                     .ToList();
         }

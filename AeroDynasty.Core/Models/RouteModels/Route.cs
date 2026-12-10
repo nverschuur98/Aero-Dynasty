@@ -1,4 +1,5 @@
 ﻿using AeroDynasty.Core.Enums;
+using AeroDynasty.Core.Models.AircraftModels;
 using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.AirportModels;
@@ -284,37 +285,48 @@ namespace AeroDynasty.Core.Models.RouteModels
         // Private funcs
 
         /// <summary>
-        /// Why this airliner cannot fly this route, or null if it can: the runway at either end is too
-        /// short, or the route is out of range. The reason names the specific requirement that failed -
-        /// "range" and "runway length" look identical to the player as a rejected assignment otherwise.
-        /// Public so a screen can show it before anything is scheduled (the create-route preview);
-        /// <see cref="EnsureAirlinerRequirementsMet"/> throws it for the scheduling path.
+        /// Why this airliner cannot fly this route, or null if it can (see the static overload, which
+        /// holds the rule). Public so a screen can show it before anything is scheduled (the create-route
+        /// preview); <see cref="EnsureAirlinerRequirementsMet"/> throws it for the scheduling path.
         /// </summary>
         public string GetAirlinerProblem(Airliner airliner)
         {
+            return GetAirlinerProblem(Origin, Destination, airliner.Model);
+        }
+
+        /// <summary>
+        /// Why an aircraft of this model cannot fly between these airports, or null if it can: the runway
+        /// at either end is too short, or the pair is out of range. The reason names the specific
+        /// requirement that failed - "range" and "runway length" look identical to the player as a
+        /// rejected assignment otherwise. Static and by model, so it also answers for an aircraft that
+        /// has not been bought and a route that does not exist yet. The one copy of this rule.
+        /// </summary>
+        public static string GetAirlinerProblem(Airport origin, Airport destination, AircraftModel model)
+        {
             // Select minimum runway length
-            int requiredRunwayLength = airliner.Model.minRunwayLength;
+            int requiredRunwayLength = model.minRunwayLength;
 
             // Select longest runway at origin and destination
-            int originMaxRunwayLength = Origin.Runways.Select(r => r.Length).DefaultIfEmpty(0).Max();
-            int destinationMaxRunwayLength = Destination.Runways.Select(r => r.Length).DefaultIfEmpty(0).Max();
+            int originMaxRunwayLength = origin.LongestRunwayLength;
+            int destinationMaxRunwayLength = destination.LongestRunwayLength;
 
             if (requiredRunwayLength > originMaxRunwayLength)
             {
-                return $"{Origin.ICAO}'s longest runway ({originMaxRunwayLength}m) is too short for this airliner - it needs at least {requiredRunwayLength}m.";
+                return $"{origin.ICAO}'s longest runway ({originMaxRunwayLength}m) is too short for this airliner - it needs at least {requiredRunwayLength}m.";
             }
 
             if (requiredRunwayLength > destinationMaxRunwayLength)
             {
-                return $"{Destination.ICAO}'s longest runway ({destinationMaxRunwayLength}m) is too short for this airliner - it needs at least {requiredRunwayLength}m.";
+                return $"{destination.ICAO}'s longest runway ({destinationMaxRunwayLength}m) is too short for this airliner - it needs at least {requiredRunwayLength}m.";
             }
 
             // Select max range
-            double maxRange = airliner.Model.maxRange;
+            double maxRange = model.maxRange;
+            double distance = GeoUtilities.CalculateDistance(origin.Coordinates, destination.Coordinates);
 
-            if (maxRange < Distance)
+            if (maxRange < distance)
             {
-                return $"This airliner's range ({maxRange:N0} km) is too short for this route ({Distance:N0} km).";
+                return $"This airliner's range ({maxRange:N0} km) is too short for this route ({distance:N0} km).";
             }
 
             return null;

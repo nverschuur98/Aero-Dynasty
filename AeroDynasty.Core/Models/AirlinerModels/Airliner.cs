@@ -7,7 +7,6 @@ using AeroDynasty.Core.Enums;
 using AeroDynasty.Core.Models.AircraftModels;
 using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.Core;
-using AeroDynasty.Core.Models.RouteModels;
 
 namespace AeroDynasty.Core.Models.AirlinerModels
 {
@@ -59,19 +58,5 @@ namespace AeroDynasty.Core.Models.AirlinerModels
 
         public int GetSeats(CabinClass cabinClass) => _seats[cabinClass];
         public void SetSeats(CabinClass cabinClass, int seats) => _seats[cabinClass] = seats;
-
-        // Public funcs 
-        public bool CanExecuteRoute(Route route)
-        {
-            // Check if distance is not beyond reach
-            if (route.Distance > this.Model.maxRange)
-                return false;
-
-            // Check if runway length is minimum requirement
-            // TO DO, implement runway length at airport model.
-
-            // All conditions are met
-            return true;
-        }
     }
 }

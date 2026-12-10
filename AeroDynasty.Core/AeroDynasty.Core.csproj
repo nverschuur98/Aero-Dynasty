@@ -136,6 +136,8 @@
     <Compile Include="Utilities\RouteMarketAnalysis.cs" />
     <Compile Include="Utilities\LoadingIndicator.cs" />
     <Compile Include="Utilities\ModalService.cs" />
+    <Compile Include="Services\OperationResult.cs" />
+    <Compile Include="Services\OperationResultOfT.cs" />
     <Compile Include="Models\Core\Currency.cs" />
     <Compile Include="Models\Core\Price.cs" />
     <Compile Include="Models\Core\Rating.cs" />

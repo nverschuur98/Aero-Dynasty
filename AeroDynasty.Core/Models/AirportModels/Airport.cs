@@ -42,6 +42,9 @@ namespace AeroDynasty.Core.Models.AirportModels
             Expansions = expansions;
         }
 
+        /// <summary>The longest runway in metres, 0 when the airport has none on record.</summary>
+        public int LongestRunwayLength => Runways == null ? 0 : Runways.Select(r => r.Length).DefaultIfEmpty(0).Max();
+
         // Assuming images are stored in the Assets folder
         public string CountryFlag
         {

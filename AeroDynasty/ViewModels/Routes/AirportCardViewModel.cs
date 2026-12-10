@@ -1,6 +1,5 @@
 using AeroDynasty.Core.Models.AirportModels;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace AeroDynasty.ViewModels.Routes
@@ -33,7 +32,7 @@ namespace AeroDynasty.ViewModels.Routes
                 return;
             }
 
-            int longest = LongestRunway(airport);
+            int longest = airport.LongestRunwayLength;
 
             Tags = new List<string>
             {
@@ -41,12 +40,6 @@ namespace AeroDynasty.ViewModels.Routes
                 Spaced(airport.Type.ToString()),
                 longest > 0 ? $"Longest runway {longest:N0} m" : "No runway data"
             };
-        }
-
-        /// <summary>The longest runway in metres, 0 when the airport has none on record.</summary>
-        public static int LongestRunway(Airport airport)
-        {
-            return airport?.Runways == null ? 0 : airport.Runways.Select(r => r.Length).DefaultIfEmpty(0).Max();
         }
 
         /// <summary>"VeryLarge" to "Very Large".</summary>

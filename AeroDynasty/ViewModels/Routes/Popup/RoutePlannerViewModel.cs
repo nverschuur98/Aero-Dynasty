@@ -83,10 +83,10 @@ namespace AeroDynasty.ViewModels.Routes.Popup
         public string SelectedTitle => _selectedRow == null ? null : _selectedRow.Registration + "   " + _selectedRow.ModelName;
         public string SelectedConfigText => _selectedRow?.ConfigText;
 
-        /// <summary>Airliners the owner could add to this route (in range, not already on it).</summary>
+        /// <summary>Airliners the owner could add to this route (range and runways allow it, not already on it).</summary>
         public IReadOnlyList<Airliner> EligibleAirliners =>
             GameData.Instance.Airliners
-                .Where(a => a.Owner == _route.Owner && a.CanExecuteRoute(_route) && !_route.AssignedAirliners.Contains(a))
+                .Where(a => a.Owner == _route.Owner && _route.GetAirlinerProblem(a) == null && !_route.AssignedAirliners.Contains(a))
                 .ToList();
 
         public bool HasEligibleAirliners => EligibleAirliners.Count > 0;

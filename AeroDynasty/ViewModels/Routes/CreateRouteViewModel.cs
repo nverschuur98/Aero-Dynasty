@@ -222,7 +222,8 @@ namespace AeroDynasty.ViewModels.Routes
             if (_selectedOrigin != null)
             {
                 List<Airliner> owned = OwnedAirliners();
-                int originRunway = AirportCardViewModel.LongestRunway(_selectedOrigin);
+                // The fit depends on the model alone, so each model is judged once per destination.
+                var ownedModels = owned.GroupBy(a => a.Model).Select(g => new { Model = g.Key, Count = g.Count() }).ToList();
                 HashSet<Airport> served = new HashSet<Airport>(GameData.Instance.Routes
                     .Where(r => r.Owner == _owner && (r.Origin == _selectedOrigin || r.Destination == _selectedOrigin))
                     .Select(r => r.Origin == _selectedOrigin ? r.Destination : r.Origin));
@@ -245,9 +246,9 @@ namespace AeroDynasty.ViewModels.Routes
                         continue;
 
                     double km = GeoUtilities.CalculateDistance(_selectedOrigin.Coordinates, airport.Coordinates);
-                    int destinationRunway = AirportCardViewModel.LongestRunway(airport);
-                    int fitting = owned.Count(a => a.Model.maxRange >= km
-                        && a.Model.minRunwayLength <= originRunway && a.Model.minRunwayLength <= destinationRunway);
+                    int fitting = ownedModels
+                        .Where(m => Route.GetAirlinerProblem(_selectedOrigin, airport, m.Model) == null)
+                        .Sum(m => m.Count);
 
                     if (_onlyInRange && owned.Count > 0 && fitting == 0 && !isSelected)
                         continue;
@@ -367,9 +368,7 @@ namespace AeroDynasty.ViewModels.Routes
             DemandNote = weeklyDemand <= 0 ? "No passenger demand is recorded between these airports." : null;
 
             // Runways, and the block on a pair you already fly
-            int originRunway = AirportCardViewModel.LongestRunway(_selectedOrigin);
-            int destinationRunway = AirportCardViewModel.LongestRunway(_selectedDestination);
-            RunwayNotice = $"Longest runways: {_selectedOrigin.ICAO} {originRunway:N0} m, {_selectedDestination.ICAO} {destinationRunway:N0} m.";
+            RunwayNotice = $"Longest runways: {_selectedOrigin.ICAO} {_selectedOrigin.LongestRunwayLength:N0} m, {_selectedDestination.ICAO} {_selectedDestination.LongestRunwayLength:N0} m.";
 
             ServedNotice = RouteMarketAnalysis.IsPairServed(_owner, _selectedOrigin, _selectedDestination)
                 ? $"You already fly {_selectedOrigin.ICAO} and {_selectedDestination.ICAO} (in one direction or the other). Open that route from your routes list instead."
