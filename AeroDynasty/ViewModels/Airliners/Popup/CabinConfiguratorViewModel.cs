@@ -112,7 +112,7 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
             }
         }
 
-        public string DeliveryText => "At once";
+        public string DeliveryText => FleetService.GetDeliveryDate(Model).ToString("dd-MMM-yyyy");
 
         public int Quantity
         {

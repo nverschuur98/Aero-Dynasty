@@ -929,6 +929,7 @@ namespace AeroDynasty.Core.Utilities
             GameState.Instance.RegisterDailyTask(GameTasks.CalculateFuelPrice);
             GameState.Instance.RegisterDailyTask(() => GameTasks.CheckIsActive());
             GameState.Instance.RegisterDailyTask(GameTasks.CheckAreaChanges);
+            GameState.Instance.RegisterDailyTask(GameTasks.DeliverAircraft);
 
             GameState.Instance.RegisterMonthlyTask(GameTasks.CalculateGlobalPassengers);
             GameState.Instance.RegisterMonthlyTask(GameTasks.CalculateInflation);

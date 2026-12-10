@@ -38,7 +38,7 @@ namespace AeroDynasty.ViewModels.Airliners
                 Model = model,
                 Cabin = CabinLayout.CreateDefault(model),
                 Price = model.Price,
-                Delivery = "At once"
+                Delivery = FleetService.GetDeliveryDate(model).ToString("dd-MMM-yyyy")
             };
         }
 

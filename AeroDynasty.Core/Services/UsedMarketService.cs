@@ -150,8 +150,9 @@ namespace AeroDynasty.Core.Services
             List<Airliner> bought = new List<Airliner>();
 
             // Neither can be refused any more: both were just checked and the cash covers the two together
+            // New aircraft are only ordered here (they arrive later), so the list holds the used ones
             if (fresh.Count > 0)
-                bought.AddRange(fleet.Purchase(buyer, fresh).Value);
+                fleet.Purchase(buyer, fresh);
             if (used.Count > 0)
                 bought.AddRange(Purchase(buyer, used).Value);
 

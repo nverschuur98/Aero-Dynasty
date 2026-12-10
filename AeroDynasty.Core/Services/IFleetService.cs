@@ -36,7 +36,10 @@ namespace AeroDynasty.Core.Services
         /// </summary>
         string CheckPurchase(Airline buyer, IReadOnlyList<AircraftOrderLine> order);
 
-        /// <summary>Buys the whole order and hands back the new airliners.</summary>
-        OperationResult<IReadOnlyList<Airliner>> Purchase(Airline buyer, IReadOnlyList<AircraftOrderLine> order);
+        /// <summary>Pays the whole order at once and puts the aircraft on the buyer's order list.</summary>
+        OperationResult<IReadOnlyList<AircraftOnOrder>> Purchase(Airline buyer, IReadOnlyList<AircraftOrderLine> order);
+
+        /// <summary>Turns every order whose date has come into an airliner. Run daily.</summary>
+        void DeliverDue();
     }
 }

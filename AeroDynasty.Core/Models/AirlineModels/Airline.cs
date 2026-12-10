@@ -9,6 +9,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
+using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.CabinModels;
 
 namespace AeroDynasty.Core.Models.AirlineModels
@@ -40,6 +41,9 @@ namespace AeroDynasty.Core.Models.AirlineModels
 
         /// <summary>The cabins saved per model. Add to it through CabinService.</summary>
         public List<SavedCabinConfiguration> CabinConfigurations { get; } = new List<SavedCabinConfiguration>();
+
+        /// <summary>Paid for, not delivered yet. FleetService adds to it and delivers from it.</summary>
+        public List<AircraftOnOrder> OnOrder { get; } = new List<AircraftOnOrder>();
 
         public string Name
         {

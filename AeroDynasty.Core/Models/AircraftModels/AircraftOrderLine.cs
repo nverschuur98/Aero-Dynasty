@@ -74,7 +74,8 @@ namespace AeroDynasty.Core.Models.AircraftModels
             }
         }
 
-        public string DeliveryText => "At once";
+        /// <summary>When it arrives if ordered today. A used airliner is there at once.</summary>
+        public string DeliveryText => IsUsed ? "At once" : FleetService.GetDeliveryDate(Model).ToString("dd-MMM-yyyy");
 
         // Constructors
         public AircraftOrderLine(AircraftModel model, CabinLayout cabin, int amount)

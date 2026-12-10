@@ -605,6 +605,9 @@ namespace AeroDynasty.Core.Utilities
                 if (root.TryGetProperty("CabinConfigurations", out JsonElement cabinConfigurations))
                     ReadCabinConfigurations(airline, cabinConfigurations);
 
+                if (root.TryGetProperty("OnOrder", out JsonElement onOrder))
+                    ReadOnOrder(airline, onOrder);
+
                 // Ensure that this airline is added to the GameData singleton
                 //GameData.Instance.Airlines.Add(airline);
 
@@ -675,6 +678,18 @@ namespace AeroDynasty.Core.Utilities
             }
             writer.WriteEndArray();
 
+            writer.WriteStartArray("OnOrder");
+            foreach (AircraftOnOrder order in value.OnOrder)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("Model", order.Model.Name);
+                writer.WriteString("OrderedOn", order.OrderedOn);
+                writer.WriteString("DeliveryDate", order.DeliveryDate);
+                CabinLayoutJson.Write(writer, order.Cabin);
+                writer.WriteEndObject();
+            }
+            writer.WriteEndArray();
+
             writer.WriteStartObject("Research");
             writer.WriteNumber("MonthlyBudget", value.Research.MonthlyBudget.Amount);
             writer.WriteNumber("ResearchPoints", value.Research.ResearchPoints);
@@ -703,6 +718,20 @@ namespace AeroDynasty.Core.Utilities
                 if (model != null)
                     airline.CabinConfigurations.Add(new SavedCabinConfiguration(model,
                         element.GetProperty("Name").GetString(), CabinLayoutJson.Read(element, CabinLayout.CreateDefault(model))));
+            }
+        }
+
+        // Like the configurations: an order for a type that no longer exists is dropped, not fatal
+        private static void ReadOnOrder(Airline airline, JsonElement array)
+        {
+            foreach (JsonElement element in array.EnumerateArray())
+            {
+                string modelName = element.GetProperty("Model").GetString();
+                AircraftModel model = GameData.Instance.AircraftModels.FirstOrDefault(m => m.Name == modelName);
+
+                if (model != null)
+                    airline.OnOrder.Add(new AircraftOnOrder(model, CabinLayoutJson.Read(element, CabinLayout.CreateDefault(model)),
+                        element.GetProperty("OrderedOn").GetDateTime(), element.GetProperty("DeliveryDate").GetDateTime()));
             }
         }
 

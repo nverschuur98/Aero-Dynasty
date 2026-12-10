@@ -8,7 +8,14 @@
              xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
              mc:Ignorable="d"
              d:DesignHeight="450" d:DesignWidth="800">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibility"/>
+    </UserControl.Resources>
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="auto"/>
+        </Grid.RowDefinitions>
         <Page:Wrapper>
             <Grid>
                 <Grid.RowDefinitions>
@@ -53,6 +60,27 @@
                         </Shared:RecordTable.Columns>
                     </Shared:RecordTable>
                 </ScrollViewer>
+            </Grid>
+        </Page:Wrapper>
+
+        <!-- Only there while something is on its way. -->
+        <Page:Wrapper Grid.Row="1" Visibility="{Binding HasOrders, Converter={StaticResource BooleanToVisibility}}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Page:WrapperTitle Title="On order" Grid.Row="0"/>
+
+                <Shared:RecordTable Grid.Row="1" Margin="0,8,0,0" MaxHeight="220" ItemsSource="{Binding OnOrder}">
+                    <Shared:RecordTable.Columns>
+                        <Shared:RecordColumn Header="Aircraft" Width="220" Binding="{Binding ModelName}" TextStyle="{StaticResource TableCellPrimary}"/>
+                        <Shared:RecordColumn Header="Cabin" Width="180" Binding="{Binding CabinText}"/>
+                        <Shared:RecordColumn Header="Ordered" Width="120" Binding="{Binding OrderedText}"/>
+                        <Shared:RecordColumn Header="Delivery date" Width="120" Binding="{Binding DeliveryText}"/>
+                    </Shared:RecordTable.Columns>
+                </Shared:RecordTable>
             </Grid>
         </Page:Wrapper>
     </Grid>

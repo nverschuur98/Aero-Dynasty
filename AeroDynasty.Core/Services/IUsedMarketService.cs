@@ -28,7 +28,7 @@ namespace AeroDynasty.Core.Services
 
         /// <summary>
         /// Buys a basket: its used lines from this market, its new ones through <paramref name="fleet"/>. Both
-        /// are checked, and the cash against the two together, before either is bought: all or nothing.
+        /// are checked, and the cash against the two together, before either is bought: all or nothing. Hands back the airliners delivered at once (the used ones).
         /// </summary>
         OperationResult<IReadOnlyList<Airliner>> PlaceOrder(Airline buyer, IReadOnlyList<AircraftOrderLine> lines, IFleetService fleet);
     }

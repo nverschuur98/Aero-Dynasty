@@ -1,4 +1,4 @@
-using AeroDynasty.Core.Models.AircraftModels;
+﻿using AeroDynasty.Core.Models.AircraftModels;
 using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.Core;
@@ -17,6 +17,13 @@ namespace AeroDynasty.Core.Services
     public class FleetService : IFleetService
     {
         private const double _minutesPerWeek = 7 * 24 * 60;
+
+        // Delivery time by maximum take-off weight (kg)
+        private const int _lightWeight = 15000;
+        private const int _mediumWeight = 40000;
+        private const int _lightMonths = 3;
+        private const int _mediumMonths = 6;
+        private const int _heavyMonths = 9;
 
         private readonly IRouteService _routeService = new RouteService();
         private readonly IFlightCostService _flightCosts = new FlightCostService();
@@ -104,31 +111,56 @@ namespace AeroDynasty.Core.Services
             return null;
         }
 
-        public OperationResult<IReadOnlyList<Airliner>> Purchase(Airline buyer, IReadOnlyList<AircraftOrderLine> order)
+        /// <summary>When an aircraft of this type ordered today is delivered: the heavier, the longer.</summary>
+        public static DateTime GetDeliveryDate(AircraftModel model)
+        {
+            int months = model.MaximumTakeoffWeight < _lightWeight ? _lightMonths
+                : model.MaximumTakeoffWeight < _mediumWeight ? _mediumMonths
+                : _heavyMonths;
+
+            return GameState.Instance.CurrentDate.AddMonths(months);
+        }
+
+        public OperationResult<IReadOnlyList<AircraftOnOrder>> Purchase(Airline buyer, IReadOnlyList<AircraftOrderLine> order)
         {
             string problem = CheckPurchase(buyer, order);
 
             if (problem != null)
-                return OperationResult<IReadOnlyList<Airliner>>.Fail(problem);
+                return OperationResult<IReadOnlyList<AircraftOnOrder>>.Fail(problem);
 
             // Paid in one go, so the order can never stop halfway.
             buyer.SubtractCash(GetTotal(order));
 
-            List<Airliner> bought = new List<Airliner>();
+            List<AircraftOnOrder> ordered = new List<AircraftOnOrder>();
 
             foreach (AircraftOrderLine line in order)
             {
                 for (int i = 0; i < line.Amount; i++)
-                {
-                    // Added one at a time: the next registration number is worked out from GameData.Airliners.
-                    Airliner airliner = new Airliner(new Registration(buyer.Country), line.Model, buyer, GameState.Instance.CurrentDate);
-                    airliner.ApplyLayout(line.Cabin);
-                    GameData.Instance.Airliners.Add(airliner);
-                    bought.Add(airliner);
-                }
+                    ordered.Add(new AircraftOnOrder(line.Model, line.Cabin, GameState.Instance.CurrentDate, GetDeliveryDate(line.Model)));
             }
 
-            return OperationResult<IReadOnlyList<Airliner>>.Ok(bought);
+            buyer.OnOrder.AddRange(ordered);
+
+            return OperationResult<IReadOnlyList<AircraftOnOrder>>.Ok(ordered);
+        }
+
+        public void DeliverDue()
+        {
+            DateTime today = GameState.Instance.CurrentDate;
+
+            foreach (Airline airline in GameData.Instance.Airlines)
+            {
+                foreach (AircraftOnOrder order in airline.OnOrder.Where(o => o.DeliveryDate <= today).ToList())
+                {
+                    // Added one at a time: the next registration number is worked out from GameData.Airliners.
+                    Airliner airliner = new Airliner(new Registration(airline.Country), order.Model, airline, today);
+                    airliner.ApplyLayout(order.Cabin);
+
+                    // Off the order list first, so whoever hears of the new airliner sees it only once
+                    airline.OnOrder.Remove(order);
+                    GameData.Instance.Airliners.Add(airliner);
+                }
+            }
         }
 
         // Offered in this period and still being built. Everything bought is delivered new, so a type

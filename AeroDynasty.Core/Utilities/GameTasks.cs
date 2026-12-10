@@ -319,6 +319,12 @@ namespace AeroDynasty.Core.Utilities
                 GameData.Instance.GlobalModifiers.ApplyInflation(rate);
         }
 
+        internal static async Task DeliverAircraft()
+        {
+            // On the UI thread: it adds to GameData.Airliners, which open screens listen to
+            await System.Windows.Application.Current.Dispatcher.InvokeAsync(() => new FleetService().DeliverDue());
+        }
+
         /// <summary>
         /// The used airliner market's month: listings are sold or expire and new ones appear. Monthly tasks
         /// run off the UI thread, and the market's list is bound to screens, so the work is handed back to it.
