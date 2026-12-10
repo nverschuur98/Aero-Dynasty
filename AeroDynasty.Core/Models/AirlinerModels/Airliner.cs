@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using AeroDynasty.Core.Enums;
 using AeroDynasty.Core.Models.AircraftModels;
 using AeroDynasty.Core.Models.AirlineModels;
+using AeroDynasty.Core.Models.CabinModels;
 using AeroDynasty.Core.Models.Core;
 
 namespace AeroDynasty.Core.Models.AirlinerModels
@@ -19,16 +20,19 @@ namespace AeroDynasty.Core.Models.AirlinerModels
         private DateTime _productionDate;
 
         // This specific airliner's own seat configuration, independent of Model.maxPax (which stays a
-        // "shopping spec" - the maximum the airframe could ever hold). Defaults to 100% Economy on
-        // purchase (see the constructor) - redistributing seats across classes after purchase is a
-        // planned feature, not built yet, so this only needs to exist and hold a sane default for now.
+        // "shopping spec" - the maximum the airframe could ever hold). Defaults to 100% Economy (see the
+        // constructor); ApplyLayout sets a chosen cabin on delivery. Refitting afterwards is not built.
         private readonly Dictionary<CabinClass, int> _seats = new Dictionary<CabinClass, int>();
+        private readonly Dictionary<CabinClass, CabinClassFit> _fits = new Dictionary<CabinClass, CabinClassFit>();
 
         // Public vars
         public Registration Registration { get => _registration; }
         public AircraftModel Model { get => _model; }
         public Airline Owner { get => _owner; }
         public DateTime ProductionDate { get => _productionDate; }
+
+        /// <summary>Distance flown over its whole life, added to after every flight.</summary>
+        public double KmFlown { get; private set; }
         public String FormattedProductionDate { get => ProductionDate.ToString("dd-MMM-yyyy"); }
 
         // Read-only passthroughs for the 4 classes (rather than binding XAML to GetSeats(CabinClass)
@@ -52,8 +56,7 @@ namespace AeroDynasty.Core.Models.AirlinerModels
             _owner = owner;
             _productionDate = productionDate;
 
-            foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
-                _seats[cabinClass] = GetDefaultSeats(model, cabinClass);
+            ApplyLayout(CabinLayout.CreateDefault(model));
         }
 
         /// <summary>The seats a newly delivered airliner of this model has in a cabin: all of them Economy.</summary>
@@ -61,5 +64,22 @@ namespace AeroDynasty.Core.Models.AirlinerModels
 
         public int GetSeats(CabinClass cabinClass) => _seats[cabinClass];
         public void SetSeats(CabinClass cabinClass, int seats) => _seats[cabinClass] = seats;
+
+        public CabinClassFit GetFit(CabinClass cabinClass) => _fits[cabinClass];
+        public void SetFit(CabinClass cabinClass, CabinClassFit fit) => _fits[cabinClass] = fit ?? CabinClassFit.Standard;
+
+        /// <summary>The whole cabin as it is now.</summary>
+        public CabinLayout GetLayout() => new CabinLayout(GetSeats, GetFit);
+
+        public void ApplyLayout(CabinLayout layout)
+        {
+            foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
+            {
+                _seats[cabinClass] = layout.GetSeats(cabinClass);
+                _fits[cabinClass] = layout.GetFit(cabinClass);
+            }
+        }
+
+        public void AddKmFlown(double km) => KmFlown += km;
     }
 }

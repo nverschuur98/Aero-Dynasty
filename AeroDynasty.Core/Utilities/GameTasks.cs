@@ -164,17 +164,23 @@ namespace AeroDynasty.Core.Utilities
             // batch touches an airline's cash: each leg only queues its balance here.
             ConcurrentQueue<(Airline Owner, Price Balance)> legBalances = new ConcurrentQueue<(Airline Owner, Price Balance)>();
 
+            // The same goes for an airliner's km: one airliner can fly legs in two groups on one day.
+            ConcurrentQueue<(Airliner Airliner, double Km)> legDistances = new ConcurrentQueue<(Airliner Airliner, double Km)>();
+
             // Taken here, on the calling thread, for every airline flying today (known bug #37)
             Dictionary<Airline, FlightInputs.AirlineStanding> standings = allRouteLegs
                 .Select(l => l.Route.Owner)
                 .Distinct()
                 .ToDictionary(owner => owner, FlightInputs.AirlineStanding.Of);
 
-            await RunBatched(groupedLegs, group => ProcessRouteGroup(group, currentDay, currentDate, costEnvironment, standings, routeDemandLookup, legBalances));
+            await RunBatched(groupedLegs, group => ProcessRouteGroup(group, currentDay, currentDate, costEnvironment, standings, routeDemandLookup, legBalances, legDistances));
 
             // Every batch has finished - book one total per airline, on this thread only.
             foreach (var ownerBalances in legBalances.GroupBy(l => l.Owner))
                 ownerBalances.Key.addCash(ownerBalances.Select(l => l.Balance).Aggregate((total, balance) => total + balance));
+
+            foreach (var (airliner, km) in legDistances)
+                airliner.AddKmFlown(km);
 
 #if DEBUG
             stopwatch.Stop();
@@ -201,7 +207,8 @@ namespace AeroDynasty.Core.Utilities
             DayOfWeek currentDay, DateTime currentDate, CostEnvironment costEnvironment,
             IReadOnlyDictionary<Airline, FlightInputs.AirlineStanding> standings,
             Dictionary<(Airport, Airport), RouteDemand> routeDemandLookup,
-            ConcurrentQueue<(Airline Owner, Price Balance)> legBalances)
+            ConcurrentQueue<(Airline Owner, Price Balance)> legBalances,
+            ConcurrentQueue<(Airliner Airliner, double Km)> legDistances)
         {
             int totalDemand = 0;
 
@@ -273,6 +280,7 @@ namespace AeroDynasty.Core.Utilities
 
                 // Booked on the airline's balance once all groups are done
                 legBalances.Enqueue((route.Owner, balance));
+                legDistances.Enqueue((airliner, route.Distance));
 
 #if DEBUG
                 int filledPassengers = classResults.Values.Sum(r => r.Passengers);

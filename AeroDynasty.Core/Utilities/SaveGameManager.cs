@@ -3,6 +3,7 @@ using AeroDynasty.Core.Models.AircraftModels;
 using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.AirportModels;
+using AeroDynasty.Core.Models.CabinModels;
 using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Models.RouteModels;
 using AeroDynasty.Core.Services;
@@ -777,6 +778,22 @@ namespace AeroDynasty.Core.Utilities
                         airliner.SetSeats(cabinClasses[i], seatsArray[i].GetInt32());
                 }
 
+                // Both missing in saves from before cabins could be fitted: standard seats, no km on record.
+                if (root.TryGetProperty("KmFlown", out JsonElement kmFlown))
+                    airliner.AddKmFlown(kmFlown.GetDouble());
+
+                if (root.TryGetProperty("Cabin", out JsonElement cabin))
+                {
+                    string Id(JsonElement element, string name) =>
+                        element.TryGetProperty(name, out JsonElement id) ? id.GetString() : null;
+
+                    foreach (JsonElement fit in cabin.EnumerateArray())
+                    {
+                        CabinClass cabinClass = (CabinClass)Enum.Parse(typeof(CabinClass), fit.GetProperty("Class").GetString());
+                        airliner.SetFit(cabinClass, new CabinClassFit(Id(fit, "SeatType"), Id(fit, "Tray"), Id(fit, "Screen"), Id(fit, "Light")));
+                    }
+                }
+
                 // Add the Airliner to the GameData singleton
                 GameData.Instance.Airliners.Add(airliner);
 
@@ -799,6 +816,26 @@ namespace AeroDynasty.Core.Utilities
             writer.WriteStartArray();
             foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
                 writer.WriteNumberValue(value.GetSeats(cabinClass));
+            writer.WriteEndArray();
+
+            writer.WriteNumber("KmFlown", Math.Round(value.KmFlown));
+
+            // Only the classes that differ from standard seats without options
+            writer.WriteStartArray("Cabin");
+            foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
+            {
+                CabinClassFit fit = value.GetFit(cabinClass);
+                if (fit.IsStandard)
+                    continue;
+
+                writer.WriteStartObject();
+                writer.WriteString("Class", cabinClass.ToString());
+                if (fit.SeatTypeId != null) writer.WriteString("SeatType", fit.SeatTypeId);
+                if (fit.TrayId != null) writer.WriteString("Tray", fit.TrayId);
+                if (fit.ScreenId != null) writer.WriteString("Screen", fit.ScreenId);
+                if (fit.LightId != null) writer.WriteString("Light", fit.LightId);
+                writer.WriteEndObject();
+            }
             writer.WriteEndArray();
 
             writer.WriteEndObject();
