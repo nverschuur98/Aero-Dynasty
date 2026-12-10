@@ -13,6 +13,7 @@ using AeroDynasty.Core.Models.AircraftModels;
 using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.AirportModels;
+using AeroDynasty.Core.Models.CabinModels;
 using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Models.RouteModels;
 using AeroDynasty.Core.Models.TechnologyModels;
@@ -53,6 +54,7 @@ namespace AeroDynasty.Core.Utilities
         public ObservableCollection<AircraftModel> AircraftModels { get; private set; }
         public List<RouteDemand> RouteDemands { get; set; }
         public List<Technology> Technologies { get; private set; }
+        public CabinCatalog CabinCatalog { get; private set; }
         
         //Observable change Data
         public ObservableCollection<Route> Routes { get; set; }
@@ -108,6 +110,7 @@ namespace AeroDynasty.Core.Utilities
             LoadGlobalModifiers();
             LoadInflations();
             LoadCostData();
+            LoadCabinData();
         }
 
         /// <summary>
@@ -759,6 +762,50 @@ namespace AeroDynasty.Core.Utilities
             CostModifiers = new CostModifiers(costRates, curves);
         }
 
+        /// <summary>
+        /// Loading the seat types and seat options. The first seat type listed for a class is its standard
+        /// seat, so every class needs at least one.
+        /// </summary>
+        private void LoadCabinData()
+        {
+            string JSONString = File.ReadAllText("Assets/CabinData.json");
+            JsonDocument JSONDoc = JsonDocument.Parse(JSONString);
+            JsonElement root = JSONDoc.RootElement;
+
+            string Technology(JsonElement element) =>
+                element.TryGetProperty("Technology", out JsonElement id) ? id.GetString() : null;
+
+            List<SeatType> seatTypes = root.GetProperty("SeatTypes").EnumerateArray()
+                .Select(s => new SeatType(
+                    s.GetProperty("ID").GetString(),
+                    (CabinClass)Enum.Parse(typeof(CabinClass), s.GetProperty("CabinClass").GetString()),
+                    s.GetProperty("Name").GetString(),
+                    s.GetProperty("RowLength").GetInt32(),
+                    s.GetProperty("AbreastChange").GetInt32(),
+                    new Price(s.GetProperty("Price").GetDouble()),
+                    s.GetProperty("FromYear").GetInt32(),
+                    Technology(s)))
+                .ToList();
+
+            List<CabinOption> options = root.GetProperty("Options").EnumerateArray()
+                .Select(o => new CabinOption(
+                    o.GetProperty("ID").GetString(),
+                    (CabinOptionCategory)Enum.Parse(typeof(CabinOptionCategory), o.GetProperty("Category").GetString()),
+                    o.GetProperty("Name").GetString(),
+                    new Price(o.GetProperty("Price").GetDouble()),
+                    o.GetProperty("FromYear").GetInt32(),
+                    Technology(o)))
+                .ToList();
+
+            foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
+            {
+                if (!seatTypes.Any(s => s.CabinClass == cabinClass))
+                    throw new Exception($"CabinData.json has no seat type for {cabinClass}.");
+            }
+
+            CabinCatalog = new CabinCatalog(seatTypes, options);
+        }
+
         private AircraftModel LoadAircraftFromJson(JsonElement aircraft, Manufacturer manufacturer)
         {
             //Create a new aircraftModel and set the correct properties
@@ -778,6 +825,8 @@ namespace AeroDynasty.Core.Utilities
                 aircraft.GetProperty("FlightCrew").GetInt32(),
                 aircraft.GetProperty("CabinCrew").GetInt32(),
                 aircraft.GetProperty("ProductionEndYear").GetInt32(),
+                aircraft.GetProperty("CabinLength").GetInt32(),
+                aircraft.GetProperty("SeatsAbreast").GetInt32(),
                 manufacturer);
 
             DateTime startDate;

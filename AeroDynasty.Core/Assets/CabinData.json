@@ -1,0 +1,22 @@
+{
+  "SeatTypes": [
+    { "ID": "economy_standard", "CabinClass": "Economy", "Name": "Standard", "RowLength": 90, "AbreastChange": 0, "Price": 0, "FromYear": 1946 },
+    { "ID": "economy_comfort", "CabinClass": "Economy", "Name": "Comfort", "RowLength": 100, "AbreastChange": 0, "Price": 60, "FromYear": 1946 },
+    { "ID": "economy_reclining", "CabinClass": "Economy", "Name": "Reclining", "RowLength": 105, "AbreastChange": 0, "Price": 150, "FromYear": 1946, "Technology": "reclining_economy_seat" },
+
+    { "ID": "premium_standard", "CabinClass": "PremiumEconomy", "Name": "Standard", "RowLength": 100, "AbreastChange": 0, "Price": 120, "FromYear": 1946 },
+    { "ID": "premium_comfort", "CabinClass": "PremiumEconomy", "Name": "Comfort", "RowLength": 110, "AbreastChange": -1, "Price": 300, "FromYear": 1946 },
+
+    { "ID": "business_recliner", "CabinClass": "Business", "Name": "Recliner", "RowLength": 115, "AbreastChange": -1, "Price": 400, "FromYear": 1946 },
+    { "ID": "business_wide", "CabinClass": "Business", "Name": "Wide recliner", "RowLength": 135, "AbreastChange": -1, "Price": 900, "FromYear": 1960 },
+
+    { "ID": "first_armchair", "CabinClass": "First", "Name": "Armchair", "RowLength": 140, "AbreastChange": -2, "Price": 500, "FromYear": 1946 },
+    { "ID": "first_sleeper", "CabinClass": "First", "Name": "Sleeper berth", "RowLength": 210, "AbreastChange": -2, "Price": 1500, "FromYear": 1946 }
+  ],
+  "Options": [
+    { "ID": "tray_folddown", "Category": "Tray", "Name": "Fold-down tray", "Price": 20, "FromYear": 1946 },
+    { "ID": "tray_dining", "Category": "Tray", "Name": "Dining tray", "Price": 60, "FromYear": 1946 },
+    { "ID": "screen_seatback", "Category": "Screen", "Name": "Seat-back screen", "Price": 400, "FromYear": 1990 },
+    { "ID": "light_seat", "Category": "Light", "Name": "Per seat", "Price": 15, "FromYear": 1946 }
+  ]
+}

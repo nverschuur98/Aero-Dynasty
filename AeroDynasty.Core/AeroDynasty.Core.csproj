@@ -111,6 +111,12 @@
     <Compile Include="Models\AircraftModels\AircraftCartItem.cs" />
     <Compile Include="Models\AircraftModels\AircraftModel.cs" />
     <Compile Include="Models\AircraftModels\Manufacturer.cs" />
+    <Compile Include="Models\CabinModels\CabinCatalog.cs" />
+    <Compile Include="Models\CabinModels\CabinClassFit.cs" />
+    <Compile Include="Models\CabinModels\CabinLayout.cs" />
+    <Compile Include="Models\CabinModels\CabinOption.cs" />
+    <Compile Include="Models\CabinModels\SeatType.cs" />
+    <Compile Include="Enums\CabinEnums.cs" />
     <Compile Include="Models\AirlineModels\Airline.cs" />
     <Compile Include="Models\AirlineModels\AirlineFinances.cs" />
     <Compile Include="Models\AirlineModels\AirlineHub.cs" />
@@ -203,6 +209,9 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Assets\CountryData.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Assets\CabinData.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Assets\CostData.json">

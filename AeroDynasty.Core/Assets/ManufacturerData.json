@@ -13,6 +13,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "523",
         "maxPax": "84",
+        "CabinLength": 1890,
+        "SeatsAbreast": 4,
         "maxCargo": "15200",
         "maxRange": "6437",
         "Period": {
@@ -36,6 +38,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "300",
         "maxPax": "74",
+        "CabinLength": 1710,
+        "SeatsAbreast": 4,
         "maxCargo": "0",
         "maxRange": "5633",
         "Period": {
@@ -59,6 +63,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "346",
         "maxPax": "33",
+        "CabinLength": 810,
+        "SeatsAbreast": 4,
         "maxCargo": "2000",
         "maxRange": "3780",
         "Period": {
@@ -82,6 +88,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "306",
         "maxPax": "10",
+        "CabinLength": 450,
+        "SeatsAbreast": 2,
         "maxCargo": "800",
         "maxRange": "1200",
         "Period": {
@@ -113,6 +121,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "333",
         "maxPax": "32",
+        "CabinLength": 720,
+        "SeatsAbreast": 4,
         "maxCargo": "0",
         "maxRange": "3421",
         "Period": {
@@ -136,6 +146,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "333",
         "maxPax": "32",
+        "CabinLength": 720,
+        "SeatsAbreast": 4,
         "maxCargo": "0",
         "maxRange": "2414",
         "Period": {
@@ -159,6 +171,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "290",
         "maxPax": "0",
+        "CabinLength": 0,
+        "SeatsAbreast": 0,
         "maxCargo": "4536",
         "maxRange": "3421",
         "Period": {
@@ -182,6 +196,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "365",
         "maxPax": "50",
+        "CabinLength": 1170,
+        "SeatsAbreast": 4,
         "maxCargo": "0",
         "maxRange": "3500",
         "Period": {
@@ -205,6 +221,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "365",
         "maxPax": "50",
+        "CabinLength": 1170,
+        "SeatsAbreast": 4,
         "maxCargo": "0",
         "maxRange": "3500",
         "Period": {
@@ -228,6 +246,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "507",
         "maxPax": "0",
+        "CabinLength": 0,
+        "SeatsAbreast": 0,
         "maxCargo": "13000",
         "maxRange": "4815",
         "Period": {
@@ -251,6 +271,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "507",
         "maxPax": "102",
+        "CabinLength": 1890,
+        "SeatsAbreast": 5,
         "maxCargo": "0",
         "maxRange": "4815",
         "Period": {
@@ -274,6 +296,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "507",
         "maxPax": "102",
+        "CabinLength": 1890,
+        "SeatsAbreast": 5,
         "maxCargo": "15000",
         "maxRange": "4815",
         "Period": {
@@ -297,6 +321,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "305",
         "maxPax": "14",
+        "CabinLength": 630,
+        "SeatsAbreast": 2,
         "maxCargo": "0",
         "maxRange": "1600",
         "Period": {
@@ -320,6 +346,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "306",
         "maxPax": "12",
+        "CabinLength": 540,
+        "SeatsAbreast": 2,
         "maxCargo": "0",
         "maxRange": "1610",
         "Period": {
@@ -343,6 +371,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "325",
         "maxPax": "22",
+        "CabinLength": 720,
+        "SeatsAbreast": 3,
         "maxCargo": "0",
         "maxRange": "2575",
         "Period": {
@@ -366,6 +396,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "507",
         "maxPax": "68",
+        "CabinLength": 1530,
+        "SeatsAbreast": 4,
         "maxCargo": "0",
         "maxRange": "4815",
         "Period": {
@@ -389,6 +421,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "400",
         "maxPax": "30",
+        "CabinLength": 720,
+        "SeatsAbreast": 4,
         "maxCargo": "0",
         "maxRange": "3060",
         "Period": {
@@ -412,6 +446,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "571",
         "maxPax": "95",
+        "CabinLength": 1710,
+        "SeatsAbreast": 5,
         "maxCargo": "0",
         "maxRange": "4590",
         "Period": {
@@ -443,6 +479,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "306",
         "maxPax": "10",
+        "CabinLength": 450,
+        "SeatsAbreast": 2,
         "maxCargo": "0",
         "maxRange": "1150",
         "Period": {
@@ -466,6 +504,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "343",
         "maxPax": "5",
+        "CabinLength": 270,
+        "SeatsAbreast": 2,
         "maxCargo": "0",
         "maxRange": "1000",
         "Period": {
@@ -489,6 +529,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "370",
         "maxPax": "14",
+        "CabinLength": 630,
+        "SeatsAbreast": 2,
         "maxCargo": "0",
         "maxRange": "3100",
         "Period": {
@@ -512,6 +554,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "443",
         "maxPax": "69",
+        "CabinLength": 1620,
+        "SeatsAbreast": 4,
         "maxCargo": "0",
         "maxRange": "5000",
         "Period": {
@@ -535,6 +579,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "491",
         "maxPax": "95",
+        "CabinLength": 1710,
+        "SeatsAbreast": 5,
         "maxCargo": "0",
         "maxRange": "6700",
         "Period": {
@@ -558,6 +604,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "320",
         "maxPax": "17",
+        "CabinLength": 810,
+        "SeatsAbreast": 2,
         "maxCargo": "0",
         "maxRange": "2575",
         "Period": {
@@ -601,6 +649,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "280",
         "maxPax": "0",
+        "CabinLength": 0,
+        "SeatsAbreast": 0,
         "maxCargo": "6800",
         "maxRange": "1900",
         "Period": {
@@ -638,6 +688,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "435",
         "maxPax": "40",
+        "CabinLength": 900,
+        "SeatsAbreast": 4,
         "maxCargo": "0",
         "maxRange": "1930",
         "Period": {
@@ -661,6 +713,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "450",
         "maxPax": "44",
+        "CabinLength": 990,
+        "SeatsAbreast": 4,
         "maxCargo": "0",
         "maxRange": "2000",
         "Period": {
@@ -684,6 +738,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "465",
         "maxPax": "52",
+        "CabinLength": 1170,
+        "SeatsAbreast": 4,
         "maxCargo": "0",
         "maxRange": "2100",
         "Period": {
@@ -727,6 +783,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "340",
         "maxPax": "24",
+        "CabinLength": 540,
+        "SeatsAbreast": 4,
         "maxCargo": "9000",
         "maxRange": "4345",
         "Period": {
@@ -750,6 +808,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "407",
         "maxPax": "32",
+        "CabinLength": 720,
+        "SeatsAbreast": 4,
         "maxCargo": "0",
         "maxRange": "6400",
         "Period": {
@@ -773,6 +833,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "430",
         "maxPax": "13",
+        "CabinLength": 630,
+        "SeatsAbreast": 2,
         "maxCargo": "0",
         "maxRange": "6500",
         "Period": {
@@ -804,6 +866,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "340",
         "maxPax": "24",
+        "CabinLength": 540,
+        "SeatsAbreast": 4,
         "maxCargo": "0",
         "maxRange": "2735",
         "Period": {
@@ -827,6 +891,8 @@
         "EngineType": "TurboProp",
         "CruisingSpeed": "500",
         "maxPax": "53",
+        "CabinLength": 1260,
+        "SeatsAbreast": 4,
         "maxCargo": "0",
         "maxRange": "2400",
         "Period": {
@@ -864,6 +930,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "262",
         "maxPax": "0",
+        "CabinLength": 0,
+        "SeatsAbreast": 0,
         "maxCargo": "4500",
         "maxRange": "1300",
         "Period": {
@@ -887,6 +955,8 @@
         "EngineType": "TurboProp",
         "CruisingSpeed": "575",
         "maxPax": "110",
+        "CabinLength": 1710,
+        "SeatsAbreast": 6,
         "maxCargo": "0",
         "maxRange": "6800",
         "Period": {
@@ -918,6 +988,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "205",
         "maxPax": "16",
+        "CabinLength": 720,
+        "SeatsAbreast": 2,
         "maxCargo": "544",
         "maxRange": "1110",
         "Period": {
@@ -941,6 +1013,8 @@
         "EngineType": "TurboProp",
         "CruisingSpeed": "480",
         "maxPax": "48",
+        "CabinLength": 1080,
+        "SeatsAbreast": 4,
         "maxCargo": "0",
         "maxRange": "1900",
         "Period": {
@@ -978,6 +1052,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "250",
         "maxPax": "17",
+        "CabinLength": 810,
+        "SeatsAbreast": 2,
         "maxCargo": "1500",
         "maxRange": "1290",
         "Period": {
@@ -1027,6 +1103,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "320",
         "maxPax": "24",
+        "CabinLength": 540,
+        "SeatsAbreast": 4,
         "maxCargo": "0",
         "maxRange": "3600",
         "Period": {
@@ -1094,6 +1172,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "350",
         "maxPax": "33",
+        "CabinLength": 990,
+        "SeatsAbreast": 3,
         "maxCargo": "0",
         "maxRange": "1000",
         "Period": {
@@ -1117,6 +1197,8 @@
         "EngineType": "Jet",
         "CruisingSpeed": "800",
         "maxPax": "80",
+        "CabinLength": 1440,
+        "SeatsAbreast": 5,
         "maxCargo": "0",
         "maxRange": "1900",
         "Period": {
@@ -1160,6 +1242,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "385",
         "maxPax": "107",
+        "CabinLength": 1620,
+        "SeatsAbreast": 6,
         "maxCargo": "0",
         "maxRange": "2400",
         "Period": {
@@ -1191,6 +1275,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "435",
         "maxPax": "63",
+        "CabinLength": 1170,
+        "SeatsAbreast": 5,
         "maxCargo": "0",
         "maxRange": "3200",
         "Period": {
@@ -1222,6 +1308,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "320",
         "maxPax": "30",
+        "CabinLength": 720,
+        "SeatsAbreast": 4,
         "maxCargo": "0",
         "maxRange": "3940",
         "Period": {
@@ -1259,6 +1347,8 @@
         "EngineType": "Prop",
         "CruisingSpeed": "320",
         "maxPax": "32",
+        "CabinLength": 720,
+        "SeatsAbreast": 4,
         "maxCargo": "0",
         "maxRange": "1500",
         "Period": {
@@ -1290,6 +1380,8 @@
         "EngineType": "Jet",
         "CruisingSpeed": "800",
         "maxPax": "70",
+        "CabinLength": 1260,
+        "SeatsAbreast": 5,
         "maxCargo": "0",
         "maxRange": "2650",
         "Period": {

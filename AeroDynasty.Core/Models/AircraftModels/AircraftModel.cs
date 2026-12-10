@@ -37,6 +37,10 @@ namespace AeroDynasty.Core.Models.AircraftModels
         /// which only says how long the game offers it and is often much later.
         /// </summary>
         public int ProductionEndYear { get; private set; }
+        /// <summary>Length of cabin there is room for seats in, in cm. 0 for a type without a passenger cabin.</summary>
+        public int CabinLength { get; private set; }
+        /// <summary>Economy seats side by side. 0 for a type without a passenger cabin.</summary>
+        public int SeatsAbreast { get; private set; }
         public Manufacturer Manufacturer { get; private set; }
         public string FormattedIntroductionDate => StartDate.ToString("dd-MMM-yyyy");
         public string FormattedRetirementDate => EndDate.ToString("dd-MMM-yyyy");
@@ -57,6 +61,8 @@ namespace AeroDynasty.Core.Models.AircraftModels
             int flightCrew,
             int cabinCrew,
             int productionEndYear,
+            int cabinLength,
+            int seatsAbreast,
             Manufacturer manufacturer)
         {
             Name = name;
@@ -74,6 +80,8 @@ namespace AeroDynasty.Core.Models.AircraftModels
             FlightCrew = flightCrew;
             CabinCrew = cabinCrew;
             ProductionEndYear = productionEndYear;
+            CabinLength = cabinLength;
+            SeatsAbreast = seatsAbreast;
             Manufacturer = manufacturer;
         }
 
