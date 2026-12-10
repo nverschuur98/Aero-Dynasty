@@ -27,7 +27,7 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         }
     }
 
-    /// <summary>The panel of one cabin class in the configurator: its rows, seat and options.</summary>
+    /// <summary>The tab of one cabin class in the configurator: its rows, seat and options.</summary>
     public class CabinClassPanelViewModel : _BaseViewModel
     {
         private int _rows;
@@ -73,6 +73,18 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
             get => _maximumRows;
             private set { _maximumRows = value; OnPropertyChanged(nameof(MaximumRows)); }
         }
+
+        private bool _isSelected;
+
+        /// <summary>Whether this class is the open tab.</summary>
+        public bool IsSelected
+        {
+            get => _isSelected;
+            set { _isSelected = value; OnPropertyChanged(nameof(IsSelected)); }
+        }
+
+        /// <summary>What one row holds and takes up with the chosen seat.</summary>
+        public string RowText { get; private set; }
 
         public int Seats => _seats;
         public string SeatsText => $"{_seats} seats";
@@ -122,8 +134,10 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         }
 
         /// <summary>What the configurator worked out for this class.</summary>
-        public void Update(int rows, int seats, int maximumRows)
+        public void Update(int rows, int seats, int maximumRows, int abreast, int rowLength)
         {
+            RowText = $"{abreast} seats per row · {rowLength} cm per row";
+            OnPropertyChanged(nameof(RowText));
             _seats = seats;
             MaximumRows = maximumRows;
             _rows = rows;

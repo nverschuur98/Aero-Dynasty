@@ -125,10 +125,6 @@ namespace AeroDynasty.WPF.Views.Page
             set => SetValue(FinishLabelProperty, value);
         }
 
-        /// <summary>
-        /// Extra gate on the Finish action, on top of the last step's <see cref="WizardStep.IsValid"/>.
-        /// Bind this to a "whole form is valid" flag when the last step is a read-only review.
-        /// </summary>
         /// <summary>No panel of its own (no background or inset), for a wizard inside a popup.</summary>
         public static readonly DependencyProperty IsFlatProperty =
             DependencyProperty.Register(nameof(IsFlat), typeof(bool), typeof(Wizard), new PropertyMetadata(false));
@@ -139,6 +135,30 @@ namespace AeroDynasty.WPF.Views.Page
             set => SetValue(IsFlatProperty, value);
         }
 
+        /// <summary>Hides the milestone strip, for a short wizard whose buttons say where they lead.</summary>
+        public static readonly DependencyProperty ShowStepsProperty =
+            DependencyProperty.Register(nameof(ShowSteps), typeof(bool), typeof(Wizard), new PropertyMetadata(true));
+
+        public bool ShowSteps
+        {
+            get => (bool)GetValue(ShowStepsProperty);
+            set => SetValue(ShowStepsProperty, value);
+        }
+
+        /// <summary>Shown in the footer, left of the Back / Next buttons: a running total, for instance.</summary>
+        public static readonly DependencyProperty FooterContentProperty =
+            DependencyProperty.Register(nameof(FooterContent), typeof(object), typeof(Wizard), new PropertyMetadata(null));
+
+        public object FooterContent
+        {
+            get => GetValue(FooterContentProperty);
+            set => SetValue(FooterContentProperty, value);
+        }
+
+        /// <summary>
+        /// Extra gate on the Finish action, on top of the last step's <see cref="WizardStep.IsValid"/>.
+        /// Bind this to a "whole form is valid" flag when the last step is a read-only review.
+        /// </summary>
         public static readonly DependencyProperty CanFinishProperty =
             DependencyProperty.Register(nameof(CanFinish), typeof(bool), typeof(Wizard), new PropertyMetadata(true, OnNavPropertyChanged));
 

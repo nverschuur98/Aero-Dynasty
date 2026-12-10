@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using AeroDynasty.Core.Enums;
@@ -85,12 +84,14 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
             set { _newName = value; OnPropertyChanged(nameof(NewName)); }
         }
 
+        /// <summary>Whether the name field for saving this cabin is open.</summary>
+        public bool IsNaming { get; private set; }
+
         public int CabinLength => Model.CabinLength;
         public IReadOnlyList<CabinMapSection> CabinSections { get; private set; }
-        public IReadOnlyList<BarSegment> LengthSegments { get; private set; }
-        public string LengthText { get; private set; }
+        public string FreeText { get; private set; }
 
-        public int TotalSeats => Layout.TotalSeats;
+        public string SummaryText => $"{Layout.TotalSeats:N0} seats · fit-out {FitOutText}";
         public string FitOutText => Money(_cabins.GetFitOutCost(Layout));
         public string PriceText => Money(Model.Price + _cabins.GetFitOutCost(Layout));
 
@@ -132,6 +133,7 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         public string FinishLabel => _line == null ? "Add to basket" : "Update basket";
 
         // Commands
+        public ICommand SaveAsCommand { get; }
         public ICommand SaveCommand { get; }
         public ICommand FinishCommand { get; }
         public ICommand CancelCommand { get; }
@@ -152,11 +154,17 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
             foreach (CabinClassPanelViewModel panel in Panels)
                 panel.Changed += Recalculate;
 
+            SaveAsCommand = new RelayCommand(ToggleNaming);
             SaveCommand = new RelayCommand(Save);
             FinishCommand = new RelayCommand(Finish);
             CancelCommand = new RelayCommand(Close);
 
             Apply(line?.Cabin ?? CabinLayout.CreateDefault(model));
+
+            // Open on the frontmost class that has seats
+            CabinClassPanelViewModel open = Panels.FirstOrDefault(p => p.Seats > 0) ?? Panels.FirstOrDefault();
+            if (open != null)
+                open.IsSelected = true;
         }
 
         // Public funcs
@@ -228,7 +236,8 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
             {
                 int byLength = Math.Max(0, free / SeatOf(panel).RowLength);
                 int bySeats = (Model.maxPax - total + abreast[panel] - 1) / abreast[panel];
-                panel.Update(rows[panel], seats[panel], rows[panel] + Math.Min(byLength, bySeats));
+                panel.Update(rows[panel], seats[panel], rows[panel] + Math.Min(byLength, bySeats),
+                    abreast[panel], SeatOf(panel).RowLength);
             }
 
             Layout = new CabinLayout(
@@ -236,12 +245,7 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
                 c => Panels.FirstOrDefault(p => p.CabinClass == c)?.Fit);
 
             CabinSections = CabinPresentation.Sections(Model, Layout);
-            LengthSegments = new[]
-            {
-                new BarSegment(Model.CabinLength - free, Application.Current.TryFindResource("AccentBrush") as Brush),
-                new BarSegment(free, null)
-            };
-            LengthText = $"{Model.CabinLength - free:N0} of {Model.CabinLength:N0} cm · {free:N0} cm free";
+            FreeText = $"{free:N0} cm free";
             LayoutProblem = _cabins.CheckLayout(_airline, Model, Layout);
 
             ReviewRows = BuildReviewRows();
@@ -323,10 +327,17 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         }
 
         // Command handling
+        private void ToggleNaming()
+        {
+            IsNaming = !IsNaming;
+            OnPropertyChanged(nameof(IsNaming));
+        }
+
         private void Save()
         {
             _cabins.SaveConfiguration(_airline, Model, NewName, Layout);
             _newName = null;
+            IsNaming = false;
 
             RefreshConfigurations();
             OnPropertyChanged(string.Empty);

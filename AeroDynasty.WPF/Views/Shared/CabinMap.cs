@@ -35,6 +35,17 @@ namespace AeroDynasty.WPF.Views.Shared
             DependencyProperty.Register(nameof(IsCompact), typeof(bool), typeof(CabinMap),
                 new PropertyMetadata(false, OnLayoutPropertyChanged));
 
+        public static readonly DependencyProperty ShowFreeSpaceProperty =
+            DependencyProperty.Register(nameof(ShowFreeSpace), typeof(bool), typeof(CabinMap),
+                new PropertyMetadata(false, OnLayoutPropertyChanged));
+
+        /// <summary>Outlines the cabin length that no seat uses.</summary>
+        public bool ShowFreeSpace
+        {
+            get => (bool)GetValue(ShowFreeSpaceProperty);
+            set => SetValue(ShowFreeSpaceProperty, value);
+        }
+
         public IEnumerable<CabinMapSection> Sections
         {
             get => (IEnumerable<CabinMapSection>)GetValue(SectionsProperty);
@@ -168,6 +179,20 @@ namespace AeroDynasty.WPF.Views.Shared
                         y += seatHeight + SeatGap;
                     }
                 }
+            }
+
+            // A sliver too narrow to read as room is left out
+            if (ShowFreeSpace && CabinEnd - x > 8)
+            {
+                Place(new Rectangle
+                {
+                    Width = CabinEnd - x,
+                    Height = FuselageHeight - 28,
+                    Stroke = Resource("LightAccentBrush", Brushes.White),
+                    StrokeDashArray = new DoubleCollection { 4, 4 },
+                    Opacity = 0.35,
+                    ToolTip = "Free"
+                }, x, middle - (FuselageHeight - 28) / 2);
             }
         }
 

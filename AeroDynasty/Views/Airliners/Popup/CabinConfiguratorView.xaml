@@ -8,8 +8,8 @@
              xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu;assembly=AeroDynasty.WPF"
              xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
              mc:Ignorable="d"
-             Width="1100"
-             d:DesignHeight="900">
+             Width="920"
+             d:DesignHeight="530">
     <UserControl.Resources>
         <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource CardLabel}">
             <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
@@ -20,89 +20,158 @@
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="10"/>
         </Style>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+        <Style x:Key="OptionLabel" TargetType="TextBlock" BasedOn="{StaticResource TableCellSecondary}">
+            <Setter Property="Width" Value="90"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="ClassTab" TargetType="ListBoxItem">
+            <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Tab" Padding="16,7" BorderThickness="0,2,0,0" BorderBrush="Transparent"
+                                Background="Transparent" Opacity="0.65">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Tab" Property="Opacity" Value="1"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Tab" Property="Opacity" Value="1"/>
+                                <Setter TargetName="Tab" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                                <Setter TargetName="Tab" Property="Background" Value="{StaticResource LightTransparentBackgroundBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
-    <Page:Wizard IsFlat="True" FinishLabel="{Binding FinishLabel}"
+    <Page:Wizard IsFlat="True" ShowSteps="False" NextLabel="Review &#x2192;" FinishLabel="{Binding FinishLabel}"
                  FinishCommand="{Binding FinishCommand}"
                  CanFinish="{Binding IsLayoutValid}"
                  CancelCommand="{Binding CancelCommand}">
+        <Page:Wizard.FooterContent>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding SummaryText, Mode=OneWay}" Style="{StaticResource TableCellSecondary}"
+                           VerticalAlignment="Center" Margin="0,0,16,0"/>
+                <TextBlock Text="{Binding PriceText, Mode=OneWay}" Style="{StaticResource TableCellPrimary}"
+                           FontSize="18" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Page:Wizard.FooterContent>
         <Page:Wizard.Steps>
             <Page:WizardStep Header="Cabin layout" IsValid="{Binding IsLayoutValid}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <DockPanel LastChildFill="False">
-                            <Form:ComboInput DockPanel.Dock="Left" Label="Configurations" Width="360" IsSearchable="False"
+                            <Form:ComboInput DockPanel.Dock="Left" Width="320" IsSearchable="False"
                                              DisplayMemberPath="Label"
                                              ItemSource="{Binding Configurations}"
                                              SelectedItem="{Binding SelectedConfiguration}"/>
-                            <Menu:MenuButton DockPanel.Dock="Right" Label="Save current" VerticalAlignment="Bottom"
-                                             Command="{Binding SaveCommand}"/>
-                            <Form:TextInput DockPanel.Dock="Right" Label="Name this setup" Width="220" Margin="0,0,8,0"
-                                            Value="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"/>
+                            <Menu:MenuButton DockPanel.Dock="Left" Label="Save as&#x2026;" Margin="8,0,0,0"
+                                             Command="{Binding SaveAsCommand}"/>
+                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="8,0,0,0"
+                                        Visibility="{Binding IsNaming, Converter={StaticResource BoolToVisibility}}">
+                                <Form:TextInput Width="220" Value="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"
+                                                ToolTip="Name this setup"/>
+                                <Menu:MenuButton Label="Save" Margin="8,0,0,0" Command="{Binding SaveCommand}"/>
+                            </StackPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding FreeText}" VerticalAlignment="Center"
+                                       Style="{StaticResource TableCellSecondary}"/>
                         </DockPanel>
 
-                        <!-- One row per unlocked class -->
-                        <ItemsControl ItemsSource="{Binding Panels}" Margin="0,4,0,0" Focusable="False">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Style="{StaticResource Panel}" Padding="10,6" Margin="0,4,0,0">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="140"/>
-                                                <ColumnDefinition Width="130"/>
-                                                <ColumnDefinition Width="1.4*"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="*"/>
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel VerticalAlignment="Center">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Border Width="12" Height="12" Background="{Binding Colour}" Margin="0,0,8,0"/>
-                                                    <TextBlock Text="{Binding Name}" Style="{StaticResource TableCellPrimary}"/>
-                                                </StackPanel>
-                                                <TextBlock Text="{Binding SeatsText}" Style="{StaticResource TableCellSecondary}" Margin="20,2,0,0"/>
-                                            </StackPanel>
-                                            <Form:NumberInput Grid.Column="1" Label="Rows" VerticalAlignment="Bottom" Margin="0,0,8,0"
-                                                              Maximum="{Binding MaximumRows}" Value="{Binding Rows}"/>
-                                            <Form:ComboInput Grid.Column="2" Label="Seat" Margin="0,0,8,0" IsSearchable="False" DisplayMemberPath="Label"
-                                                             ItemSource="{Binding SeatChoices}" SelectedItem="{Binding Seat}"/>
-                                            <Form:ComboInput Grid.Column="3" Label="Tray table" Margin="0,0,8,0" IsSearchable="False" DisplayMemberPath="Label"
-                                                             ItemSource="{Binding TrayChoices}" SelectedItem="{Binding Tray}"/>
-                                            <Form:ComboInput Grid.Column="4" Label="TV screen" Margin="0,0,8,0" IsSearchable="False" DisplayMemberPath="Label"
-                                                             ItemSource="{Binding ScreenChoices}" SelectedItem="{Binding Screen}"/>
-                                            <Form:ComboInput Grid.Column="5" Label="Reading light" IsSearchable="False" DisplayMemberPath="Label"
-                                                             ItemSource="{Binding LightChoices}" SelectedItem="{Binding Light}"/>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <Shared:CabinMap Margin="0,8,0,0" MaxHeight="190" IsCompact="True"
+                        <Shared:CabinMap Margin="0,8,0,0" IsCompact="True" ShowFreeSpace="True"
                                          CabinLength="{Binding CabinLength}" Sections="{Binding CabinSections}"/>
 
-                        <DockPanel Margin="0,8,0,4">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding LengthText}" Style="{StaticResource TableCellSecondary}"/>
-                            <TextBlock Text="Cabin length used" Style="{StaticResource TableCellSecondary}"/>
-                        </DockPanel>
-                        <Shared:SegmentedBar BarHeight="8" ShowLabels="False" Segments="{Binding LengthSegments}"/>
+                        <!-- One tab per unlocked class -->
+                        <ListBox ItemsSource="{Binding Panels}" ItemContainerStyle="{StaticResource ClassTab}"
+                                 Margin="0,8,0,0" Background="Transparent" BorderThickness="0" Padding="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal"/>
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Width="12" Height="12" Background="{Binding Colour}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource TableCellPrimary}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding SeatsText}" Style="{StaticResource TableCellSecondary}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <!-- Every class keeps its own controls and only the open one shows: sharing one set between
+                             classes would let a dropdown write one class's choice into another on a tab switch. -->
+                        <Border Style="{StaticResource Panel}">
+                            <ItemsControl ItemsSource="{Binding Panels}" Focusable="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <Grid/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Visibility="{Binding IsSelected, Converter={StaticResource BoolToVisibility}}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="Rows" Style="{StaticResource OptionLabel}" Width="50"/>
+                                                <Form:NumberInput Width="130" Maximum="{Binding MaximumRows}" Value="{Binding Rows}"/>
+                                                <TextBlock Text="{Binding RowText}" Style="{StaticResource TableCellSecondary}"
+                                                           VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                            </StackPanel>
+
+                                            <!-- A new option goes at the bottom of its group -->
+                                            <Grid Margin="0,10,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="1.25*"/>
+                                                    <ColumnDefinition Width="12"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="12"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="COMFORT" Style="{StaticResource SectionTitle}"/>
+                                                    <DockPanel Margin="0,6,0,0">
+                                                        <TextBlock Text="Seat" Style="{StaticResource OptionLabel}"/>
+                                                        <Form:ComboInput IsSearchable="False" DisplayMemberPath="Label"
+                                                                         ItemSource="{Binding SeatChoices}" SelectedItem="{Binding Seat}"/>
+                                                    </DockPanel>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock Text="ENTERTAINMENT" Style="{StaticResource SectionTitle}"/>
+                                                    <DockPanel Margin="0,6,0,0">
+                                                        <TextBlock Text="TV screen" Style="{StaticResource OptionLabel}"/>
+                                                        <Form:ComboInput IsSearchable="False" DisplayMemberPath="Label"
+                                                                         ItemSource="{Binding ScreenChoices}" SelectedItem="{Binding Screen}"/>
+                                                    </DockPanel>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="4">
+                                                    <TextBlock Text="CONVENIENCE" Style="{StaticResource SectionTitle}"/>
+                                                    <DockPanel Margin="0,6,0,0">
+                                                        <TextBlock Text="Tray table" Style="{StaticResource OptionLabel}"/>
+                                                        <Form:ComboInput IsSearchable="False" DisplayMemberPath="Label"
+                                                                         ItemSource="{Binding TrayChoices}" SelectedItem="{Binding Tray}"/>
+                                                    </DockPanel>
+                                                    <DockPanel Margin="0,6,0,0">
+                                                        <TextBlock Text="Reading light" Style="{StaticResource OptionLabel}"/>
+                                                        <Form:ComboInput IsSearchable="False" DisplayMemberPath="Label"
+                                                                         ItemSource="{Binding LightChoices}" SelectedItem="{Binding Light}"/>
+                                                    </DockPanel>
+                                                </StackPanel>
+                                            </Grid>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
 
                         <Shared:NoticeBar Text="{Binding LayoutProblem}" Severity="Critical" Margin="0,8,0,0"/>
-
-                        <UniformGrid Columns="3" Margin="0,8,0,0">
-                            <StackPanel>
-                                <TextBlock Text="TOTAL SEATS" Style="{StaticResource SectionTitle}"/>
-                                <TextBlock Text="{Binding TotalSeats, Mode=OneWay}" Style="{StaticResource TableCellPrimary}" FontSize="20"/>
-                            </StackPanel>
-                            <StackPanel>
-                                <TextBlock Text="FIT-OUT PER AIRCRAFT" Style="{StaticResource SectionTitle}"/>
-                                <TextBlock Text="{Binding FitOutText}" Style="{StaticResource TableCellPrimary}" FontSize="20"/>
-                            </StackPanel>
-                            <StackPanel>
-                                <TextBlock Text="PRICE PER AIRCRAFT" Style="{StaticResource SectionTitle}"/>
-                                <TextBlock Text="{Binding PriceText}" Style="{StaticResource TableCellPrimary}" FontSize="20"/>
-                            </StackPanel>
-                        </UniformGrid>
                     </StackPanel>
                 </ScrollViewer>
             </Page:WizardStep>
@@ -114,7 +183,7 @@
 
                         <Shared:RecordTable ItemsSource="{Binding ReviewRows}" Margin="0,10,0,0">
                             <Shared:RecordTable.Columns>
-                                <Shared:RecordColumn Header="Class" Width="180">
+                                <Shared:RecordColumn Header="Class" Width="130">
                                     <Shared:RecordColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,6,0,6">
@@ -124,14 +193,14 @@
                                         </DataTemplate>
                                     </Shared:RecordColumn.CellTemplate>
                                 </Shared:RecordColumn>
-                                <Shared:RecordColumn Header="Rows" Width="60" Alignment="Right" Binding="{Binding Rows}"/>
-                                <Shared:RecordColumn Header="Seats" Width="60" Alignment="Right" Binding="{Binding Seats}"/>
-                                <Shared:RecordColumn Header="Seat" Width="140" Binding="{Binding Seat}"/>
-                                <Shared:RecordColumn Header="Tray table" Width="130" Binding="{Binding Tray}"/>
-                                <Shared:RecordColumn Header="TV screen" Width="130" Binding="{Binding Screen}"/>
-                                <Shared:RecordColumn Header="Reading light" Width="110" Binding="{Binding Light}"/>
-                                <Shared:RecordColumn Header="Extra per seat" Width="110" Alignment="Right" Binding="{Binding ExtraPerSeat}"/>
-                                <Shared:RecordColumn Header="Fit-out" Width="110" Alignment="Right" Binding="{Binding FitOut}"/>
+                                <Shared:RecordColumn Header="Rows" Width="50" Alignment="Right" Binding="{Binding Rows}"/>
+                                <Shared:RecordColumn Header="Seats" Width="55" Alignment="Right" Binding="{Binding Seats}"/>
+                                <Shared:RecordColumn Header="Seat" Width="120" Binding="{Binding Seat}"/>
+                                <Shared:RecordColumn Header="Tray table" Width="100" Binding="{Binding Tray}"/>
+                                <Shared:RecordColumn Header="TV screen" Width="100" Binding="{Binding Screen}"/>
+                                <Shared:RecordColumn Header="Reading light" Width="100" Binding="{Binding Light}"/>
+                                <Shared:RecordColumn Header="Extra per seat" Width="100" Alignment="Right" Binding="{Binding ExtraPerSeat}"/>
+                                <Shared:RecordColumn Header="Fit-out" Width="90" Alignment="Right" Binding="{Binding FitOut}"/>
                             </Shared:RecordTable.Columns>
                         </Shared:RecordTable>
 

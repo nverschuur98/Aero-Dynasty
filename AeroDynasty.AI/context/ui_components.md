@@ -290,4 +290,4 @@ Top view of an airliner with its seats, nose left. `Sections` (front to back: `L
 - `NumberInput` without a `Label` hides the label row, for use in a table cell.
 
 
-`Wizard.IsFlat` (2026-12-10) drops the wizard's own panel for use inside a popup (the cabin configurator, which also shows one row per cabin class and the compact `CabinMap`).
+`Wizard.IsFlat` (2026-12-10) drops the wizard's own panel for use inside a popup (the cabin configurator, which shows a tab per cabin class with its options in groups, and the compact `CabinMap`). `Wizard.ShowSteps` hides the milestone strip and `Wizard.FooterContent` puts a running total in the footer; `CabinMap.ShowFreeSpace` outlines unused cabin length (sketch board 4b).
