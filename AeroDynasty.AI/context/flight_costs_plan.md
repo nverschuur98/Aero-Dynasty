@@ -1,7 +1,7 @@
 ---
 title: Flight cost system - implementation plan
 scope: AeroDynasty.Core (costs, statistics, save, difficulty), AeroDynasty.Core/Assets, small App changes (statements, New Game wizard)
-status: PROPOSAL, written 2026-12-10. Phases 0 and 1 built 2026-12-10 (not yet tested by the user). D1 decided (see part 0); D2 to D5 are open, ask them before the phase that needs them.
+status: PROPOSAL, written 2026-12-10. Phases 0 to 2 built 2026-12-10 (not yet tested by the user). D1 decided (see part 0); D2 to D5 are open, ask them before the phase that needs them.
 ---
 
 # Flight cost system
@@ -312,7 +312,7 @@ Each is one commit, built and tested by the user before the next. Docs (`simulat
 |---|---|---|
 | **0. Prerequisites** (built) | Fix #59 (month tracking). Fix #60 per D1, all money indexed. | Load a mid-year save, run a day: no extra research charge. New 1990 game: fares match a long-played game's order of magnitude. |
 | **1. Refactor only** (built; `cabinCrew` joins the input in phase 7) | `CostCategory`, breakdown, input, environment, `Calculate`. The flat 1,000 is returned as `Unitemised`, fuel as now. | Same save, same days: identical figures. |
-| **2. Statistics and save** | Per-category storage, roll-ups, fifth row element. | Old save loads with the same totals; save and reload keeps them; January roll-up unchanged. |
+| **2. Statistics and save** (built) | Per-category storage, roll-ups, fifth row element. | Old save loads with the same totals; save and reload keeps them; January roll-up unchanged. |
 | **3. Statement rows** | Finance and route pages show per category (mostly zero). | Totals equal the old two lines. |
 | **4. Aircraft data** | MTOW and crew for 42 aircraft (values approved first), model and loader, remove `OperatingCostRate`. | Game loads; spot-check values. No cost change. |
 | **5. Cost data and curves** | `CostData.json`, `CostModifiers`, `HistoricalCurve`, loaded into the environment; not charged yet. | Log the environment on a 1946 and a 1980 start. |

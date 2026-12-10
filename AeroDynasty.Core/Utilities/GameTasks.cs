@@ -236,18 +236,14 @@ namespace AeroDynasty.Core.Utilities
                         classResults.Values.Sum(r => r.Passengers)),
                     costEnvironment);
 
-                // The statistics still keep two figures: fuel, and everything else together.
-                Price fuelCosts = costs[CostCategory.Fuel];
-                Price airlinerCosts = costs.Total - fuelCosts;
-
                 // Update this specific flight's own statistics - Route.RouteStatistics is now a
                 // computed rollup of every ScheduledFlights entry's Statistics (see
                 // RouteSchedule.Statistics), not something updated directly; it would otherwise be a
                 // fresh throwaway object discarded immediately after this call.
-                schedule.Statistics.UpdateCurrentMonth(currentDate, classResults, airlinerCosts, fuelCosts);
+                schedule.Statistics.UpdateCurrentMonth(currentDate, classResults, costs);
 
                 Price ticketIncome = new Price(classResults.Values.Sum(r => r.TicketIncome.Amount));
-                Price balance = ticketIncome + fuelCosts + airlinerCosts;
+                Price balance = ticketIncome + costs.Total;
 
                 // Booked on the airline's balance once all groups are done
                 legBalances.Enqueue((route.Owner, balance));

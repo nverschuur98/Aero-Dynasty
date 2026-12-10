@@ -1,5 +1,6 @@
 ﻿using AeroDynasty.Core.Enums;
 using AeroDynasty.Core.Models.Core;
+using AeroDynasty.Core.Services;
 using AeroDynasty.Core.Utilities;
 using System;
 using System.Collections.Generic;
@@ -234,10 +235,10 @@ namespace AeroDynasty.Core.Models.RouteModels
                     // Get data
                     List<RouteStatisticsPeriod> yearData = Months.Where(m => m.Date.Year == year.Date.Year).ToList();
 
-                    // Sum financial data - AirlinerCosts/FuelCosts aren't tracked per class (a flight's
-                    // fuel burn doesn't depend on its cabin mix), everything else is (see ByClass).
-                    year.AirlinerCosts.Amount = yearData.Sum(m => m.AirlinerCosts.Amount);
-                    year.FuelCosts.Amount = yearData.Sum(m => m.FuelCosts.Amount);
+                    // Sum financial data - costs aren't tracked per class (a flight's fuel burn doesn't
+                    // depend on its cabin mix), everything else is (see ByClass).
+                    foreach (RouteStatisticsPeriod month in yearData)
+                        year.AddCosts(month);
 
                     foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
                     {
@@ -267,9 +268,9 @@ namespace AeroDynasty.Core.Models.RouteModels
         /// <summary>
         /// Records one leg's boarding outcome for one day, per cabin class - <paramref name="classResults"/>
         /// only needs an entry for classes that actually had any activity that leg (see
-        /// GameTasks.CalculateRouteExecutions); AirlinerCosts/FuelCosts are per-leg, not per-class.
+        /// GameTasks.CalculateRouteExecutions); costs are per leg, not per class.
         /// </summary>
-        public void UpdateCurrentMonth(DateTime currentDate, IReadOnlyDictionary<CabinClass, ClassBoardingResult> classResults, Price airlinerCosts, Price fuelCosts)
+        public void UpdateCurrentMonth(DateTime currentDate, IReadOnlyDictionary<CabinClass, ClassBoardingResult> classResults, FlightCostBreakdown costs)
         {
             // The whole check-then-mutate sequence needs to be atomic, not just ChangeCurrentMonth's
             // own body - a single RouteSchedule's Outbound and Inbound legs can land in different
@@ -290,8 +291,8 @@ namespace AeroDynasty.Core.Models.RouteModels
                 RouteStatisticsPeriod month = Months.FirstOrDefault(m => m.Date.Year == currentDate.Year && m.Date.Month == currentDate.Month);
 
                 // Update financial properties - not per class, see the summary above.
-                month.AirlinerCosts += airlinerCosts;
-                month.FuelCosts += fuelCosts;
+                foreach (CostCategory category in Enum.GetValues(typeof(CostCategory)))
+                    month.AddCost(category, costs[category]);
 
                 // Update per-class passenger/revenue/demand-capture properties
                 foreach (KeyValuePair<CabinClass, ClassBoardingResult> entry in classResults)
@@ -371,8 +372,7 @@ namespace AeroDynasty.Core.Models.RouteModels
 
         private static void Add(RouteStatisticsPeriod target, RouteStatisticsPeriod source)
         {
-            target.AirlinerCosts += source.AirlinerCosts;
-            target.FuelCosts += source.FuelCosts;
+            target.AddCosts(source);
 
             foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
             {

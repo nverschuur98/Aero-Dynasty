@@ -1034,14 +1034,23 @@ namespace AeroDynasty.Core.Utilities
         /// so trimming the per-record overhead (no repeated property names) is what actually keeps a
         /// long, many-airline save from ballooning. Order: [Date "yyyy-MM", AirlinerCosts, FuelCosts,
         /// [ [TicketIncome, Passengers, AvailableSeats, DemandMultiplierSum, DemandMultiplierSampleCount]
-        /// x4, in CabinClass enum order ] ]. AirlinerCosts/FuelCosts aren't per-class (a flight's fuel
-        /// burn doesn't depend on its cabin mix); TicketIncome/Passengers/etc. aren't written at the
+        /// x4, in CabinClass enum order ], [ one amount per _savedCostCategories ] ]. The second element
+        /// stays the total of every non-fuel cost, so whatever the last element does not account for is
+        /// Unitemised - which is all of it in a save from before the breakdown (four elements). Costs
+        /// aren't per-class (a flight's fuel burn doesn't depend on its cabin mix); TicketIncome/Passengers/etc. aren't written at the
         /// top level at all - RouteStatisticsPeriod computes those as sums across the 4 classes now,
         /// so storing them too would just be redundant. Periods with nothing recorded (a brand new
         /// flight, or a month before the flight existed - everything zero across every class) are
         /// skipped rather than written as a row of zeroes, since "not present" already means "assume 0"
         /// on load - a route with no history at all writes an empty array here instead of 13 zeroed rows.
         /// </summary>
+        // The saved order of the cost breakdown. By position, so only ever append.
+        private static readonly CostCategory[] _savedCostCategories =
+        {
+            CostCategory.FlightCrew, CostCategory.CabinCrew, CostCategory.Maintenance, CostCategory.AirportFees,
+            CostCategory.NavigationFees, CostCategory.PassengerHandling, CostCategory.Catering
+        };
+
         private static void WritePeriods(Utf8JsonWriter writer, string propertyName, IEnumerable<RouteStatisticsPeriod> periods)
         {
             writer.WritePropertyName(propertyName);
@@ -1091,7 +1100,8 @@ namespace AeroDynasty.Core.Utilities
                 period.Date.ToString("yyyy-MM", CultureInfo.InvariantCulture),
                 Math.Round(period.AirlinerCosts.Amount, 2),
                 Math.Round(period.FuelCosts.Amount, 2),
-                classRows
+                classRows,
+                _savedCostCategories.Select(category => Math.Round(period.GetCost(category).Amount, 2)).ToArray()
             };
 
             return JsonSerializer.Serialize(row);
@@ -1128,8 +1138,23 @@ namespace AeroDynasty.Core.Utilities
                     target.Add(period);
                 }
 
-                period.AirlinerCosts = new Price(entry[1].GetDouble());
-                period.FuelCosts = new Price(entry[2].GetDouble());
+                // The period is still empty here, so adding is setting.
+                Price unitemised = new Price(entry[1].GetDouble());
+
+                if (entry.GetArrayLength() > 4)
+                {
+                    int count = Math.Min(_savedCostCategories.Length, entry[4].GetArrayLength());
+
+                    for (int i = 0; i < count; i++)
+                    {
+                        Price cost = new Price(entry[4][i].GetDouble());
+                        period.AddCost(_savedCostCategories[i], cost);
+                        unitemised -= cost;
+                    }
+                }
+
+                period.AddCost(CostCategory.Unitemised, unitemised);
+                period.AddCost(CostCategory.Fuel, new Price(entry[2].GetDouble()));
 
                 JsonElement byClassArray = entry[3];
                 for (int i = 0; i < cabinClasses.Length; i++)

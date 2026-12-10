@@ -37,6 +37,11 @@ namespace AeroDynasty.Core.Models.RouteModels
         /// </summary>
         public Dictionary<CabinClass, ClassPeriodStats> ByClass { get; } = new Dictionary<CabinClass, ClassPeriodStats>();
 
+        // This period's costs (negative amounts), indexed by CostCategory. An array rather than a
+        // dictionary: screens add these up while the simulation is still writing them, and enumerating
+        // a dictionary that changes underneath throws.
+        private readonly Price[] _costs = new Price[Enum.GetValues(typeof(CostCategory)).Length];
+
         // Financial properties
         public Price Balance
         {
@@ -47,14 +52,25 @@ namespace AeroDynasty.Core.Models.RouteModels
         }
 
         /// <summary>
-        /// Summed across every cabin class - see ByClass for the per-class breakdown. Flight
-        /// operational costs (AirlinerCosts/FuelCosts below) aren't part of this sum - they're not
-        /// tracked per class in the first place, since a flight's fuel burn doesn't depend on its
+        /// Summed across every cabin class - see ByClass for the per-class breakdown. Costs aren't part
+        /// of this: they are not tracked per class, since a flight's fuel burn doesn't depend on its
         /// cabin mix.
         /// </summary>
         public Price TicketIncome => new Price(ByClass.Values.Sum(c => c.TicketIncome.Amount));
-        public Price AirlinerCosts { get; set; }
-        public Price FuelCosts { get; set; }
+
+        /// <summary>Every cost except fuel.</summary>
+        public Price AirlinerCosts => new Price(_costs.Sum(c => c.Amount) - GetCost(CostCategory.Fuel).Amount);
+        public Price FuelCosts => new Price(GetCost(CostCategory.Fuel).Amount);
+
+        public Price GetCost(CostCategory category) => _costs[(int)category];
+        public void AddCost(CostCategory category, Price amount) => _costs[(int)category] += amount;
+
+        /// <summary>Adds every cost category of <paramref name="source"/> to this period.</summary>
+        public void AddCosts(RouteStatisticsPeriod source)
+        {
+            foreach (CostCategory category in Enum.GetValues(typeof(CostCategory)))
+                AddCost(category, source.GetCost(category));
+        }
 
         /// <summary>
         /// Profit margin - Balance as a percentage of TicketIncome (the only revenue line so far).
@@ -108,8 +124,9 @@ namespace AeroDynasty.Core.Models.RouteModels
         public RouteStatisticsPeriod(DateTime date)
         {
             Date = new DateTime(date.Year, date.Month, 1); // Always make sure the date is set at the first of the month
-            AirlinerCosts = new Price(0);
-            FuelCosts = new Price(0);
+
+            for (int i = 0; i < _costs.Length; i++)
+                _costs[i] = new Price(0);
 
             foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
                 ByClass[cabinClass] = new ClassPeriodStats();

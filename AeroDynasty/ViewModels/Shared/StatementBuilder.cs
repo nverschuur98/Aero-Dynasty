@@ -158,8 +158,7 @@ namespace AeroDynasty.ViewModels.Shared
 
             foreach (RouteStatisticsPeriod period in periods)
             {
-                total.AirlinerCosts += period.AirlinerCosts;
-                total.FuelCosts += period.FuelCosts;
+                total.AddCosts(period);
 
                 foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
                     total.ByClass[cabinClass].TicketIncome += period.ByClass[cabinClass].TicketIncome;
