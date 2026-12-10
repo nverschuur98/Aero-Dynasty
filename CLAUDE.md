@@ -26,3 +26,6 @@ Two of these matter enough to name here directly:
 
 ## Current direction
 UI work is proceeding map-centric: Routes is done, Airports (with filters) is next, then a full-screen Home map. A KSP-style technology/research system is designed but mostly not built yet, staged (mockup → plan → build), proposals-gated - see `overview.md`'s table for its docs rather than a hardcoded path here (it's been split/renamed before and will be again).
+
+## Commits
+Make sure that you create logical Git Commits so that the versioning of the application stays traceble

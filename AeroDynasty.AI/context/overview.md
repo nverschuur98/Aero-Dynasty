@@ -44,7 +44,6 @@ Per [rules/token_optimization.md](../rules/token_optimization.md): the `rules/` 
 | Game lifecycle redesign — main menu, no new-game-while-running, off-thread setup/sim (**proposal**) | [game_lifecycle_plan.md](game_lifecycle_plan.md) | 1 |
 | Route planner / route page / price popup redesign — data audit, decisions, component plan (**proposal**) | [route_planner_plan.md](route_planner_plan.md) | 1 |
 | Create route + Routes overview redesign — data audit, decisions, component plan (**proposal**) | [route_screens_plan.md](route_screens_plan.md) | 1 |
-| Table redesign for every table in the app - data check, new components, build order, removals (**proposal**) | [tables_plan.md](tables_plan.md) | 1 |
 | Competitor airlines (AI) — what the user wants, proposed shape, cooldown, open points (**discussion**) | [competitors.md](competitors.md) | 1 |
 | Core services plan: game logic moved out of the App (done) | [core_operations_plan.md](core_operations_plan.md) | 1 |
 | Price competition between airlines + route profit estimate (**proposal**, ask its questions first) | [route_economics_plan.md](route_economics_plan.md) | 1 |
