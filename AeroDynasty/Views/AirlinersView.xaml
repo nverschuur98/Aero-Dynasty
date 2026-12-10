@@ -38,7 +38,7 @@
                     <StackPanel Orientation="Vertical" Grid.Row="1" Margin="0,3">
                         <Menu:NavButton Label="Fleet" Command="{Binding NavigateFleetCommand}" IsActive="{Binding IsFleetActive}" Orientation="Vertical" Margin="0,1" />
                         <Menu:NavButton Label="Manufacturers" Command="{Binding NavigateManufacturersCommand}" IsActive="{Binding IsManufacturersActive}" Orientation="Vertical" Margin="0,1" />
-                        <Menu:NavButton Label="Used Aircrafts" Orientation="Vertical" Margin="0,1" IsEnabled="False" />
+                        <Menu:NavButton Label="Used Aircrafts" Command="{Binding NavigateUsedMarketCommand}" IsActive="{Binding IsUsedMarketActive}" Orientation="Vertical" Margin="0,1" />
                     </StackPanel>
                 </Grid>
             </Page:Wrapper>

@@ -85,6 +85,10 @@
         <v:AirlinersView/>
     </DataTemplate>
     
+    <DataTemplate DataType="{x:Type vmAirliners:UsedMarketViewModel}">
+        <vAirliners:UsedMarketView/>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type vmAirliners:FleetViewModel}">
         <vAirliners:FleetView/>
     </DataTemplate>

@@ -27,15 +27,17 @@ namespace AeroDynasty.ViewModels
                 OnPropertyChanged(nameof(IsManufacturersActive));
                 OnPropertyChanged(nameof(SidebarManufacturer));
                 OnPropertyChanged(nameof(ShowBasket));
+                OnPropertyChanged(nameof(IsUsedMarketActive));
             }
         }
 
         // The sidebar under the menu: who is being bought from, and the basket on the buying pages.
         public Manufacturer SidebarManufacturer => (_currentDetailContent as ManufacturerViewModel)?.Manufacturer;
-        public bool ShowBasket => IsManufacturersActive;
+        public bool ShowBasket => IsManufacturersActive || IsUsedMarketActive;
         public BasketCardViewModel BasketCard { get; } = new BasketCardViewModel();
 
         // Sidebar highlight - "Manufacturers" stays lit while viewing one manufacturer's catalog too.
+        public bool IsUsedMarketActive => _currentDetailContent is UsedMarketViewModel;
         public bool IsFleetActive => _currentDetailContent is FleetViewModel;
         public bool IsManufacturersActive => _currentDetailContent is ManufacturersViewModel || _currentDetailContent is ManufacturerViewModel;
 
@@ -43,11 +45,14 @@ namespace AeroDynasty.ViewModels
         public ICommand NavigateFleetCommand { get; }
         public ICommand NavigateManufacturersCommand { get; }
 
+        public ICommand NavigateUsedMarketCommand { get; }
+
         // Constructor
         public AirlinersViewModel()
         {
             // Bind commands
             NavigateFleetCommand = new RelayCommand(NavigateFleet);
+            NavigateUsedMarketCommand = new RelayCommand(() => CurrentDetailContent = new UsedMarketViewModel());
             NavigateManufacturersCommand = new RelayCommand(NavigateManufacturers);
         }
 

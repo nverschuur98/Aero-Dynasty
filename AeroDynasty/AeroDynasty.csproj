@@ -127,6 +127,10 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
+    <Page Include="Views\Airliners\UsedMarketView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="Views\Airliners\Popup\ShoppingCartPopupView.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -240,6 +244,8 @@
     <Compile Include="ViewModels\Airliners\ManufacturerRowViewModel.cs" />
     <Compile Include="ViewModels\Airliners\AircraftRowViewModel.cs" />
     <Compile Include="ViewModels\Airliners\FleetRowViewModel.cs" />
+    <Compile Include="ViewModels\Airliners\UsedListingRowViewModel.cs" />
+    <Compile Include="ViewModels\Airliners\UsedMarketViewModel.cs" />
     <Compile Include="ViewModels\AirlineRowViewModel.cs" />
     <Compile Include="ViewModels\Airports\DemandRowViewModel.cs" />
     <Compile Include="ViewModels\Airports\RunwayRowViewModel.cs" />
@@ -280,6 +286,9 @@
     </Compile>
     <Compile Include="Views\Airliners\ManufacturerView.xaml.cs">
       <DependentUpon>ManufacturerView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Airliners\UsedMarketView.xaml.cs">
+      <DependentUpon>UsedMarketView.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Airliners\Popup\ShoppingCartPopupView.xaml.cs">
       <DependentUpon>ShoppingCartPopupView.xaml</DependentUpon>
