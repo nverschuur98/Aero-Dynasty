@@ -9,7 +9,7 @@
              d:DesignHeight="220" d:DesignWidth="460">
     <StackPanel Width="460">
         <Form:TextInput Label="Name" Value="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="5,0,5,10"/>
-        <Form:ComboInput Label="Copy settings from" ItemSource="{Binding Levels}" SelectedItem="{Binding CopyFrom}" DisplayMemberPath="Name" Margin="5,0"/>
+        <Form:ComboInput Label="Copy settings from" ItemSource="{Binding Levels}" SelectedItem="{Binding CopyFrom}" DisplayMemberPath="Name" IsSearchable="False" Margin="5,0"/>
 
         <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" Style="{StaticResource TableCellText}" Foreground="{StaticResource WarningBrush}" Margin="5,10,5,0"/>
 

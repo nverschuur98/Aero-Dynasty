@@ -15,7 +15,7 @@
         <StackPanel Visibility="{Binding CanDelete, Converter={StaticResource BoolToVisibility}}">
             <TextBlock Text="{Binding Question}" TextWrapping="Wrap" Style="{StaticResource TableCellText}" Margin="5,0"/>
             <TextBlock Text="{Binding RouteCountText}" Style="{StaticResource TableCellText}" Opacity="0.7" Margin="5,8,5,10"/>
-            <Form:ComboInput Label="Move these routes to" ItemSource="{Binding Targets}" SelectedItem="{Binding MoveTo}" DisplayMemberPath="Name" Margin="5,0"/>
+            <Form:ComboInput Label="Move these routes to" ItemSource="{Binding Targets}" SelectedItem="{Binding MoveTo}" DisplayMemberPath="Name" IsSearchable="False" Margin="5,0"/>
 
             <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" Style="{StaticResource TableCellText}" Foreground="{StaticResource WarningBrush}" Margin="5,10,5,0"/>
 

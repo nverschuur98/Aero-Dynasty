@@ -64,6 +64,23 @@ namespace AeroDynasty.WPF.Views.Form
                 typeof(ComboInput),
                 new PropertyMetadata(null, OnDisplayMemberPathChanged));
 
+        /// <summary>
+        /// True (the default): typing searches the list. False: a plain dropdown that takes no typing,
+        /// for short lists of fixed choices.
+        /// </summary>
+        public static readonly DependencyProperty IsSearchableProperty =
+            DependencyProperty.Register(
+                nameof(IsSearchable),
+                typeof(bool),
+                typeof(ComboInput),
+                new PropertyMetadata(true));
+
+        public bool IsSearchable
+        {
+            get { return (bool)GetValue(IsSearchableProperty); }
+            set { SetValue(IsSearchableProperty, value); }
+        }
+
         public string Label
         {
             get { return (string)GetValue(LabelProperty); }
@@ -222,6 +239,7 @@ namespace AeroDynasty.WPF.Views.Form
 
             if (_editableTextBox != null)
             {
+                _editableTextBox.IsReadOnly = !IsSearchable;
                 _editableTextBox.PreviewMouseLeftButtonDown += EditableTextBox_PreviewMouseLeftButtonDown;
                 _editableTextBox.PreviewTextInput += EditableTextBox_PreviewTextInput;
             }
@@ -241,7 +259,8 @@ namespace AeroDynasty.WPF.Views.Form
         /// </summary>
         private void EditableTextBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
         {
-            if (string.IsNullOrEmpty(e.Text))
+            // This handler writes the text itself, so IsReadOnly alone would not stop it
+            if (!IsSearchable || string.IsNullOrEmpty(e.Text))
                 return;
 
             int selectionStart = _editableTextBox.SelectionStart;
@@ -263,7 +282,13 @@ namespace AeroDynasty.WPF.Views.Form
             // for "click once, type to replace", but it also fires on every subsequent click, making
             // it impossible to click into a specific spot to edit. Only let that default behavior
             // happen on the click that actually brings focus in; once focused, click normally.
-            if (!_editableTextBox.IsKeyboardFocusWithin)
+            if (!IsSearchable)
+            {
+                // No caret to place and nothing to select: the click only opens the list
+                e.Handled = true;
+                _editableTextBox.Focus();
+            }
+            else if (!_editableTextBox.IsKeyboardFocusWithin)
             {
                 e.Handled = true;
                 _editableTextBox.Focus();

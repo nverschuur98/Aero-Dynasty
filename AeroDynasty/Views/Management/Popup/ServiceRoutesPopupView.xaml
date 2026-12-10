@@ -28,7 +28,7 @@
                     <Shared:RecordColumn Header="Service level" Width="220">
                         <Shared:RecordColumn.CellTemplate>
                             <DataTemplate>
-                                <Form:ComboInput Width="200" ItemSource="{Binding Levels}" SelectedItem="{Binding Level}" DisplayMemberPath="Name"/>
+                                <Form:ComboInput Width="200" ItemSource="{Binding Levels}" SelectedItem="{Binding Level}" DisplayMemberPath="Name" IsSearchable="False"/>
                             </DataTemplate>
                         </Shared:RecordColumn.CellTemplate>
                     </Shared:RecordColumn>

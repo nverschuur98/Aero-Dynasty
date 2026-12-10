@@ -140,7 +140,7 @@
                                             </Border>
                                             <Border Style="{StaticResource MatrixGroupRow}"/>
                                             <Border Style="{StaticResource MatrixRow}">
-                                                <Form:ComboInput ItemSource="{Binding CrewOptions}" SelectedItem="{Binding Crew}" DisplayMemberPath="Name" VerticalAlignment="Center"/>
+                                                <Form:ComboInput ItemSource="{Binding CrewOptions}" SelectedItem="{Binding Crew}" DisplayMemberPath="Name" IsSearchable="False" VerticalAlignment="Center"/>
                                             </Border>
                                             <Border Style="{StaticResource MatrixGroupRow}"/>
                                             <ItemsControl ItemsSource="{Binding Catering}" Focusable="False">
@@ -148,7 +148,7 @@
                                                     <DataTemplate>
                                                         <Border Style="{StaticResource MatrixRow}">
                                                             <Grid>
-                                                                <Form:ComboInput ItemSource="{Binding Options}" SelectedItem="{Binding Selected}" DisplayMemberPath="Name" VerticalAlignment="Center"
+                                                                <Form:ComboInput ItemSource="{Binding Options}" SelectedItem="{Binding Selected}" DisplayMemberPath="Name" IsSearchable="False" VerticalAlignment="Center"
                                                                                  IsEnabled="{Binding IsServed}"
                                                                                  Visibility="{Binding IsUnlocked, Converter={StaticResource BoolToVisibility}}"/>
                                                                 <TextBlock Text="Locked" Style="{StaticResource MatrixLabel}"
