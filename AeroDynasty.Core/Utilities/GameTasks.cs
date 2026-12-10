@@ -1,5 +1,6 @@
 ﻿using AeroDynasty.Core.Enums;
 using AeroDynasty.Core.Models;
+using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.AirportModels;
 using AeroDynasty.Core.Models.Core;
@@ -160,7 +161,16 @@ namespace AeroDynasty.Core.Utilities
             // game's realistic route counts, there aren't. That's the fix for the specific case
             // reported ("4 groups completed in 501 ms"): 4 groups now just runs sequentially, with no
             // thread-hop overhead at all.
-            await RunBatched(groupedLegs, group => ProcessRouteGroup(group, currentDay, currentDate, currentFuelPrice, routeDemandLookup));
+
+            // Groups can run on several threads at once and Airline.addCash is not thread-safe, so no
+            // batch touches an airline's cash: each leg only queues its balance here.
+            ConcurrentQueue<(Airline Owner, Price Balance)> legBalances = new ConcurrentQueue<(Airline Owner, Price Balance)>();
+
+            await RunBatched(groupedLegs, group => ProcessRouteGroup(group, currentDay, currentDate, currentFuelPrice, routeDemandLookup, legBalances));
+
+            // Every batch has finished - book one total per airline, on this thread only.
+            foreach (var ownerBalances in legBalances.GroupBy(l => l.Owner))
+                ownerBalances.Key.addCash(ownerBalances.Select(l => l.Balance).Aggregate((total, balance) => total + balance));
 
 #if DEBUG
             stopwatch.Stop();
@@ -177,14 +187,16 @@ namespace AeroDynasty.Core.Utilities
         /// <summary>
         /// One (Origin, Destination) city-pair's worth of a day's simulation - the demand cascade
         /// across all 4 cabin classes, then writing each leg's boarding results into its own
-        /// Statistics and the owning airline's cash balance. Extracted out of CalculateRouteExecutions
+        /// Statistics and queueing its balance for the owning airline (the caller books the cash, see
+        /// there). Extracted out of CalculateRouteExecutions
         /// so it can be handed to RunBatched as a plain per-item action instead of being written
         /// inline inside a Task.Run closure.
         /// </summary>
         private static void ProcessRouteGroup(
             IGrouping<(Airport Origin, Airport Destination), (Route Route, RouteSchedule Schedule, RouteLeg Leg)> group,
             DayOfWeek currentDay, DateTime currentDate, double currentFuelPrice,
-            Dictionary<(Airport, Airport), RouteDemand> routeDemandLookup)
+            Dictionary<(Airport, Airport), RouteDemand> routeDemandLookup,
+            ConcurrentQueue<(Airline Owner, Price Balance)> legBalances)
         {
             int totalDemand = 0;
 
@@ -283,8 +295,8 @@ namespace AeroDynasty.Core.Utilities
                 Price ticketIncome = new Price(classResults.Values.Sum(r => r.TicketIncome.Amount));
                 Price balance = ticketIncome + fuelCosts + airlinerCosts;
 
-                // Update airline balance
-                route.Owner.addCash(balance);
+                // Booked on the airline's balance once all groups are done
+                legBalances.Enqueue((route.Owner, balance));
 
 #if DEBUG
                 int filledPassengers = classResults.Values.Sum(r => r.Passengers);
