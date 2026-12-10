@@ -75,10 +75,13 @@
 
                     <Shared:RecordTable ItemsSource="{Binding Rows}"
                                         RowCommand="{Binding OpenRouteCommand}"
+                                        SortCommand="{Binding SortCommand}"
+                                        SortedBy="{Binding SortedBy, Mode=OneWay}"
+                                        SortDescending="{Binding SortDescending, Mode=OneWay}"
                                         RowEdgeBrushPath="EdgeBrush"
                                         EmptyText="No routes to show. Create a route to get started, or clear the filter and search.">
                         <Shared:RecordTable.Columns>
-                            <Shared:RecordColumn Header="Route" Width="*">
+                            <Shared:RecordColumn Header="Route" SortKey="Name" Width="*">
                                 <Shared:RecordColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel VerticalAlignment="Center" Margin="4,6,0,6">
@@ -88,9 +91,9 @@
                                     </DataTemplate>
                                 </Shared:RecordColumn.CellTemplate>
                             </Shared:RecordColumn>
-                            <Shared:RecordColumn Header="Distance" Width="80" Alignment="Right" Binding="{Binding DistanceText}"/>
-                            <Shared:RecordColumn Header="Round trips" Width="95" Alignment="Right" Binding="{Binding RoundTripsText}"/>
-                            <Shared:RecordColumn Header="Load" Width="190">
+                            <Shared:RecordColumn Header="Distance" SortKey="Distance" Width="95" Alignment="Right" Binding="{Binding DistanceText}"/>
+                            <Shared:RecordColumn Header="Round trips" SortKey="RoundTrips" Width="110" Alignment="Right" Binding="{Binding RoundTripsText}"/>
+                            <Shared:RecordColumn Header="Load" SortKey="Load" Width="190">
                                 <Shared:RecordColumn.CellTemplate>
                                     <DataTemplate>
                                         <!-- overall bar, then the split over the cabins when there is more than one -->
@@ -102,8 +105,8 @@
                                     </DataTemplate>
                                 </Shared:RecordColumn.CellTemplate>
                             </Shared:RecordColumn>
-                            <Shared:RecordColumn Header="Share" Width="65" Alignment="Right" Binding="{Binding ShareText}"/>
-                            <Shared:RecordColumn Header="30 days" Width="100" Alignment="Right">
+                            <Shared:RecordColumn Header="Share" SortKey="Share" Width="70" Alignment="Right" Binding="{Binding ShareText}"/>
+                            <Shared:RecordColumn Header="30 days" SortKey="Balance" Width="100" Alignment="Right">
                                 <Shared:RecordColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Style="{StaticResource TableCellNumber}" FontWeight="SemiBold"
@@ -111,7 +114,7 @@
                                     </DataTemplate>
                                 </Shared:RecordColumn.CellTemplate>
                             </Shared:RecordColumn>
-                            <Shared:RecordColumn Header="12 months" Width="100">
+                            <Shared:RecordColumn Header="12 months" SortKey="Margin" Width="100">
                                 <Shared:RecordColumn.CellTemplate>
                                     <DataTemplate>
                                         <Shared:Sparkline Width="76" Height="26" Margin="8,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"

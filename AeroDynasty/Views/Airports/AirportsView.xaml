@@ -28,12 +28,15 @@
                 <Shared:RecordTable Grid.Row="2" Margin="0,10,0,0"
                                     ItemsSource="{Binding Airports}"
                                     RowCommand="{Binding OpenAirportCommand}"
+                                    SortCommand="{Binding SortCommand}"
+                                    SortedBy="{Binding SortedBy}"
+                                    SortDescending="{Binding SortDescending}"
                                     EmptyText="No airport matches your search.">
                     <Shared:RecordTable.Columns>
-                        <Shared:RecordColumn Header="Airport" Width="*" Binding="{Binding Name}" TextStyle="{StaticResource TableCellPrimary}"/>
-                        <Shared:RecordColumn Header="IATA" Width="100" Binding="{Binding IATA}"/>
-                        <Shared:RecordColumn Header="ICAO" Width="100" Binding="{Binding ICAO}"/>
-                        <Shared:RecordColumn Header="Country" Width="240" Binding="{Binding Country.Name}"/>
+                        <Shared:RecordColumn Header="Airport" SortKey="Name" Width="*" Binding="{Binding Name}" TextStyle="{StaticResource TableCellPrimary}"/>
+                        <Shared:RecordColumn Header="IATA" SortKey="IATA" Width="100" Binding="{Binding IATA}"/>
+                        <Shared:RecordColumn Header="ICAO" SortKey="ICAO" Width="100" Binding="{Binding ICAO}"/>
+                        <Shared:RecordColumn Header="Country" SortKey="Country" Width="240" Binding="{Binding Country.Name}"/>
                     </Shared:RecordTable.Columns>
                 </Shared:RecordTable>
             </Grid>

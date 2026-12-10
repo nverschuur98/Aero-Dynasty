@@ -10,6 +10,7 @@ using System.ComponentModel;
 using System.Windows.Data;
 using System.Windows.Input;
 using AeroDynasty.ViewModels.Airliners.Popup;
+using AeroDynasty.ViewModels.Shared;
 using System.Collections.ObjectModel;
 using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Services;
@@ -156,21 +157,7 @@ namespace AeroDynasty.ViewModels.Airliners
 
         private int CompareModels(AircraftModel a, AircraftModel b)
         {
-            IComparable valueA = _sortValues[SortedBy](a);
-            IComparable valueB = _sortValues[SortedBy](b);
-            int result = 0;
-
-            if (valueA == null || valueB == null)
-            {
-                // Missing figures last, whatever the direction
-                result = (valueA == null).CompareTo(valueB == null);
-            }
-            else
-            {
-                result = valueA.CompareTo(valueB);
-                if (SortDescending)
-                    result = -result;
-            }
+            int result = SortOrder.Compare(_sortValues[SortedBy](a), _sortValues[SortedBy](b), SortDescending);
 
             return result != 0 ? result : string.Compare(a.Name, b.Name, StringComparison.CurrentCulture);
         }

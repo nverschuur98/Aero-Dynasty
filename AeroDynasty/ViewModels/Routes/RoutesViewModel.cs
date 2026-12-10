@@ -43,6 +43,7 @@ namespace AeroDynasty.ViewModels.Routes
         private string _searchString;
         private RouteFilter _filter = RouteFilter.All;
         private RouteSortOption _selectedSort;
+        private bool _sortDescending;
 
         private string _routesText, _routesCaption, _roundTripsText, _roundTripsCaption;
         private string _networkLoadText, _balanceText;
@@ -69,10 +70,17 @@ namespace AeroDynasty.ViewModels.Routes
                     return;
 
                 _selectedSort = value;
+                _sortDescending = value.DescendingFirst;
                 OnPropertyChanged(nameof(SelectedSort));
+                OnPropertyChanged(nameof(SortedBy));
+                OnPropertyChanged(nameof(SortDescending));
                 Rebuild();
             }
         }
+
+        /// <summary>The column heading to mark; null when sorted on something no column shows.</summary>
+        public string SortedBy => _selectedSort.Key;
+        public bool SortDescending => _sortDescending;
 
         public string SearchString
         {
@@ -120,6 +128,7 @@ namespace AeroDynasty.ViewModels.Routes
         public ICommand OpenRouteCommand { get; }
         public ICommand OpenAirportCommand { get; }
         public ICommand CreateRouteCommand { get; }
+        public ICommand SortCommand { get; }
         public event Action<Route> RouteOpenRequest;
         public event Action<Airport> AirportOpenRequest;
         public event Action NewRouteRequest;
@@ -131,10 +140,12 @@ namespace AeroDynasty.ViewModels.Routes
 
             SortOptions = BuildSortOptions();
             _selectedSort = SortOptions[0];
+            _sortDescending = _selectedSort.DescendingFirst;
 
             OpenRouteCommand = new RelayCommand(OpenRoute);
             OpenAirportCommand = new RelayCommand(OpenAirport);
             CreateRouteCommand = new RelayCommand(() => NewRouteRequest?.Invoke());
+            SortCommand = new RelayCommand(Sort);
 
             UpdateAll(heavy: true);
         }
@@ -150,41 +161,29 @@ namespace AeroDynasty.ViewModels.Routes
         {
             List<RouteSortOption> options = new List<RouteSortOption>
             {
-                new RouteSortOption("Balance, last 30 days", (a, b) => b.Balance.CompareTo(a.Balance)),
-                new RouteSortOption("Load, all cabins", (a, b) => CompareDescendingNanLast(a.LoadValue, b.LoadValue))
+                new RouteSortOption("Balance, last 30 days", "Balance", r => r.Balance),
+                new RouteSortOption("Load, all cabins", "Load", r => Figure(r.LoadValue))
             };
 
             // One load option per cabin the airline can sell - the split of the filling percentage over the classes.
             foreach (var cabin in CabinClassInfo.AllClasses.Where(c => GameData.Instance.UserData.Airline.UnlockedCabinClasses.Contains(c)))
             {
                 var captured = cabin;
-                options.Add(new RouteSortOption($"Load, {CabinClassInfo.Label(captured)}",
-                    (a, b) => CompareDescendingNanLast(a.GetClassLoad(captured), b.GetClassLoad(captured))));
+                options.Add(new RouteSortOption($"Load, {CabinClassInfo.Label(captured)}", null,
+                    r => Figure(r.GetClassLoad(captured))));
             }
 
-            options.Add(new RouteSortOption("Profit margin, last 12 months", (a, b) => b.Margin12.CompareTo(a.Margin12)));
-            options.Add(new RouteSortOption("Round trips", (a, b) => b.RoundTrips.CompareTo(a.RoundTrips)));
-            options.Add(new RouteSortOption("Distance, longest first", (a, b) => b.Route.Distance.CompareTo(a.Route.Distance)));
-            options.Add(new RouteSortOption("Name", (a, b) => string.Compare(a.Code, b.Code, StringComparison.OrdinalIgnoreCase)));
+            options.Add(new RouteSortOption("Profit margin, last 12 months", "Margin", r => Figure(r.Margin12)));
+            options.Add(new RouteSortOption("Market share", "Share", r => Figure(r.ShareValue)));
+            options.Add(new RouteSortOption("Round trips", "RoundTrips", r => r.RoundTrips));
+            options.Add(new RouteSortOption("Distance", "Distance", r => r.Route.Distance));
+            options.Add(new RouteSortOption("Name", "Name", r => r.Code, descendingFirst: false));
 
             return options;
         }
 
-        /// <summary>Highest first, with "no data" (NaN) always last.</summary>
-        private static int CompareDescendingNanLast(double a, double b)
-        {
-            bool aNan = double.IsNaN(a);
-            bool bNan = double.IsNaN(b);
-
-            if (aNan && bNan)
-                return 0;
-            if (aNan)
-                return 1;
-            if (bNan)
-                return -1;
-
-            return b.CompareTo(a);
-        }
+        // "No data" is NaN on a row and null to the sort
+        private static IComparable Figure(double value) => double.IsNaN(value) ? null : (IComparable)value;
 
         /// <summary>
         /// Brings every row up to date (light always, heavy on the weekly beat or for a route seen for
@@ -292,7 +291,8 @@ namespace AeroDynasty.ViewModels.Routes
         /// <summary>Applies filter, search and sort, then makes <see cref="Rows"/> match by moving/adding/removing - never replacing.</summary>
         private void Rebuild()
         {
-            Comparison<RouteRowViewModel> compare = _selectedSort.Compare;
+            Comparison<RouteRowViewModel> compare = (a, b) =>
+                SortOrder.Compare(_selectedSort.Value(a), _selectedSort.Value(b), _sortDescending);
 
             List<RouteRowViewModel> wanted = _allRows
                 .Where(r => PassesFilter(r) && PassesSearch(r))
@@ -333,6 +333,25 @@ namespace AeroDynasty.ViewModels.Routes
         }
 
         // Command and event handling
+        // A heading picks the matching "Sort by" entry; a second click turns the order round
+        private void Sort(object parameter)
+        {
+            RouteSortOption option = SortOptions.FirstOrDefault(o => o.Key != null && o.Key == parameter as string);
+
+            if (option == null)
+                return;
+
+            if (option != _selectedSort)
+            {
+                SelectedSort = option;
+                return;
+            }
+
+            _sortDescending = !_sortDescending;
+            OnPropertyChanged(nameof(SortDescending));
+            Rebuild();
+        }
+
         private void OpenRoute(object parameter)
         {
             Route route = parameter as Route ?? (parameter as RouteRowViewModel)?.Route;

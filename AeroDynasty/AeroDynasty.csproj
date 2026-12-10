@@ -311,6 +311,7 @@
     <Compile Include="ViewModels\Routes\RouteRowViewModel.cs" />
     <Compile Include="ViewModels\Routes\RouteFlag.cs" />
     <Compile Include="ViewModels\Routes\RouteSortOption.cs" />
+    <Compile Include="ViewModels\Shared\SortOrder.cs" />
     <Compile Include="ViewModels\Routes\AirportCardViewModel.cs" />
     <Compile Include="ViewModels\Routes\AirportChipRow.cs" />
     <Compile Include="ViewModels\Routes\DestinationRowViewModel.cs" />

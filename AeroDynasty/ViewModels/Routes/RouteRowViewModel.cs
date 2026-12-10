@@ -32,6 +32,7 @@ namespace AeroDynasty.ViewModels.Routes
         private double _loadValue = double.NaN;
         private double _balance;
         private double _margin12 = double.NaN;
+        private double _shareValue = double.NaN;
         private string _roundTripsText, _loadText, _classLoadText, _classLoadTooltip, _shareText, _balanceText;
         private Brush _balanceBrush, _trendBrush, _edgeBrush;
         private IReadOnlyList<BarSegment> _loadSegments = new List<BarSegment>();
@@ -61,6 +62,8 @@ namespace AeroDynasty.ViewModels.Routes
         public string ClassLoadText { get => _classLoadText; private set => Set(ref _classLoadText, value, nameof(ClassLoadText)); }
         public string ClassLoadTooltip { get => _classLoadTooltip; private set => Set(ref _classLoadTooltip, value, nameof(ClassLoadTooltip)); }
 
+        /// <summary>Market share in percent; NaN without round trips.</summary>
+        public double ShareValue => _shareValue;
         public string ShareText { get => _shareText; private set => Set(ref _shareText, value, nameof(ShareText)); }
 
         /// <summary>Balance over the last 30 days (an estimate from monthly figures, see RouteStatistics.EstimateBalanceLast30Days).</summary>
@@ -170,6 +173,7 @@ namespace AeroDynasty.ViewModels.Routes
         public void UpdateHeavy(double weeklyDemandTotal)
         {
             double share = Route.GetMarketShare(s => s.RecentMonths);
+            _shareValue = _roundTrips > 0 ? share : double.NaN;
             ShareText = _roundTrips > 0 ? $"{share:N0}%" : "-";
 
             _oversupplied = RouteMarketAnalysis.IsOversupplied(Route, weeklyDemandTotal);
