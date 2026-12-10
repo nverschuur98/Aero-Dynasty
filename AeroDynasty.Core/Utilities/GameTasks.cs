@@ -111,6 +111,9 @@ namespace AeroDynasty.Core.Utilities
             if (routeDemands == null || routeDemands.Count == 0)
                 return;
 
+            // TEMPORARY: compares the route estimate with what gets booked (see RouteEstimateCheck).
+            RouteEstimateCheck.OnDayStart(currentDate);
+
             // Collect all RouteLegs that have flights today, with their parent Route and RouteSchedule
             // (the specific flight this leg belongs to - needed to update its own Statistics, see below)
             var allRouteLegs = GameData.Instance.Routes
