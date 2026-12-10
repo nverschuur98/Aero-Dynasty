@@ -1,7 +1,7 @@
 ---
 title: Flight cost system - implementation plan
 scope: AeroDynasty.Core (costs, statistics, save, difficulty), AeroDynasty.Core/Assets, small App changes (statements, New Game wizard)
-status: PROPOSAL, written 2026-12-10. Phases 0 to 4 built 2026-12-10 (not yet tested by the user). D1 decided (see part 0); D2 to D5 are open, ask them before the phase that needs them.
+status: PROPOSAL, written 2026-12-10. Phases 0 to 4 built 2026-12-10 (not yet tested by the user). D1 decided (see part 0); Rates and curves approved (part 5). D2 to D4 are open, ask them before the phase that needs them.
 ---
 
 # Flight cost system
@@ -40,7 +40,7 @@ Found while reading the code. The first three change the design.
 | D2 | Storage cost: charged on aircraft idle at the month change, or per idle day? | At the month change. Simple; it can be dodged by unscheduling and rescheduling around the 1st, which is acceptable for now. | Phase 10 |
 | D3 | What counts as idle? | An airliner with no scheduled flight on any route (assigned but unscheduled is idle). | Phase 10 |
 | D4 | Difficulty values | Relaxed 0.85, Standard 1.00, Hard 1.15, slider 0.5 to 1.5. It applies to every airline. | Phase 9 |
-| D5 | Does the starting rate set in part 5 feel right? | Check the break-even table there, then tune after playing. | Phase 8 |
+| D5 | Starting rates and curves | **Approved by the user 2026-12-10** (part 5). Tune after playing. | Phase 8 |
 
 ### D1: seeding the index
 
@@ -194,12 +194,14 @@ New files: `Enums/CostEnums.cs`, `Models/Core/HistoricalCurve.cs`, `CostModifier
 
 ### CostData.json (new)
 
+**Approved by the user 2026-12-10.** Phase 5 enters these as they are.
+
 ```json
 {
   "Rates": {
     "GroundHours": 0.25,
     "FlightCrewHourly": 35, "CabinCrewHourly": 15,
-    "MaintenancePerTonneHour": 10,
+    "MaintenancePerTonneHour": 6,
     "MaintenanceEngineFactor": { "Prop": 1.0, "TurboProp": 0.85, "Jet": 0.75 },
     "MaintenanceAgeFreeYears": 5, "MaintenanceAgePerYear": 0.025, "MaintenanceAgeCap": 2.0,
     "OutOfProductionFactor": 1.25,
@@ -208,20 +210,30 @@ New files: `Enums/CostEnums.cs`, `Models/Core/HistoricalCurve.cs`, `CostModifier
     "PreservationPerTonneMonth": 20
   },
   "HistoricalModifiers": {
-    "FlightCrew":  { "1946": 1.0, "1960": 1.3, "1980": 1.8, "2000": 1.7, "2026": 1.6 }
+    "FlightCrew":        { "1946": 1.0, "1960": 1.5,  "1980": 2.5,  "2000": 2.4 },
+    "CabinCrew":         { "1946": 1.0, "1960": 1.5,  "1980": 2.6,  "2000": 2.3 },
+    "Maintenance":       { "1946": 1.0, "1960": 0.8,  "1980": 0.55, "2000": 0.45 },
+    "AirportFees":       { "1946": 1.0, "1960": 1.6,  "1980": 3.4,  "2000": 4.4 },
+    "NavigationFees":    { "1970": 0.0, "1971": 0.15, "1973": 0.3,  "1975": 0.6, "1981": 1.0, "1995": 1.5, "2005": 1.6 },
+    "PassengerHandling": { "1946": 1.0, "1960": 0.95, "1980": 0.9,  "2000": 0.65 },
+    "Catering":          { "1946": 1.0, "1960": 1.3,  "1980": 1.15, "2000": 0.5 }
   }
 }
 ```
 
-The rates are **game-balance starting values, not historical research**. They are set so a 1946 DC-3 breaks even at these loads (fares backed out of the table in route_economics_plan Q6):
+The rates are **game-balance values, not historical research**; the curves are derived from the research (section 8b there). Break-even load factors from a model outside the game (new aircraft, every seat Economy at the market fare, no age or out-of-production surcharge):
 
-| Pair | Today | With these rates |
+| Flight | Flat charge | With these values |
 |---|---|---|
-| Amsterdam-Cardiff, 336 km | 84% | about 48% |
-| Amsterdam-Paris, 408 km | 64% | about 39% |
-| Amsterdam-Rome, 1,309 km | 40% | about 49% |
+| 1946 DC-3, 408 km | 64% | 31% |
+| 1946 DC-3, 1,309 km | 40% | 36% |
+| 1946 Constellation, 4,500 km | 11% | 41% |
+| 1950 Stratocruiser, 5,500 km | 23% | 57% |
+| 1960 Caravelle, 1,300 km | 26% | 41% |
+| 1980 DC-3, 408 km | 54% | 60% |
+| 2000 Caravelle, 1,300 km | 15% | 39% |
 
-Short flights get cheaper and long ones dearer, because most costs now grow with flight time while the flat charge did not. Only the DC-3 was checked. Phase 8 must check a large piston (Constellation), a turboprop and a jet before the rates are accepted.
+Short flights get cheaper and long ones dearer, because most costs now grow with flight time while the flat charge did not. Phase 8 checks this in the game.
 
 ## 6. Historical modifier architecture
 
@@ -233,17 +245,7 @@ One mechanism for every category: a `HistoricalCurve` keyed by `CostCategory`.
 - `Preservation` uses the same table.
 - Evaluated once per day into `CostEnvironment`.
 
-Suggested shapes to start from (design estimates to be reviewed, not sourced):
-
-| Category | 1946 | 1960 | 1980 | 2000 | 2026 |
-|---|---|---|---|---|---|
-| FlightCrew | 1.0 | 1.3 | 1.8 | 1.7 | 1.6 |
-| CabinCrew | 1.0 | 1.2 | 1.6 | 1.4 | 1.3 |
-| Maintenance | 1.0 | 0.9 | 0.65 | 0.5 | 0.45 |
-| AirportFees | 1.0 | 1.0 | 1.2 | 1.5 | 1.7 |
-| NavigationFees | 1.0 | 1.0 | 1.3 | 1.4 | 1.3 |
-| PassengerHandling | 1.0 | 1.0 | 1.1 | 1.0 | 0.9 |
-| Catering | 1.0 | 1.2 | 1.2 | 0.8 | 0.6 |
+The approved curves are in part 5. Navigation fees are zero until 1970 (no joint route charges existed before 1971); their unit rate is the 1981 level.
 
 Note for balancing: advisory fares do not fall in real terms over the decades (they only follow fuel and inflation), so any curve that falls makes later eras more profitable.
 

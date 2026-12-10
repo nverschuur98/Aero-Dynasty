@@ -555,4 +555,5 @@ Decided 2026-12-10: crew counts are period practice.
 The value sheet is approved and the field is named `CabinCrew`.
 
 1. ~~Production surcharge: real `ProductionEndYear` or the existing `Period.To` (section 6)?~~ Decided 2026-12-10: `ProductionEndYear`.
-2. Historical curves: the plan's suggested shapes or the re-based ones in 8b, including navigation fees before 1971?
+
+Decided 2026-12-10: the re-based curves of 8b, no navigation fees before 1971 (approved values: flight_costs_plan.md, part 5).
