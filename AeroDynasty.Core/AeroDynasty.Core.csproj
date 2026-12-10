@@ -142,7 +142,6 @@
     <Compile Include="Utilities\DestinationCandidate.cs" />
     <Compile Include="Utilities\CabinMarket.cs" />
     <Compile Include="Utilities\RouteIssues.cs" />
-    <Compile Include="Utilities\RouteEstimateCheck.cs" />
     <Compile Include="Utilities\LoadingIndicator.cs" />
     <Compile Include="Utilities\ModalService.cs" />
     <Compile Include="Services\OperationResult.cs" />

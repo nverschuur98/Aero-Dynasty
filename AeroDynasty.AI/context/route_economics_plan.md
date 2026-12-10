@@ -1,7 +1,7 @@
 ---
 title: Route economics - price competition and profit estimate (hand-off plan)
 scope: AeroDynasty.Core (simulation), later the price popup and create-route page
-status: ANSWERED 2026-12-10 (see Answers), steps 1 and 2 committed 2026-12-10 (user confirmed both work). Step 3 (the estimator) built 2026-12-10 after the flight cost redesign, not yet confirmed in play; step 4 is dropped.
+status: ANSWERED 2026-12-10 (see Answers), steps 1 and 2 committed 2026-12-10 (user confirmed both work). Step 3 (the estimator) built 2026-12-10 after the flight cost redesign and confirmed in play the same day; step 4 is dropped.
 ---
 
 ## Instructions for the agent
@@ -150,7 +150,7 @@ Differences from the design in part 2:
 - The static market rate also takes the fuel price: `Route.GetTargetTicketPrice(origin, destination, cabin, fuelPrice)` (bug #64).
 - `RouteEstimate.DepartureDays` says which weekdays a new route was assumed to fly, so the caller can schedule exactly those.
 
-Still open: confirming it against the simulation with the temporary weekly log (`Utilities/RouteEstimateCheck.cs`), then removing that file, its csproj line and its call in `GameTasks.CalculateRouteExecutions`.
+Confirmed 2026-12-10 with a temporary weekly log (since removed) on the user's three routes, March to June 1951: passengers, seats, ticket income and non-fuel costs matched every week; fuel differed by a few percent, as the price moves during a week. `EstimateNewRoute` has no bookings to compare with until a competitor opens a route.
 
 ## Acceptance examples
 
