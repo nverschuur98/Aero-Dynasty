@@ -15,7 +15,7 @@ namespace AeroDynasty.WPF.Views.Shared
     /// </summary>
     public partial class Sparkline : UserControl
     {
-        private const double Padding = 3;
+        private const double PlotPadding = 3;
 
         public static readonly DependencyProperty ValuesProperty =
             DependencyProperty.Register(nameof(Values), typeof(IEnumerable<double>), typeof(Sparkline),
@@ -67,7 +67,7 @@ namespace AeroDynasty.WPF.Views.Shared
             double width = Plot.ActualWidth;
             double height = Plot.ActualHeight;
 
-            if (values.Count < 2 || width <= 2 * Padding || height <= 2 * Padding)
+            if (values.Count < 2 || width <= 2 * PlotPadding || height <= 2 * PlotPadding)
                 return;
 
             Brush stroke = Stroke ?? TryFindResource("LightAccentBrush") as Brush ?? Brushes.White;
@@ -80,11 +80,11 @@ namespace AeroDynasty.WPF.Views.Shared
 
             for (int i = 0; i < values.Count; i++)
             {
-                double x = Padding + i * (width - 2 * Padding) / (values.Count - 1);
+                double x = PlotPadding + i * (width - 2 * PlotPadding) / (values.Count - 1);
 
                 // A flat line sits in the middle rather than on the bottom edge.
                 double fraction = span > 0 ? (values[i] - min) / span : 0.5;
-                double y = height - Padding - fraction * (height - 2 * Padding);
+                double y = height - PlotPadding - fraction * (height - 2 * PlotPadding);
 
                 points.Add(new Point(x, y));
             }

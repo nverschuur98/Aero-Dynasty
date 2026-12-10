@@ -8,8 +8,7 @@
              d:DesignHeight="34" d:DesignWidth="110">
     <Button Command="{Binding Command, RelativeSource={RelativeSource AncestorType=UserControl}}"
             CommandParameter="{Binding CommandParameter, RelativeSource={RelativeSource AncestorType=UserControl}}"
-            Content="{Binding Label, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource ToUpperConverter}}"
-            IsEnabled="{Binding IsEnabled, RelativeSource={RelativeSource AncestorType=UserControl}, FallbackValue=True}">
+            Content="{Binding Label, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource ToUpperConverter}}">
         <Button.Style>
             <Style TargetType="Button">
                 <Setter Property="Background" Value="Transparent" />

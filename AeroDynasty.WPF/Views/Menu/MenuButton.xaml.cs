@@ -41,13 +41,6 @@ namespace AeroDynasty.WPF.Views.Menu
                 typeof(MenuButton), 
                 new PropertyMetadata(null));
 
-        public static readonly DependencyProperty IsEnabledProperty =
-            DependencyProperty.Register(
-                "IsEnabled",
-                typeof(bool),
-                typeof(MenuButton),
-                new PropertyMetadata(true));
-
         /// <summary>Primary call-to-action styling: coral fill with dark text (e.g. a wizard's Finish button).</summary>
         public static readonly DependencyProperty IsPrimaryProperty =
             DependencyProperty.Register(
@@ -94,12 +87,6 @@ namespace AeroDynasty.WPF.Views.Menu
         {
             get { return (string)GetValue(LabelProperty); }
             set { SetValue(LabelProperty, value); }
-        }
-
-        public bool IsEnabled
-        {
-            get => (bool)GetValue(IsEnabledProperty);
-            set => SetValue(IsEnabledProperty, value);
         }
 
         public bool IsPrimary

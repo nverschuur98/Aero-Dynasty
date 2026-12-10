@@ -22,11 +22,6 @@ namespace AeroDynasty.WPF.Views.Menu
         public static readonly DependencyProperty LabelProperty =
             DependencyProperty.Register(nameof(Label), typeof(string), typeof(NavButton), new PropertyMetadata(null));
 
-        // A new DP scoped to NavButton, matching MenuButton's own IsEnabled DP - not an override of
-        // the inherited UIElement.IsEnabled.
-        public static readonly DependencyProperty IsEnabledProperty =
-            DependencyProperty.Register(nameof(IsEnabled), typeof(bool), typeof(NavButton), new PropertyMetadata(true));
-
         /// <summary>True for whichever nav target the app is currently showing - draws the accent edge.</summary>
         public static readonly DependencyProperty IsActiveProperty =
             DependencyProperty.Register(nameof(IsActive), typeof(bool), typeof(NavButton), new PropertyMetadata(false));
@@ -51,12 +46,6 @@ namespace AeroDynasty.WPF.Views.Menu
         {
             get => (string)GetValue(LabelProperty);
             set => SetValue(LabelProperty, value);
-        }
-
-        public bool IsEnabled
-        {
-            get => (bool)GetValue(IsEnabledProperty);
-            set => SetValue(IsEnabledProperty, value);
         }
 
         public bool IsActive

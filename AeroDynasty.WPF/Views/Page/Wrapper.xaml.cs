@@ -20,7 +20,9 @@ namespace AeroDynasty.WPF.Views.Page
     /// </summary>
     public partial class Wrapper : UserControl
     {
-        public static readonly DependencyProperty ContentProperty =
+        // Hides ContentControl.Content on purpose: that one holds this control's own XAML (the frame),
+        // this one holds what the caller puts inside it.
+        public static new readonly DependencyProperty ContentProperty =
             DependencyProperty.Register(
                 "Content",
                 typeof(object),
@@ -28,7 +30,7 @@ namespace AeroDynasty.WPF.Views.Page
                 new PropertyMetadata(null)
                 );
 
-        public object Content
+        public new object Content
         {
             get => GetValue(ContentProperty);
             set => SetValue(ContentProperty, value);

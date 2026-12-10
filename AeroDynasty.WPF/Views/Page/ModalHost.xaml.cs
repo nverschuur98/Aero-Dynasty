@@ -35,14 +35,16 @@ namespace AeroDynasty.WPF.Views.Page
             set => SetValue(TitleProperty, value);
         }
 
-        public static readonly DependencyProperty ContentProperty =
+        // Hides ContentControl.Content on purpose: that one holds this control's own XAML (the frame),
+        // this one holds what the caller puts inside it.
+        public static new readonly DependencyProperty ContentProperty =
             DependencyProperty.Register(
                 nameof(Content),
                 typeof(object),
                 typeof(ModalHost),
                 new PropertyMetadata(null));
 
-        public object Content
+        public new object Content
         {
             get => GetValue(ContentProperty);
             set => SetValue(ContentProperty, value);
