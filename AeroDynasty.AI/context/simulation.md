@@ -53,6 +53,7 @@ RegisterMonthlyTask(GameTasks.CalculateGlobalPassengers)
 RegisterMonthlyTask(GameTasks.CalculateInflation)          // added 2026-08-29
 RegisterMonthlyTask(GameTasks.CalculateRouteDemand)
 RegisterMonthlyTask(ResearchManager.ProcessMonthly)        // added 2026-08-29 (note: from ResearchManager, not GameTasks)
+RegisterMonthlyTask(GameTasks.RefreshUsedMarket)           // added 2026-12-10
 ```
 (A `GameTasks.TestTask` registration exists but is commented out.) All four daily tasks are **started concurrently** each tick (`Task.WhenAll`), not sequenced - see `CalculateRouteExecutions`/`RouteDemandScheduler` below for the one place this matters (a documented, accepted one-day timing nuance, not a bug). The monthly tasks likewise all run concurrently (`Task.WhenAll`, awaited before the next tick); `CalculateInflation` and `ResearchManager.ProcessMonthly` are order-independent of the other three and of each other — each only reads `GameData.Instance.Inflations[year]` plus per-airline state it alone writes.
 
@@ -100,6 +101,13 @@ A route's `ServiceLevel` reaches the simulation and the route estimate only thro
 
 ### ResearchManager.ProcessMonthly (monthly, added 2026-08-29)
 The Technology/Research subsystem's monthly hook — registered from `ResearchManager` (not `GameTasks`); full detail in [technology.md](technology.md). Each month, for every airline with a research budget above zero: accrues research points (`Research.MonthlyBudget.Amount × ResearchProgram.PointsPerDollar`), charges the budget as cash (`addCash(Research.MonthlyBudget * -1)`) and records the charge into `Finances[AirlineFinances.ResearchCosts]` (a `HistorySeries`). Every January it also runs `ApplyInflationIndexing`: for each airline that has researched `inflation_indexed_pricing`, every route's per-`CabinClass` `GetTicketPrice` is escalated in place via `Price.calcInflation(Inflations[year])`.
+
+### RefreshUsedMarket (monthly, added 2026-12-10)
+Calls `UsedMarketService.Refresh` **on the UI thread** (monthly tasks run off it, and the listings and the basket are bound to screens). Each listing has a 20% chance to be sold to someone else and goes after 6 months at the latest; the market is then topped up to a random 25-40. Also run by `NewGame`, and by `LoadGame` when the save has no `UsedMarket`.
+- Which type: weight = `TotalBuilt` x ramp (0 in the first year on sale, full from year 5) x fade (to 0 over the last 5 years of its period). Only active types.
+- Airframe: built between introduction and min(today - 1 year, end of `ProductionEndYear`); 90,000-190,000 km per year of age; seller is another airline of `AirlineData.json`.
+- Cabin: all Economy; with First unlocked, half of them get First on 10-20% of the cabin.
+- Price: today's new price x (1 - 0.07 per year, at least 0.25) x km (+/- 10%) x 0.90-1.10, never above 85% of new. Fixed when listed.
 
 ### CheckIsActive(bool skipRouteDemandReactions = false) (daily)
 `await CheckAirportActivations(currentDate, skipRouteDemandReactions);` then `await AircraftModels.CheckIsActiveForAllAsync(currentDate)`, `await Airports.CheckExpansionsForAllAsync(currentDate)` (both `_PeriodModel`/generic extension methods), then re-evaluates every `Route.CheckClassAvailability(currentDate)` (a no-op today - see "Cabin classes" below).
