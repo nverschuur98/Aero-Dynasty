@@ -23,7 +23,7 @@ For modifiers and rates: **F** = historical fact from a source, **D** = estimate
 
 Aircraft figures come from English Wikipedia (one secondary source per value, not cross-checked), so "High" means "the page says this", not "certified". The FAA type certificate data sheets would be the primary source for US types; they were not consulted. Report text for [C1], [C2], [C3] was extracted from PDF; [C2] and [C3] are scans, so their tables carry OCR risk.
 
-## Value sheet (for approval)
+## Value sheet (approved 2026-12-10)
 
 Crew counts are **period airline practice** (decided by the user 2026-12-10). One number per aircraft for typical service. No mark = from a source for this type; \* = derived (another variant, or total crew minus cockpit crew); ? = estimate.
 
@@ -255,7 +255,7 @@ Values are in the value sheet. Very few airline-service figures exist in the sou
 
 The legal minimum (1965 US rule [R1]) is lower for most types and is not used.
 
-**Plan field name:** `MinCabinCrew` in flight_costs_plan.md would now hold the typical crew, not a minimum; `CabinCrew` says it better. The plan's rule that a service level never goes below it needs a decision when service levels are built.
+**Decided by the user 2026-12-10:** the field is `CabinCrew`; the game treats 0 as no service and must always allow -1 / +1 for worse / better service (see flight_costs_plan.md).
 
 ## 6. Production end year
 
@@ -550,6 +550,7 @@ Read 2026-12-10, one page each: D1 de.wikipedia.org/wiki/Douglas_DC-7, D2 de.wik
 
 Decided 2026-12-10: crew counts are period practice.
 
-1. Approve the value sheet?
-2. Production surcharge: real `ProductionEndYear` or the existing `Period.To` (section 6)?
-3. Historical curves: the plan's suggested shapes or the re-based ones in 8b, including navigation fees before 1971?
+The value sheet is approved and the field is named `CabinCrew`.
+
+1. Production surcharge: real `ProductionEndYear` or the existing `Period.To` (section 6)?
+2. Historical curves: the plan's suggested shapes or the re-based ones in 8b, including navigation fees before 1971?

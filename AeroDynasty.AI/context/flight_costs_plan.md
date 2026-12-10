@@ -105,7 +105,7 @@ Definitions:
 | PassengerHandling | `passengers × HandlingPerPassenger` |
 | Catering | `passengers × CateringPerPassenger` |
 
-**Cabin crew.** `cabinCrew = ceil(model.MinCabinCrew × serviceLevelFactor)`, factor 1.0 until airlines can set a service level. It never goes below the minimum.
+**Cabin crew.** `model.CabinCrew` is the typical period crew, not a minimum. Decided by the user 2026-12-10: the game treats 0 as no service, and must always allow -1 / +1 crew for worse / better service. The service setting itself is not built yet.
 
 **Maintenance factors**
 
@@ -164,7 +164,7 @@ public interface IFlightCostService
 
 | File | Change |
 |---|---|
-| `AircraftModel` | Add `MaximumTakeoffWeight` (kg), `FlightCrew`, `MinCabinCrew`. Remove `OperatingCostRate`. |
+| `AircraftModel` | Add `MaximumTakeoffWeight` (kg), `FlightCrew`, `CabinCrew`. Remove `OperatingCostRate`. |
 | `IFlightCostService` / `FlightCostService` | Replace `GetFuelCosts` and `GetAirlinerCosts` with `Calculate`. |
 | `GameTasks.CalculateRouteExecutions` / `ProcessRouteGroup` | Build the environment once; pass it down; one breakdown per leg; balance = ticket income + total. |
 | `GameData` | `LoadCostData`, new aircraft fields, `Difficulty` property reset by `SetupGameData`, register the monthly upkeep task. |
@@ -182,12 +182,12 @@ New files: `Enums/CostEnums.cs`, `Models/Core/HistoricalCurve.cs`, `CostModifier
 ```json
 "MaximumTakeoffWeight": 11430,
 "FlightCrew": 2,
-"MinCabinCrew": 1
+"CabinCrew": 1
 ```
 
 - **Decided by the user 2026-12-10:** crew counts are period airline practice, not the legal minimum. Proposed values, with sources, are in the value sheet in [flight_costs_data_research.md](flight_costs_data_research.md).
 - Written as numbers. `OperatingCostRate` is removed in the same change.
-- All 42 entries need values from a source, shown to the user before they go in. Cargo types get `MinCabinCrew` 0. Early long-range types have three to five on the flight deck (radio operator, flight engineer, navigator), which is what makes the field worth having.
+- All 42 entries need values from a source, shown to the user before they go in. Cargo types get `CabinCrew` 0. The values were approved by the user 2026-12-10 (value sheet in flight_costs_data_research.md). Early long-range types have three to five on the flight deck (radio operator, flight engineer, navigator), which is what makes the field worth having.
 - The loader reads them with `GetProperty` (required): a missing value should fail loudly, not price an aircraft at zero.
 
 ### CostData.json (new)
