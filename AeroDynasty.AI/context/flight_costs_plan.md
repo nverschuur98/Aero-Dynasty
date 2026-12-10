@@ -1,7 +1,7 @@
 ---
 title: Flight cost system - implementation plan
 scope: AeroDynasty.Core (costs, statistics, save, difficulty), AeroDynasty.Core/Assets, small App changes (statements, New Game wizard)
-status: PROPOSAL, written 2026-12-10. Phases 0 to 7 built 2026-12-10 (not yet tested by the user). D1 decided (see part 0); Rates and curves approved (part 5). D2 to D4 are open, ask them before the phase that needs them.
+status: PROPOSAL, written 2026-12-10. Phases 0 to 8 built 2026-12-10 (the balance pass is not yet played by the user). D1 decided (see part 0); Rates and curves approved (part 5). D2 to D4 are open, ask them before the phase that needs them.
 ---
 
 # Flight cost system
@@ -40,7 +40,7 @@ Found while reading the code. The first three change the design.
 | D2 | Storage cost: charged on aircraft idle at the month change, or per idle day? | At the month change. Simple; it can be dodged by unscheduling and rescheduling around the 1st, which is acceptable for now. | Phase 10 |
 | D3 | What counts as idle? | An airliner with no scheduled flight on any route (assigned but unscheduled is idle). | Phase 10 |
 | D4 | Difficulty values | Relaxed 0.85, Standard 1.00, Hard 1.15, slider 0.5 to 1.5. It applies to every airline. | Phase 9 |
-| D5 | Starting rates and curves | **Approved by the user 2026-12-10** (part 5). Tune after playing. | Phase 8 |
+| D5 | Starting rates and curves | **Approved by the user 2026-12-10**, two rates retuned in phase 8 (part 5). | Phase 8 |
 
 ### D1: seeding the index
 
@@ -194,18 +194,18 @@ New files: `Enums/CostEnums.cs`, `Models/Core/HistoricalCurve.cs`, `CostModifier
 
 ### CostData.json (new)
 
-**Approved by the user 2026-12-10.** Phase 5 enters these as they are.
+**Approved by the user 2026-12-10**, with `AirportPerTonne` (was 15) and `MaintenancePerTonneHour` (was 6) retuned in the phase 8 balance pass. The block below is what the file holds now.
 
 ```json
 {
   "Rates": {
     "GroundHours": 0.25,
     "FlightCrewHourly": 35, "CabinCrewHourly": 15,
-    "MaintenancePerTonneHour": 6,
+    "MaintenancePerTonneHour": 7.5,
     "MaintenanceEngineFactor": { "Prop": 1.0, "TurboProp": 0.85, "Jet": 0.75 },
     "MaintenanceAgeFreeYears": 5, "MaintenanceAgePerYear": 0.025, "MaintenanceAgeCap": 2.0,
     "OutOfProductionFactor": 1.25,
-    "AirportPerTonne": 15, "NavigationUnitRate": 20,
+    "AirportPerTonne": 8, "NavigationUnitRate": 20,
     "HandlingPerPassenger": 5, "CateringPerPassenger": 2.5,
     "PreservationPerTonneMonth": 20
   },
@@ -221,9 +221,9 @@ New files: `Enums/CostEnums.cs`, `Models/Core/HistoricalCurve.cs`, `CostModifier
 }
 ```
 
-The rates are **game-balance values, not historical research**; the curves are derived from the research (section 8b there). Break-even load factors from a model outside the game (new aircraft, every seat Economy at the market fare, no age or out-of-production surcharge):
+The rates are **game-balance values, not historical research**; the curves are derived from the research (section 8b there). Break-even load factors **with the first values (15 and 6)**, from a model outside the game (new aircraft, every seat Economy at the market fare, no age or out-of-production surcharge):
 
-| Flight | Flat charge | With these values |
+| Flight | Flat charge | With the first values |
 |---|---|---|
 | 1946 DC-3, 408 km | 64% | 31% |
 | 1946 DC-3, 1,309 km | 40% | 36% |
@@ -233,7 +233,28 @@ The rates are **game-balance values, not historical research**; the curves are d
 | 1980 DC-3, 408 km | 54% | 60% |
 | 2000 Caravelle, 1,300 km | 15% | 39% |
 
-Short flights get cheaper and long ones dearer, because most costs now grow with flight time while the flat charge did not. Phase 8 checks this in the game.
+Short flights get cheaper and long ones dearer, because most costs now grow with flight time while the flat charge did not. The balance pass below replaces this table.
+
+### Phase 8: balance pass
+
+Break-even load per leg with the game's cost and advisory fare formulas, calculated outside the game: every seat Economy at the advisory fare, a new airframe, the out-of-production factor applied, fuel at the year's `GlobalData.json` value (0.04 in 1946, 1.01 in 1980). Aircraft purchase is not a cost.
+
+| Flight | 15 and 6 | 8 and 7.5 |
+|---|---|---|
+| 1946 DC-3, EHAM-LFPB 408 km | 33% | 30% |
+| 1946 DC-3, EHAM-LEMD 1,461 km | 46% | 47% |
+| 1946 Constellation, EGLL-EBBR 351 km | 58% | 47% |
+| 1946 Constellation, EGLL-CYQX 3,772 km | 29% | 31% |
+| 1946 Constellation, KEWR-KSFO 4,118 km | 41% | 44% |
+| 1980 F27, EHAM-LFPG 398 km | 84% | 59% |
+| 1980 F27, EHAM-LEMD 1,461 km | 52% | 44% |
+| 1980 Caravelle, EHAM-LFPG 398 km | 101% | 69% |
+| 1980 Caravelle, EHAM-LEMD 1,461 km | 59% | 48% |
+
+- The problem was airport fees on short routes: a weight-only charge per departure against a fare that shrinks with distance (65 to 71% of costs on the 1980 short flights).
+- The old "1980 DC-3, 408 km, 60%" row only holds with Le Bourget's market multiplier, and LFPB closes at the end of 1979. EHAM-LFPG gives 94% with the old values and 75% now (34-year-old airframe).
+- Left as is: a 20-year-old airframe moves the 1980 break-even by only about 1 point, because maintenance is a small share of costs by then.
+- 1980 fuel drifts from 1.01 towards about 0.75 during the year (known_bugs #62), which lowers fares: the short Caravelle flight then needs 79%.
 
 ## 6. Historical modifier architecture
 
@@ -323,7 +344,7 @@ Each is one commit, built and tested by the user before the next. Docs (`simulat
 | **5. Cost data and curves** (built) | `CostData.json`, `CostModifiers`, `FlightCostRates`, `HistoricalCurve`, loaded into the environment; not charged yet. Curves step once a year. | The game log gets a `Cost environment` line on the first day run and every new game year: check a 1946 and a 1980 start. |
 | **6. Departure and passenger costs** (built) | Airport, navigation, handling, catering. The flat charge stays, so this interim balance is not for playing. | One DC-3 leg by hand against the statement. |
 | **7. Crew and maintenance** (built) | Flight crew, cabin crew, maintenance with its three factors. **Remove the flat charge.** | Old aircraft and out-of-production types cost more; a jet and a piston compared. |
-| **8. Balance pass** | Tune rates and curves against break-even loads for four aircraft types and two eras (D5). Data only. | The user plays. |
+| **8. Balance pass** (built) | Tune rates and curves against break-even loads for four aircraft types and two eras (D5). Data only. | The user plays. |
 | **9. Difficulty** | `DifficultySettings`, save block, `NewGame` parameter, wizard slider and summary. | Hard versus Relaxed on the same leg differs by exactly the ratio; survives save and load. |
 | **10. Idle aircraft** | `FleetUpkeepService`, finance line, net result. | Buy an aircraft, leave it unscheduled over a month change: one charge. Schedule it: none. |
 | **11. Hand over** | Close out the docs; [route_economics_plan.md](route_economics_plan.md) step 3 (estimator) can start, calling the same `Calculate`. | - |

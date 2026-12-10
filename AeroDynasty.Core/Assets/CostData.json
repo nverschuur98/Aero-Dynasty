@@ -2,11 +2,11 @@
   "Rates": {
     "GroundHours": 0.25,
     "FlightCrewHourly": 35, "CabinCrewHourly": 15,
-    "MaintenancePerTonneHour": 6,
+    "MaintenancePerTonneHour": 7.5,
     "MaintenanceEngineFactor": { "Prop": 1.0, "TurboProp": 0.85, "Jet": 0.75 },
     "MaintenanceAgeFreeYears": 5, "MaintenanceAgePerYear": 0.025, "MaintenanceAgeCap": 2.0,
     "OutOfProductionFactor": 1.25,
-    "AirportPerTonne": 15, "NavigationUnitRate": 20,
+    "AirportPerTonne": 8, "NavigationUnitRate": 20,
     "HandlingPerPassenger": 5, "CateringPerPassenger": 2.5,
     "PreservationPerTonneMonth": 20
   },
