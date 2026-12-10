@@ -1,7 +1,7 @@
 ---
 title: Route economics - price competition and profit estimate (hand-off plan)
 scope: AeroDynasty.Core (simulation), later the price popup and create-route page
-status: ANSWERED 2026-12-10 (see Answers), no code yet. Waiting for core_operations_plan.md phases 2 to 4; step 3 also waits for a cost redesign.
+status: ANSWERED 2026-12-10 (see Answers), no code yet. Waiting for core_operations_plan.md phase 4 (phases 0 to 3 are committed); step 3 also waits for a cost redesign.
 ---
 
 ## Instructions for the agent
@@ -98,7 +98,7 @@ Given by the user 2026-12-10. The user chose from the options shown and gave no 
 | Q5 full flight | Leave it | No spill to other flights: overflow drops a cabin or is lost, as today. |
 | Q6 costs | **Redesign costs first** (not the recommendation) | The estimator (step 3) waits until flight costs have been redesigned. That design is not written yet. Steps 1 and 2 do not depend on it. |
 | Q7 who sees the estimate | Not for now | No UI. Step 4 is dropped; the estimator is for competitors only. |
-| Order | **Core operations first** | Finish core_operations_plan.md phases 2 to 4 before step 1. |
+| Order | **Core operations first** | Finish core_operations_plan.md before step 1. When asked, the user was told phases 2 to 4 were open; 2 and 3 had in fact just been committed by another session, leaving phase 4. |
 
 No objection was raised to `e` following each flight's destination.
 
