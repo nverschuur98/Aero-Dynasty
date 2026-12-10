@@ -1,16 +1,8 @@
-﻿using AeroDynasty.Core.Models.AirlineModels;
-using AeroDynasty.Core.Models.AirlinerModels;
-using AeroDynasty.Core.Models.Core;
-using AeroDynasty.Core.Utilities;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Input;
+﻿using AeroDynasty.Core.Models.Core;
 
 namespace AeroDynasty.Core.Models.AircraftModels
 {
+    /// <summary>One line of an aircraft order: which model and how many. Buying is FleetService.Purchase.</summary>
     public class AircraftCartItem : _BaseModel
     {
         // Private vars
@@ -18,7 +10,6 @@ namespace AeroDynasty.Core.Models.AircraftModels
 
         // Public vars
         public AircraftModel AircraftModel { get; set; }
-        public Airline Buyer;
 
         public int Amount
         {
@@ -39,51 +30,11 @@ namespace AeroDynasty.Core.Models.AircraftModels
             }
         }
 
-        // Commands
-        public ICommand BuyAircraftsCommand { get; }
-
         // Constructor
-        public AircraftCartItem(AircraftModel aircraftModel, int amount, Airline buyer)
+        public AircraftCartItem(AircraftModel aircraftModel, int amount)
         {
             Amount = amount;
             AircraftModel = aircraftModel;
-            Buyer = buyer;
-
-            // Bind commands
-            BuyAircraftsCommand = new RelayCommand(BuyAircrafts);
         }
-
-        // Private funcs
-
-        // Public funcs
-
-        // Command handling
-        private void BuyAircrafts()
-        {
-            // Check if cartitem is not empty
-            if(Amount <= 0)
-            {
-                return;
-            }
-
-            for(int i = 0; i < Amount; i++)
-            {
-                Airliner a = new Airliner(new Registration(Buyer.Country), AircraftModel, Buyer, GameState.Instance.CurrentDate);
-
-                // Check if sufficient money is available
-                if (Buyer.SufficientCash(a.Model.Price))
-                {
-                    Buyer.SubtractCash(a.Model.Price);
-
-                    GameData.Instance.Airliners.Add(a);
-                }
-                else
-                {
-                    // Not enough money available
-                    return;
-                }
-            }
-        }
-
     }
 }

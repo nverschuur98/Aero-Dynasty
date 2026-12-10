@@ -33,6 +33,7 @@ namespace AeroDynasty.ViewModels.Routes.Popup
         private static readonly TimeSpan _defaultDeparture = TimeSpan.FromHours(8);
 
         private readonly IRouteService _routeService = new RouteService();
+        private readonly IFleetService _fleetService = new FleetService();
         private readonly Route _route;
         private readonly double _weeklyDemandTotal;
 
@@ -86,10 +87,7 @@ namespace AeroDynasty.ViewModels.Routes.Popup
         public string SelectedConfigText => _selectedRow?.ConfigText;
 
         /// <summary>Airliners the owner could add to this route (range and runways allow it, not already on it).</summary>
-        public IReadOnlyList<Airliner> EligibleAirliners =>
-            GameData.Instance.Airliners
-                .Where(a => a.Owner == _route.Owner && _route.GetAirlinerProblem(a) == null && !_route.AssignedAirliners.Contains(a))
-                .ToList();
+        public IReadOnlyList<Airliner> EligibleAirliners => _fleetService.GetAssignable(_route);
 
         public bool HasEligibleAirliners => EligibleAirliners.Count > 0;
 
@@ -240,20 +238,18 @@ namespace AeroDynasty.ViewModels.Routes.Popup
 
         private void RebuildAirliners()
         {
-            const double minutesPerWeek = 7 * 24 * 60;
             Airliner selected = _selectedRow?.Airliner;
 
             Airliners.Clear();
 
             foreach (Airliner airliner in _route.AssignedAirliners)
             {
-                IReadOnlyList<RouteSchedule> everywhere = _route.GetAirlinerSchedules(airliner);
                 int onThisRoute = _route.ScheduledFlights.Count(s => s.AssignedAirliner == airliner);
-                int busyPercent = (int)Math.Round(everywhere.Sum(s => s.OccupiedDuration.TotalMinutes) / minutesPerWeek * 100);
+                double utilisation = _fleetService.GetWeeklyUtilisation(airliner);
 
                 string usage = onThisRoute == 0 ? "No round trips yet" : $"{onThisRoute} round trips / wk";
-                if (everywhere.Count > 0)
-                    usage += $" - {busyPercent}% busy";
+                if (utilisation > 0)
+                    usage += $" - {(int)Math.Round(utilisation * 100)}% busy";
 
                 Airliners.Add(new PlannerAirlinerRow(airliner, usage) { IsSelected = airliner == selected });
             }

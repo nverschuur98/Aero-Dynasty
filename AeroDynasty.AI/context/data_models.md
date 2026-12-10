@@ -21,13 +21,13 @@ Static query: `GetAircraftModels()` / `GetAircraftModels(Func<AircraftModel,bool
 No base class. `Name`, `Description`, `Country`, `FoundingDate`, computed `FormattedFoundingDate`. No static query helper.
 
 ### AircraftCartItem (`AircraftModels/AircraftCartItem.cs`)
-Base: `_BaseModel`. Purchase-cart line item. `AircraftModel`, `Buyer` (`Airline`, **raw public field**, not a property), `Amount` (int, setter notifies both `Amount` and `TotalPrice`), computed `TotalPrice` (`Price`), `BuyAircraftsCommand` (`ICommand`).
-`BuyAircrafts()`: loops `Amount` times constructing `new Airliner(new Registration(Buyer.Country), AircraftModel, Buyer, GameState.Instance.CurrentDate)`, checks `Buyer.SufficientCash`, calls `Buyer.SubtractCash`, adds to `GameData.Instance.Airliners`. **Aborts silently** (returns) if funds run out mid-loop — partial purchases are not rolled back.
+Base: `_BaseModel`. One line of an aircraft order: `AircraftModel`, `Amount` (int, setter notifies both `Amount` and `TotalPrice`), computed `TotalPrice` (`Price`). Plain data.
+Buying is `FleetService.Purchase` (`Core/Services`): the whole order is checked, paid in one go and delivered, or nothing happens.
 
 ## AirlineModels
 ### Airline (`AirlineModels/Airline.cs`)
 Base: `_BaseModel`. `Name` (notifies), `Country` (no notify), `CashBalance` (`Price`, notifies). `OverallReputation` + 4 independent per-`CabinClass` `Rating`s (`GetReputation`/`SetReputation(CabinClass)`) replaced the old raw `double Reputation` on 2026-08-23 — see [simulation.md](simulation.md)'s Reputation section.
-Cash methods: `addCash(double|Price)` (camelCase — inconsistent), `SufficientCash(double|Price)` (wraps `_sufficientCash`, which uses **strict `<`** — `amount < CashBalance.Amount` — so an exact-balance purchase reads as insufficient, inconsistent with `Price`'s own inclusive `<=`/`>=`), `SubtractCash(double|Price)` (throws `Exception("Not enough cash")` if insufficient).
+Cash methods: `addCash(double|Price)` (camelCase — inconsistent), `SufficientCash(double|Price)` (wraps `_sufficientCash`, `amount <= CashBalance.Amount`, so the exact balance is enough), `SubtractCash(double|Price)` (throws `Exception("Not enough cash")` if insufficient).
 
 **Technology/Research fields (added 2026-08-29; only the player's are meaningful in v1):**
 - `Finances` (`AirlineFinances`, get-only, always instantiated) — string-keyed `HistorySeries` bag for airline-level cost/revenue history. v1 populates only the `"ResearchCosts"` key. See `AirlineFinances` below.

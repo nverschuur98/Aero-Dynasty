@@ -49,12 +49,15 @@
             </Shared:RecordTable.FooterContent>
         </Shared:RecordTable>
 
-        <Page:PopupFooter Grid.Row="1" Margin="0,12,0,0"
-                          PrimaryLabel="Order" PrimaryCommand="{Binding OrderCommand}" IsPrimaryEnabled="{Binding CanOrder}"
-                          SecondaryLabel="Empty cart" SecondaryCommand="{Binding CancelCommand}">
-            <Page:PopupFooter.Summary>
-                <TextBlock Text="{Binding CashSummary}" Style="{StaticResource TableCellSecondary}"/>
-            </Page:PopupFooter.Summary>
-        </Page:PopupFooter>
+        <StackPanel Grid.Row="1">
+            <Shared:NoticeBar Text="{Binding OrderProblem}" Severity="Critical" Margin="0,12,0,0"/>
+            <Page:PopupFooter Margin="0,12,0,0"
+                              PrimaryLabel="Order" PrimaryCommand="{Binding OrderCommand}" IsPrimaryEnabled="{Binding CanOrder}"
+                              SecondaryLabel="Empty cart" SecondaryCommand="{Binding CancelCommand}">
+                <Page:PopupFooter.Summary>
+                    <TextBlock Text="{Binding CashSummary}" Style="{StaticResource TableCellSecondary}"/>
+                </Page:PopupFooter.Summary>
+            </Page:PopupFooter>
+        </StackPanel>
     </Grid>
 </UserControl>

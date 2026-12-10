@@ -1,9 +1,14 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Windows.Input;
 using AeroDynasty.Core.Models.AircraftModels;
+using AeroDynasty.Core.Models.AirlineModels;
+using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.Core;
+using AeroDynasty.Core.Services;
 using AeroDynasty.Core.Utilities;
 
 namespace AeroDynasty.ViewModels.Airliners.Popup
@@ -11,7 +16,10 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
     public class ShoppingCartPopupViewModel : _BaseViewModel
     {
         // Private vars
+        private readonly IFleetService _fleetService = new FleetService();
+        private readonly Airline _buyer = GameData.Instance.UserData.Airline;
         private ObservableCollection<AircraftCartItem> _shoppingCart;
+        private string _orderProblem;
 
         // Public vars
         public ObservableCollection<AircraftCartItem> ShoppingCart
@@ -31,14 +39,14 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         public string TotalText => ShoppingCartTotalPrice.Currency.FormatWhole(ShoppingCartTotalPrice.Amount);
 
         /// <summary>The order button is only live when there is something to order and the cash covers it.</summary>
-        public bool CanOrder => ShoppingCartAircraftCount > 0 && ShoppingCartTotalPrice <= GameData.Instance.UserData.Airline.CashBalance;
+        public bool CanOrder => ShoppingCartAircraftCount > 0 && ShoppingCartTotalPrice <= _buyer.CashBalance;
 
         /// <summary>What the footer says: the cash left after ordering, or how much is missing.</summary>
         public string CashSummary
         {
             get
             {
-                Price left = GameData.Instance.UserData.Airline.CashBalance - ShoppingCartTotalPrice;
+                Price left = _buyer.CashBalance - ShoppingCartTotalPrice;
 
                 return left.Amount >= 0
                     ? $"Cash after the order: {left.Currency.FormatWhole(left.Amount)}"
@@ -46,12 +54,20 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
             }
         }
 
+        /// <summary>Why the order was refused; null until it is.</summary>
+        public string OrderProblem
+        {
+            get => _orderProblem;
+            private set { _orderProblem = value; OnPropertyChanged(nameof(OrderProblem)); }
+        }
+
         // Commands and Events
         public ICommand OrderCommand { get; }
         public ICommand CancelCommand { get; }
         public ICommand IncreaseCommand { get; }
         public ICommand DecreaseCommand { get; }
-        public event Action OrderCartRequest;
+        /// <summary>The order went through: the cart is to be emptied.</summary>
+        public event Action OrderPlaced;
         public event Action CancelCartRequest;
         public event Action CloseRequest;
 
@@ -62,6 +78,10 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         public ShoppingCartPopupViewModel(ObservableCollection<AircraftCartItem> shoppingCart)
         {
             ShoppingCart = shoppingCart;
+
+            // The game keeps running behind the popup, so the cash can change while it is open. A weak
+            // subscription, because the airline outlives every popup.
+            PropertyChangedEventManager.AddHandler(_buyer, OnCashChanged, nameof(Airline.CashBalance));
 
             // Bind commands to actions
             OrderCommand = new RelayCommand(Order);
@@ -79,13 +99,25 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
                 return;
 
             item.Amount += step;
+            OrderProblem = null;
 
             OnPropertyChanged(nameof(ShoppingCartTotalPrice));
             OnPropertyChanged(nameof(TotalLabel));
             OnPropertyChanged(nameof(TotalText));
+            RaiseAffordability();
+            CartChanged?.Invoke();
+        }
+
+        private void RaiseAffordability()
+        {
             OnPropertyChanged(nameof(CashSummary));
             OnPropertyChanged(nameof(CanOrder));
-            CartChanged?.Invoke();
+        }
+
+        // Event handling
+        private void OnCashChanged(object sender, PropertyChangedEventArgs e)
+        {
+            RaiseAffordability();
         }
 
         // Public funcs
@@ -93,7 +125,17 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         // Command handling
         private void Order()
         {
-            OrderCartRequest?.Invoke();
+            OperationResult<IReadOnlyList<Airliner>> result = _fleetService.Purchase(_buyer,
+                ShoppingCart.Select(item => (item.AircraftModel, item.Amount)).ToList());
+
+            // Refused: nothing was bought, so the cart and the popup stay as they are.
+            if (!result.Success)
+            {
+                OrderProblem = result.Reason;
+                return;
+            }
+
+            OrderPlaced?.Invoke();
             CloseRequest?.Invoke();
         }
 

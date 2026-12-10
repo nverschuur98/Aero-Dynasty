@@ -141,6 +141,8 @@
     <Compile Include="Services\CabinFare.cs" />
     <Compile Include="Services\IRouteService.cs" />
     <Compile Include="Services\RouteService.cs" />
+    <Compile Include="Services\IFleetService.cs" />
+    <Compile Include="Services\FleetService.cs" />
     <Compile Include="Models\Core\Currency.cs" />
     <Compile Include="Models\Core\Price.cs" />
     <Compile Include="Models\Core\Rating.cs" />

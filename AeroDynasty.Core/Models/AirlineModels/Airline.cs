@@ -142,7 +142,7 @@ namespace AeroDynasty.Core.Models.AirlineModels
         /// <returns></returns>
         private bool _sufficientCash(double amount)
         {
-            if (amount < CashBalance.Amount)
+            if (amount <= CashBalance.Amount)
             {
                 return true;
             }

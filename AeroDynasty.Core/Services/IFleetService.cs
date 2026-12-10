@@ -1,0 +1,32 @@
+using AeroDynasty.Core.Models.AircraftModels;
+using AeroDynasty.Core.Models.AirlineModels;
+using AeroDynasty.Core.Models.AirlinerModels;
+using AeroDynasty.Core.Models.RouteModels;
+using System.Collections.Generic;
+
+namespace AeroDynasty.Core.Services
+{
+    /// <summary>
+    /// An airline's aircraft: what is for sale, what it owns, how busy each one is, and buying more.
+    /// Same contract as <see cref="IRouteService"/>: a Check changes nothing and returns a readable
+    /// problem or null, the action does everything or nothing, and it is called from the UI thread only.
+    /// </summary>
+    public interface IFleetService
+    {
+        IReadOnlyList<AircraftModel> GetModelsOnSale();
+
+        IReadOnlyList<Airliner> GetFleet(Airline airline);
+
+        /// <summary>The owner's airliners that could be put on this route (see IRouteService.CheckAssign).</summary>
+        IReadOnlyList<Airliner> GetAssignable(Route route);
+
+        /// <summary>Share of the week the airliner is flying or turning round, 0 to 1, over all routes.</summary>
+        double GetWeeklyUtilisation(Airliner airliner);
+
+        /// <summary>The order holds something, every model is on sale and the cash covers the total.</summary>
+        string CheckPurchase(Airline buyer, IReadOnlyList<(AircraftModel Model, int Count)> order);
+
+        /// <summary>Buys the whole order and hands back the new airliners.</summary>
+        OperationResult<IReadOnlyList<Airliner>> Purchase(Airline buyer, IReadOnlyList<(AircraftModel Model, int Count)> order);
+    }
+}

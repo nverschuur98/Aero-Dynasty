@@ -93,7 +93,7 @@ namespace AeroDynasty.ViewModels.Airliners
         private void OpenShoppingCart()
         {
             var popupContent = new ShoppingCartPopupViewModel(_shoppingCart);
-            popupContent.OrderCartRequest += OrderCart;
+            popupContent.OrderPlaced += CancelCart;
             popupContent.CancelCartRequest += CancelCart;
             popupContent.CloseRequest += ModalService.Instance.Close;
             popupContent.CartChanged += () => OnPropertyChanged(nameof(ShoppingCartTotalPrice));
@@ -105,22 +105,6 @@ namespace AeroDynasty.ViewModels.Airliners
         {
             ShoppingCart.Add(item);
             OnPropertyChanged(nameof(ShoppingCartTotalPrice));
-        }
-
-        private void OrderCart()
-        {
-            // Check if the airline has sufficient money
-            if(ShoppingCartTotalPrice <= GameData.Instance.UserData.Airline.CashBalance)
-            {
-                foreach(AircraftCartItem row in ShoppingCart)
-                {
-                    row.BuyAircraftsCommand.Execute(null);
-                }
-
-                // TODO: Handle if not sufficient money
-            }
-
-            CancelCart();
         }
 
         private void CancelCart()

@@ -22,7 +22,6 @@ verified: 2026-08-22 (full deep-dive of Core, WPF, and App projects)
 2. `Route` — scheduling-conflict detection (`SchedulesOverlap`, hardcoded 30-min turnaround), requirement validation (runway length, range), throws `ApplicationException` on violation.
 3. `Registration` — fleet-wide scan to allocate the next registration number, base-26 encode/decode algorithms.
 4. `Airline` — cash balance arithmetic/validation with thrown exceptions (`SufficientCash`/`SubtractCash`).
-5. `AircraftCartItem` — holds an `ICommand` (`BuyAircraftsCommand`) and executes a multi-step purchase transaction (deducts cash, constructs `Airliner`s, mutates `GameData.Instance.Airliners`) — this is ViewModel-shaped logic embedded in a Model.
 6. `Price.calcInflation` — inflation math on the money type itself.
 7. `RouteLeg`/`RouteSchedule` — flight-time and day-rollover computation (defensible as derived properties, but non-trivial).
 
@@ -41,7 +40,7 @@ The actions an airline performs live here, so the player's screens and (later) c
 - `IRouteService` / `RouteService`: open and close a route, assign and unassign airliners, set fares, add and remove round trips. `CloseRoutesForClosedAirports` closes through it too.
 - Contract: a `Check...` method changes nothing and returns a readable problem or null; the action runs it itself, returns an `OperationResult` and does all or nothing. Nothing in a service reads `UserData.Airline`. UI thread only (bound `ObservableCollection`s).
 - App code must not edit `GameData.Routes`, `Route.ScheduledFlights` or `Route.AssignedAirliners` itself. The one exception is `CreateRouteViewModel`'s throwaway preview route. Save loading (`RouteConverter`) builds routes directly on purpose.
-- Buying aircraft still lives in `AircraftCartItem` (phase 3 of [core_operations_plan.md](core_operations_plan.md)).
+- `IFleetService` / `FleetService`: models on sale, an airline's fleet, which airliners can join a route, weekly utilisation, buying aircraft. App code must not add to `GameData.Airliners` or take the money itself.
 
 ## Simulation rules
 - All simulation logic lives in Core (true, aside from the model-embedded logic noted above, which is still within Core).

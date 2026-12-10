@@ -62,7 +62,7 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         // Command handling
         private void Add()
         {
-            AddCartItemRequest?.Invoke(new AircraftCartItem(AircraftModel, SelectedAmount, GameData.Instance.UserData.Airline));
+            AddCartItemRequest?.Invoke(new AircraftCartItem(AircraftModel, SelectedAmount));
             CloseRequest?.Invoke();
         }
 
