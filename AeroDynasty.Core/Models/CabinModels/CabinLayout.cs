@@ -28,6 +28,19 @@ namespace AeroDynasty.Core.Models.CabinModels
         public CabinClassFit GetFit(CabinClass cabinClass) => _fits[cabinClass];
         public int TotalSeats => _seats.Values.Sum();
 
+        /// <summary>The same seats, fitted the same way.</summary>
+        public bool SameAs(CabinLayout other)
+        {
+            return other != null && _seats.Keys.All(c =>
+            {
+                CabinClassFit a = _fits[c], b = other._fits[c];
+
+                // How a class without seats is fitted makes no difference
+                return _seats[c] == other._seats[c] && (_seats[c] == 0
+                    || (a.SeatTypeId == b.SeatTypeId && a.TrayId == b.TrayId && a.ScreenId == b.ScreenId && a.LightId == b.LightId));
+            });
+        }
+
         /// <summary>What a model is delivered with when nothing is chosen: all standard Economy.</summary>
         public static CabinLayout CreateDefault(AircraftModel model)
         {

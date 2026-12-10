@@ -98,9 +98,6 @@
     </DataTemplate>
     
     <!--#region POPUPS-->
-    <DataTemplate DataType="{x:Type vmAirlinersPopup:AddAircraftToCartPopupViewModel}">
-        <vAirlinersPopup:AddAircraftToCartPopupView/>
-    </DataTemplate>
     <DataTemplate DataType="{x:Type vmAirlinersPopup:AircraftDetailsViewModel}">
         <vAirlinersPopup:AircraftDetailsView/>
     </DataTemplate>

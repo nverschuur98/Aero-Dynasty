@@ -14,6 +14,9 @@ using AeroDynasty.ViewModels.Shared;
 using System.Collections.ObjectModel;
 using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Services;
+using AeroDynasty.Core.Enums;
+using AeroDynasty.Core.Models.CabinModels;
+using AeroDynasty.WPF.Views.Form;
 
 namespace AeroDynasty.ViewModels.Airliners
 {
@@ -25,6 +28,13 @@ namespace AeroDynasty.ViewModels.Airliners
         private readonly List<AircraftRowViewModel> _topRows;
         private string _sortedBy;
         private bool _sortDescending;
+        private string _searchText;
+        private string _filterKey = AllFilter;
+
+        private const string AllFilter = "all";
+        private const string PassengerFilter = "passenger";
+        private const string CargoFilter = "cargo";
+        private const string AffordableFilter = "affordable";
 
         // What each sortable column sorts on, by the column's sort key. Null means the aircraft has no
         // such figure (a freighter has no seats), which goes to the bottom whichever way it is sorted.
@@ -32,6 +42,7 @@ namespace AeroDynasty.ViewModels.Airliners
             new Dictionary<string, Func<AircraftModel, IComparable>>
             {
                 { "Name", m => m.Name },
+                { "Type", m => m.Type.ToString() },
                 { "Engine", m => m.EngineType.ToString() },
                 { "Seats", m => m.maxPax > 0 ? (IComparable)m.maxPax : null },
                 { "Cargo", m => m.maxCargo > 0 ? (IComparable)m.maxCargo : null },
@@ -79,8 +90,34 @@ namespace AeroDynasty.ViewModels.Airliners
                 OnPropertyChanged(nameof(SortDescending));
             }
         }
+        public string SearchText
+        {
+            get => _searchText;
+            set
+            {
+                _searchText = value;
+                OnPropertyChanged(nameof(SearchText));
+                FillAircraftRows();
+            }
+        }
+
+        public string FilterKey
+        {
+            get => _filterKey;
+            set
+            {
+                _filterKey = value;
+                OnPropertyChanged(nameof(FilterKey));
+                FillAircraftRows();
+            }
+        }
+
+        /// <summary>The filter buttons, each with how many aircraft it leaves.</summary>
+        public IReadOnlyList<FilterOption> Filters { get; }
+
         // Commands
         public ICommand SelectAircraftRowCommand { get; }
+        public ICommand AddToBasketCommand { get; }
         public ICommand SortCommand { get; }
 
         // Constructor
@@ -88,12 +125,18 @@ namespace AeroDynasty.ViewModels.Airliners
         {
             Manufacturer = manufacturer;
             _topRows = BuildTopRows(manufacturer);
+            Filters = BuildFilters();
             AircraftRows = new ObservableCollection<AircraftRowViewModel>();
             FillAircraftRows();
 
             // Bind commands to actions
             SelectAircraftRowCommand = new RelayCommand(SelectAircraftRow);
             SortCommand = new RelayCommand(Sort);
+            AddToBasketCommand = new RelayCommand(p =>
+            {
+                if (p is AircraftRowViewModel row && !row.IsFamily)
+                    AddToBasket(row.Model);
+            });
         }
 
         // Private funcs
@@ -121,18 +164,71 @@ namespace AeroDynasty.ViewModels.Airliners
             return topRows.OrderBy(r => r.Name).ToList();
         }
 
+        private IReadOnlyList<FilterOption> BuildFilters()
+        {
+            List<AircraftModel> models = _topRows
+                .SelectMany(r => r.IsFamily ? r.Variants.Select(v => v.Model) : new[] { r.Model })
+                .ToList();
+
+            FilterOption Option(string key, string label) =>
+                new FilterOption(key, $"{label} {models.Count(m => MatchesFilter(m, key))}");
+
+            return new[]
+            {
+                Option(AllFilter, "All"),
+                Option(PassengerFilter, "Passenger"),
+                Option(CargoFilter, "Cargo"),
+                Option(AffordableFilter, "Affordable")
+            };
+        }
+
+        // A mixed aircraft is both a passenger and a cargo one
+        private static bool MatchesFilter(AircraftModel model, string key)
+        {
+            switch (key)
+            {
+                case PassengerFilter: return model.Type != AircraftType.Cargo;
+                case CargoFilter: return model.Type != AircraftType.Passenger;
+                case AffordableFilter: return GameData.Instance.UserData.Airline.SufficientCash(model.Price);
+                default: return true;
+            }
+        }
+
+        private bool IsShown(AircraftRowViewModel row)
+        {
+            AircraftModel model = row.Model;
+
+            return MatchesFilter(model, FilterKey)
+                && (string.IsNullOrWhiteSpace(SearchText)
+                    || model.Name.IndexOf(SearchText.Trim(), StringComparison.CurrentCultureIgnoreCase) >= 0
+                    || model.Family?.IndexOf(SearchText.Trim(), StringComparison.CurrentCultureIgnoreCase) >= 0);
+        }
+
         private void FillAircraftRows()
         {
             AircraftRows.Clear();
 
             foreach (AircraftRowViewModel row in _topRows)
             {
+                if (!row.IsFamily)
+                {
+                    if (IsShown(row))
+                        AircraftRows.Add(row);
+
+                    continue;
+                }
+
+                // A heading stays as long as one of its variants is shown
+                List<AircraftRowViewModel> variants = row.Variants.Where(IsShown).ToList();
+                if (variants.Count == 0)
+                    continue;
+
                 AircraftRows.Add(row);
 
                 if (!row.IsExpanded)
                     continue;
 
-                foreach (AircraftRowViewModel variant in row.Variants)
+                foreach (AircraftRowViewModel variant in variants)
                     AircraftRows.Add(variant);
             }
         }
@@ -156,7 +252,7 @@ namespace AeroDynasty.ViewModels.Airliners
             }
             else
             {
-                foreach (AircraftRowViewModel variant in family.Variants)
+                foreach (AircraftRowViewModel variant in family.Variants.Where(IsShown))
                     AircraftRows.Insert(++index, variant);
             }
 
@@ -182,7 +278,7 @@ namespace AeroDynasty.ViewModels.Airliners
             FillAircraftRows();
         }
 
-        // A click on a family heading folds it; a click on an aircraft offers to buy it
+        // A click on a family heading folds it; a click on an aircraft shows its details
         private void SelectAircraftRow(Object parameter)
         {
             if (!(parameter is AircraftRowViewModel row))
@@ -191,21 +287,12 @@ namespace AeroDynasty.ViewModels.Airliners
             if (row.IsFamily)
                 ToggleFamily(row);
             else
-                OpenAddAircraftToCart(row.Model);
+                AircraftDetailsViewModel.Show(AircraftDetails.ForNew(row.Model), "Add to basket", () => AddToBasket(row.Model));
         }
 
-        private void OpenAddAircraftToCart(AircraftModel aircraftModel)
+        private void AddToBasket(AircraftModel model)
         {
-            var popupContent = new AddAircraftToCartPopupViewModel(aircraftModel);
-            popupContent.AddCartItemRequest += AddCartItem;
-            popupContent.CloseRequest += ModalService.Instance.Close;
-            ModalService.Instance.Show("Add aircraft to cart", popupContent);
-        }
-
-        // Event Handling
-        private void AddCartItem(AircraftOrderLine item)
-        {
-            GameData.Instance.UserData.Basket.Add(item);
+            GameData.Instance.UserData.Basket.AddNew(model, CabinLayout.CreateDefault(model), 1);
         }
     }
 }

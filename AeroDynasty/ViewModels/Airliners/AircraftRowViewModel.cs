@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using AeroDynasty.Core.Enums;
 using AeroDynasty.Core.Models.AircraftModels;
 using AeroDynasty.Core.Utilities;
 
@@ -28,6 +27,9 @@ namespace AeroDynasty.ViewModels.Airliners
 
         public bool IsFamily => Model == null;
 
+        /// <summary>True for a row that is one aircraft, which is what can go in the basket.</summary>
+        public bool IsAircraft => !IsFamily;
+
         /// <summary>True for an aircraft listed under a family heading.</summary>
         public bool IsVariant { get; }
 
@@ -46,6 +48,7 @@ namespace AeroDynasty.ViewModels.Airliners
 
         public string Name { get; }
         public string Detail { get; }
+        public string Type { get; }
         public string Engine { get; }
         public string Seats { get; }
         public string Cargo { get; }
@@ -69,10 +72,8 @@ namespace AeroDynasty.ViewModels.Airliners
 
             Name = model.Name;
 
-            string detail = string.Format(CultureInfo.CurrentCulture, "Introduced {0:MMM yyyy}", model.StartDate);
-            if (model.Type == AircraftType.Cargo)
-                detail = "Cargo · " + detail;
-            Detail = detail;
+            Detail = string.Format(CultureInfo.CurrentCulture, "Introduced {0:MMM yyyy}", model.StartDate);
+            Type = model.Type.ToString();
 
             Engine = model.EngineType.ToString();
             Seats = Number(model.maxPax);
@@ -95,6 +96,9 @@ namespace AeroDynasty.ViewModels.Airliners
 
             Name = family;
             Detail = string.Format(CultureInfo.CurrentCulture, "{0} variants", models.Count);
+
+            Type = string.Join(", ", models.Select(m => m.Type).Distinct().OrderBy(t => t)
+                .Select((t, i) => i == 0 ? t.ToString() : t.ToString().ToLower(CultureInfo.CurrentCulture)));
 
             List<string> engines = Variants.Select(v => v.Engine).Distinct().ToList();
             Engine = engines.Count == 1 ? engines[0] : "Mixed";

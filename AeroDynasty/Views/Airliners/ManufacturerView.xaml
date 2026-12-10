@@ -6,28 +6,37 @@
              xmlns:local="clr-namespace:AeroDynasty.Views.Airliners"
              xmlns:Page="clr-namespace:AeroDynasty.WPF.Views.Page;assembly=AeroDynasty.WPF"
              xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
+             xmlns:Form="clr-namespace:AeroDynasty.WPF.Views.Form;assembly=AeroDynasty.WPF"
+             xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu;assembly=AeroDynasty.WPF"
              mc:Ignorable="d"
              d:DesignHeight="450" d:DesignWidth="800">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibility"/>
+    </UserControl.Resources>
     <Grid>
         <!-- The manufacturer's details and the basket sit in the section's sidebar (AirlinersView). -->
         <Page:Wrapper>
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="auto" />
+                    <RowDefinition Height="auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
                 <Page:WrapperTitle Title="Aircraft" Grid.Row="0" />
+                <Form:FilterBar Grid.Row="1" Margin="0,8,0,0" Label="Search aircraft"
+                                SearchText="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                Filters="{Binding Filters}" SelectedKey="{Binding FilterKey}"/>
 
                 <!-- Pixel widths: the page (not the table) scrolls sideways when the card is narrower. -->
-                <ScrollViewer Grid.Row="1" Margin="0,5,0,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <ScrollViewer Grid.Row="2" Margin="0,10,0,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <Shared:RecordTable ItemsSource="{Binding AircraftRows}"
                                         RowCommand="{Binding SelectAircraftRowCommand}"
                                         RowGroupPath="IsFamily"
                                         SortCommand="{Binding SortCommand}"
                                         SortedBy="{Binding SortedBy}"
                                         SortDescending="{Binding SortDescending}"
-                                        EmptyText="Nothing can be ordered from this manufacturer yet.">
+                                        EmptyText="No aircraft to show. Nothing may be on sale from this manufacturer yet, or none matches.">
                         <Shared:RecordTable.Columns>
                             <Shared:RecordColumn Header="Aircraft" SortKey="Name" Width="300">
                                 <Shared:RecordColumn.CellTemplate>
@@ -53,6 +62,25 @@
                                     </DataTemplate>
                                 </Shared:RecordColumn.CellTemplate>
                             </Shared:RecordColumn>
+                            <Shared:RecordColumn Width="55">
+                                <Shared:RecordColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Menu:MenuButton Icon="{StaticResource CartAddIcon}" IsCompact="True" ToolTip="Add to basket"
+                                                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                         Visibility="{Binding IsAircraft, Converter={StaticResource BooleanToVisibility}}"
+                                                         Command="{Binding DataContext.AddToBasketCommand, RelativeSource={RelativeSource AncestorType=Shared:RecordTable}}"
+                                                         CommandParameter="{Binding}"/>
+                                    </DataTemplate>
+                                </Shared:RecordColumn.CellTemplate>
+                            </Shared:RecordColumn>
+                            <Shared:RecordColumn Header="Type" SortKey="Type" Width="150">
+                                <Shared:RecordColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Shared:Pill Text="{Binding Type}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                    </DataTemplate>
+                                </Shared:RecordColumn.CellTemplate>
+                            </Shared:RecordColumn>
+                            <Shared:RecordColumn Header="Price" Width="140" Alignment="Right" SortKey="Price" Prefix="{Binding PricePrefix}" Binding="{Binding Price}"/>
                             <Shared:RecordColumn Header="Engine" SortKey="Engine" Width="100" Binding="{Binding Engine}"/>
                             <Shared:RecordColumn Group="Capacity" Header="Seats" Width="80" Alignment="Right" SortKey="Seats" Binding="{Binding Seats}"/>
                             <Shared:RecordColumn Header="Cargo" Unit="kg" Width="120" Alignment="Right" SortKey="Cargo" Binding="{Binding Cargo}"/>
@@ -63,7 +91,6 @@
                             <Shared:RecordColumn Header="Fuel" Unit="L/km" Width="120" Alignment="Right" SortKey="Fuel" Binding="{Binding Fuel}"/>
                             <Shared:RecordColumn Group="Crew" Header="Cockpit" Width="85" Alignment="Right" SortKey="FlightCrew" Binding="{Binding FlightCrew}"/>
                             <Shared:RecordColumn Header="Cabin" Width="70" Alignment="Right" SortKey="CabinCrew" Binding="{Binding CabinCrew}"/>
-                            <Shared:RecordColumn Header="Price" Width="140" Alignment="Right" SortKey="Price" Prefix="{Binding PricePrefix}" Binding="{Binding Price}"/>
                         </Shared:RecordTable.Columns>
                     </Shared:RecordTable>
                 </ScrollViewer>
