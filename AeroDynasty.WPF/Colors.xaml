@@ -107,6 +107,7 @@
          and take a teal wash on hover. -->
     <SolidColorBrush x:Key="TableHeaderBrush" Color="{StaticResource PrimaryColor}" />
     <SolidColorBrush x:Key="TableRowLineBrush" Color="#10E0E1DD" />
+    <SolidColorBrush x:Key="TableGroupRowBrush" Color="#12E0E1DD" />
     <SolidColorBrush x:Key="TableHoverBrush" Color="#20378495" />
 
     <!-- Warning (gold): NoticeBar's warning state, MarketGauge's mid zone. Distinct from the coral accent,

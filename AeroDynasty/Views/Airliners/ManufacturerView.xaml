@@ -61,6 +61,7 @@
                 <ScrollViewer Grid.Row="0" Margin="0,5,0,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <Shared:RecordTable ItemsSource="{Binding AircraftRows}"
                                         RowCommand="{Binding SelectAircraftRowCommand}"
+                                        RowGroupPath="IsFamily"
                                         SortCommand="{Binding SortCommand}"
                                         SortedBy="{Binding SortedBy}"
                                         SortDescending="{Binding SortDescending}"

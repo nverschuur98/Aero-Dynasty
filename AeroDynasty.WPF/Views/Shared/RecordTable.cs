@@ -146,6 +146,12 @@ namespace AeroDynasty.WPF.Views.Shared
         /// </summary>
         public string RowDimPath { get; set; }
 
+        /// <summary>
+        /// Property name on a row item that holds a bool: true marks a group's heading row, drawn on a
+        /// faint light background (hover and selection still show over it). Set once, in XAML.
+        /// </summary>
+        public string RowGroupPath { get; set; }
+
         /// <summary>Shorter rows, for small reference lists inside a card.</summary>
         public bool IsCompact { get; set; }
 
@@ -304,6 +310,13 @@ namespace AeroDynasty.WPF.Views.Shared
                 DataTrigger dim = new DataTrigger { Binding = new Binding(RowDimPath), Value = true };
                 dim.Setters.Add(new Setter(UIElement.OpacityProperty, 0.45));
                 style.Triggers.Add(dim);
+            }
+
+            if (!string.IsNullOrEmpty(RowGroupPath))
+            {
+                DataTrigger group = new DataTrigger { Binding = new Binding(RowGroupPath), Value = true };
+                group.Setters.Add(new Setter(Control.BackgroundProperty, Application.Current?.Resources["TableGroupRowBrush"]));
+                style.Triggers.Add(group);
             }
 
             if (RowCommand != null)
