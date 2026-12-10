@@ -21,7 +21,6 @@ namespace AeroDynasty.ViewModels.Airliners
     {
         // Private vars
         private Manufacturer _manufacturer;
-        private ObservableCollection<AircraftCartItem> _shoppingCart;
         // The top level of the table (family headings and lone aircraft), in the order they are shown
         private readonly List<AircraftRowViewModel> _topRows;
         private string _sortedBy;
@@ -80,17 +79,8 @@ namespace AeroDynasty.ViewModels.Airliners
                 OnPropertyChanged(nameof(SortDescending));
             }
         }
-        public ObservableCollection<AircraftCartItem> ShoppingCart
-        {
-            get => _shoppingCart;
-            private set
-            {
-                _shoppingCart = value;
-                OnPropertyChanged(nameof(ShoppingCart));
-                OnPropertyChanged(nameof(ShoppingCartTotalPrice));
-            }
-        }
-        public Price ShoppingCartTotalPrice { get { return new Price(ShoppingCart.Sum(i => i.TotalPrice.Amount)); } }
+        /// <summary>The game's one basket, shared with the other aircraft screens.</summary>
+        public AircraftBasket Basket => GameData.Instance.UserData.Basket;
 
         // Commands
         public ICommand SelectAircraftRowCommand { get; }
@@ -104,9 +94,6 @@ namespace AeroDynasty.ViewModels.Airliners
             _topRows = BuildTopRows(manufacturer);
             AircraftRows = new ObservableCollection<AircraftRowViewModel>();
             FillAircraftRows();
-
-            // Init shopping cart
-            ShoppingCart = new ObservableCollection<AircraftCartItem>();
 
             // Bind commands to actions
             SelectAircraftRowCommand = new RelayCommand(SelectAircraftRow);
@@ -222,25 +209,22 @@ namespace AeroDynasty.ViewModels.Airliners
 
         private void OpenShoppingCart()
         {
-            var popupContent = new ShoppingCartPopupViewModel(_shoppingCart);
+            var popupContent = new ShoppingCartPopupViewModel(Basket);
             popupContent.OrderPlaced += CancelCart;
             popupContent.CancelCartRequest += CancelCart;
             popupContent.CloseRequest += ModalService.Instance.Close;
-            popupContent.CartChanged += () => OnPropertyChanged(nameof(ShoppingCartTotalPrice));
             ModalService.Instance.Show("Shopping Cart", popupContent);
         }
 
         // Event Handling
-        private void AddCartItem(AircraftCartItem item)
+        private void AddCartItem(AircraftOrderLine item)
         {
-            ShoppingCart.Add(item);
-            OnPropertyChanged(nameof(ShoppingCartTotalPrice));
+            Basket.Add(item);
         }
 
         private void CancelCart()
         {
-            ShoppingCart.Clear();
-            OnPropertyChanged(nameof(ShoppingCartTotalPrice));
+            Basket.Clear();
         }
     }
 }

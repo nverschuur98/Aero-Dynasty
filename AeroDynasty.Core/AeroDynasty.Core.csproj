@@ -108,7 +108,8 @@
     <Compile Include="Enums\RouteEnums.cs" />
     <Compile Include="Enums\ServiceEnums.cs" />
     <Compile Include="Enums\TechnologyEnums.cs" />
-    <Compile Include="Models\AircraftModels\AircraftCartItem.cs" />
+    <Compile Include="Models\AircraftModels\AircraftBasket.cs" />
+    <Compile Include="Models\AircraftModels\AircraftOrderLine.cs" />
     <Compile Include="Models\AircraftModels\AircraftModel.cs" />
     <Compile Include="Models\AircraftModels\Manufacturer.cs" />
     <Compile Include="Models\CabinModels\CabinCatalog.cs" />
@@ -122,6 +123,7 @@
     <Compile Include="Models\AirlineModels\AirlineHub.cs" />
     <Compile Include="Models\AirlineModels\ServiceLevel.cs" />
     <Compile Include="Models\AirlinerModels\Airliner.cs" />
+    <Compile Include="Models\AirlinerModels\UsedAircraftListing.cs" />
     <Compile Include="Models\AirportModels\Airport.cs" />
     <Compile Include="Models\AirportModels\AirportExpansion.cs" />
     <Compile Include="Models\AirportModels\Runway.cs" />

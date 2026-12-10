@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using AeroDynasty.Core.Models.AircraftModels;
+using AeroDynasty.Core.Models.CabinModels;
 using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Utilities;
 
@@ -41,7 +42,7 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         // Commands and Events
         public ICommand AddCommand { get; }
         public ICommand CancelCommand { get; }
-        public event Action<AircraftCartItem> AddCartItemRequest;
+        public event Action<AircraftOrderLine> AddCartItemRequest;
         public event Action CloseRequest;
 
         // Constructor
@@ -62,7 +63,7 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         // Command handling
         private void Add()
         {
-            AddCartItemRequest?.Invoke(new AircraftCartItem(AircraftModel, SelectedAmount));
+            AddCartItemRequest?.Invoke(new AircraftOrderLine(AircraftModel, CabinLayout.CreateDefault(AircraftModel), SelectedAmount));
             CloseRequest?.Invoke();
         }
 

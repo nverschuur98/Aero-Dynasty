@@ -115,7 +115,7 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Row="0" TextWrapping="Wrap" Foreground="{StaticResource LightAccentBrush}" FontFamily="Montserrat" Margin="5">
                         <Run Text="Total order:" />
-                        <Run Text="{Binding ShoppingCartTotalPrice, Mode=OneWay}" />
+                        <Run Text="{Binding Basket.TotalText, Mode=OneWay}" />
                         <Run Text="" />
                     </TextBlock>
                     <Menu:MenuButton Grid.Column="1" Label="Show Cart" Command="{Binding OpenShoppingCartCommand}" />

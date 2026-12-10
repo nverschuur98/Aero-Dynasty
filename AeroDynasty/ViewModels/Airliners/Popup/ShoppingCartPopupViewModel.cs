@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows.Input;
@@ -18,22 +17,13 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         // Private vars
         private readonly IFleetService _fleetService = new FleetService();
         private readonly Airline _buyer = GameData.Instance.UserData.Airline;
-        private ObservableCollection<AircraftCartItem> _shoppingCart;
         private string _orderProblem;
 
         // Public vars
-        public ObservableCollection<AircraftCartItem> ShoppingCart
-        {
-            get => _shoppingCart;
-            set
-            {
-                _shoppingCart = value;
-                OnPropertyChanged(nameof(ShoppingCart));
-            }
-        }
+        public AircraftBasket ShoppingCart { get; }
 
-        public int ShoppingCartAircraftCount { get => ShoppingCart.Sum(a => a.Amount); }
-        public Price ShoppingCartTotalPrice { get => ShoppingCart.Aggregate(new Price(0), (sum, item) => sum + item.TotalPrice); }
+        public int ShoppingCartAircraftCount => ShoppingCart.AircraftCount;
+        public Price ShoppingCartTotalPrice => ShoppingCart.Total;
 
         public string TotalLabel => $"Total · {ShoppingCartAircraftCount} aircraft";
         public string TotalText => ShoppingCartTotalPrice.Currency.FormatWhole(ShoppingCartTotalPrice.Amount);
@@ -71,11 +61,8 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         public event Action CancelCartRequest;
         public event Action CloseRequest;
 
-        /// <summary>An amount changed - the page behind the popup shows the cart total too.</summary>
-        public event Action CartChanged;
-
         // Constructor
-        public ShoppingCartPopupViewModel(ObservableCollection<AircraftCartItem> shoppingCart)
+        public ShoppingCartPopupViewModel(AircraftBasket shoppingCart)
         {
             ShoppingCart = shoppingCart;
 
@@ -86,13 +73,13 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
             // Bind commands to actions
             OrderCommand = new RelayCommand(Order);
             CancelCommand = new RelayCommand(Cancel);
-            IncreaseCommand = new RelayCommand(p => ChangeAmount(p as AircraftCartItem, 1));
-            DecreaseCommand = new RelayCommand(p => ChangeAmount(p as AircraftCartItem, -1));
+            IncreaseCommand = new RelayCommand(p => ChangeAmount(p as AircraftOrderLine, 1));
+            DecreaseCommand = new RelayCommand(p => ChangeAmount(p as AircraftOrderLine, -1));
         }
 
         // Private funcs
 
-        private void ChangeAmount(AircraftCartItem item, int step)
+        private void ChangeAmount(AircraftOrderLine item, int step)
         {
             // Stops at one: "Empty cart" is how an order is dropped.
             if (item == null || item.Amount + step < 1)
@@ -105,7 +92,6 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
             OnPropertyChanged(nameof(TotalLabel));
             OnPropertyChanged(nameof(TotalText));
             RaiseAffordability();
-            CartChanged?.Invoke();
         }
 
         private void RaiseAffordability()
@@ -126,7 +112,7 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         private void Order()
         {
             OperationResult<IReadOnlyList<Airliner>> result = _fleetService.Purchase(_buyer,
-                ShoppingCart.Select(item => (item.AircraftModel, item.Amount)).ToList());
+                ShoppingCart.Select(item => (item.Model, item.Amount)).ToList());
 
             // Refused: nothing was bought, so the cart and the popup stay as they are.
             if (!result.Success)

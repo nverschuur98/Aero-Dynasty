@@ -17,8 +17,8 @@
 
         <Shared:RecordTable Grid.Row="0" ItemsSource="{Binding ShoppingCart}" EmptyText="Your cart is empty.">
             <Shared:RecordTable.Columns>
-                <Shared:RecordColumn Header="Model" Width="160" Binding="{Binding AircraftModel.Name}" TextStyle="{StaticResource TableCellPrimary}"/>
-                <Shared:RecordColumn Header="Unit price" Width="110" Alignment="Right" Binding="{Binding AircraftModel.Price.Amount, StringFormat=C0}"/>
+                <Shared:RecordColumn Header="Model" Width="160" Binding="{Binding Model.Name}" TextStyle="{StaticResource TableCellPrimary}"/>
+                <Shared:RecordColumn Header="Unit price" Width="110" Alignment="Right" Binding="{Binding UnitPrice.Amount, StringFormat=C0}"/>
                 <Shared:RecordColumn Header="Amount" Width="130" Alignment="Right">
                     <Shared:RecordColumn.CellTemplate>
                         <DataTemplate>
