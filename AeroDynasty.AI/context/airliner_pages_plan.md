@@ -5,10 +5,12 @@ scope: AeroDynasty (all projects)
 
 # Airliner buying pages - implementation plan
 
-**Status (2026-12-10): approved with the proposed answers. Phase 0 is built and committed, not yet
-compiled or run. Phase 1 has not started.** Notes from building Phase 0: `UsedAircraftListing` already
+**Status (2026-12-10): approved with the proposed answers. Phases 0 and 1 are built and committed, not yet
+compiled or run.** Notes from building Phase 0: `UsedAircraftListing` already
 exists (the order line needs it); `NumberInput` already had its -/+ buttons, so only the unlabelled form
-was added; the details popup is built but no page opens it until Phase 1.
+was added. Notes from Phase 1: the configurator's + stops at what fits instead of letting you add too many
+rows; "Custom, not saved" is always in the configurations list; the "On order" list (not in the sketch) is a
+second card under the Fleet card.
 
 Sketch (final): https://claude.ai/artifact/R6sQWjxHe3Q27YfQFDiUQK - boards 1b (manufacturer), 3 (details),
 4 (cabin layout), 5 (review), 6 (basket), 7 (fleet). The used market (board 2b) is its own plan:

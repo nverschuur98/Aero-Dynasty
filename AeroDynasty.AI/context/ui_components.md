@@ -284,5 +284,8 @@ Top view of an airliner with its seats, nose left. `Sections` (front to back: `L
 ## Aircraft details popup and basket card (added 2026-12-10, App, **not compile-checked or run**)
 - `AircraftDetailsViewModel.Show(AircraftDetails, actionLabel, action)`: the one details screen. Data from `AircraftDetails.ForNew` / `ForAirliner` / `ForListing`; what does not apply is left blank.
 - `BasketCardView` / `BasketCardViewModel`: the basket in the Airliners sidebar.
+- `ShoppingCartPopupViewModel.Show()`: the basket popup (quantity, gear, bin, delivery date, totals). Used lines have no stepper or gear.
+- `CabinConfiguratorViewModel.Show(model)` / `Edit(line, closed)`: the two-step cabin configurator (`Wizard`), new line or an existing basket line. A freighter goes straight to the basket.
+- `CabinPresentation` (App): class colour, `CabinMap` sections and the "F4 Y24" class counts.
 - `NumberInput` without a `Label` hides the label row, for use in a table cell.
 
