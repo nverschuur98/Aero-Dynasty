@@ -30,10 +30,13 @@ namespace AeroDynasty.Core.Services
         /// <summary>The same for an airframe that is not an airliner yet, e.g. one on the used market.</summary>
         AirlinerMaintenance GetMaintenance(AircraftModel model, DateTime productionDate);
 
-        /// <summary>The order holds something, every model is on sale and the cash covers the total.</summary>
-        string CheckPurchase(Airline buyer, IReadOnlyList<(AircraftModel Model, int Count)> order);
+        /// <summary>
+        /// The order holds something, every line is for new aircraft on sale with a cabin the buyer may
+        /// fit, and the cash covers aircraft and fit-out.
+        /// </summary>
+        string CheckPurchase(Airline buyer, IReadOnlyList<AircraftOrderLine> order);
 
         /// <summary>Buys the whole order and hands back the new airliners.</summary>
-        OperationResult<IReadOnlyList<Airliner>> Purchase(Airline buyer, IReadOnlyList<(AircraftModel Model, int Count)> order);
+        OperationResult<IReadOnlyList<Airliner>> Purchase(Airline buyer, IReadOnlyList<AircraftOrderLine> order);
     }
 }

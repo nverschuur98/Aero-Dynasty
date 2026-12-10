@@ -8,7 +8,7 @@
              xmlns:Page="clr-namespace:AeroDynasty.WPF.Views.Page;assembly=AeroDynasty.WPF"
              xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
              mc:Ignorable="d"
-             d:DesignHeight="450" d:DesignWidth="600">
+             d:DesignHeight="520" d:DesignWidth="900" Width="940">
     <UserControl.Resources>
         <!-- There is only one of a used airliner, so its amount has no buttons. -->
         <Style x:Key="NewOnly" TargetType="Menu:MenuButton">
@@ -26,11 +26,19 @@
             <RowDefinition Height="auto"/>
         </Grid.RowDefinitions>
 
-        <Shared:RecordTable Grid.Row="0" ItemsSource="{Binding ShoppingCart}" EmptyText="Your cart is empty.">
+        <Shared:RecordTable Grid.Row="0" ItemsSource="{Binding ShoppingCart}" EmptyText="Your basket is empty.">
             <Shared:RecordTable.Columns>
-                <Shared:RecordColumn Header="Model" Width="160" Binding="{Binding Model.Name}" TextStyle="{StaticResource TableCellPrimary}"/>
-                <Shared:RecordColumn Header="Unit price" Width="110" Alignment="Right" Binding="{Binding UnitPrice.Amount, StringFormat=C0}"/>
-                <Shared:RecordColumn Header="Amount" Width="130" Alignment="Right">
+                <Shared:RecordColumn Header="Aircraft" Width="260">
+                    <Shared:RecordColumn.CellTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="4,6" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Model.Name}" Style="{StaticResource TableCellPrimary}"/>
+                                <TextBlock Text="{Binding Description}" Style="{StaticResource TableCellSecondary}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </Shared:RecordColumn.CellTemplate>
+                </Shared:RecordColumn>
+                <Shared:RecordColumn Header="Qty" Width="110" Alignment="Right">
                     <Shared:RecordColumn.CellTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -45,41 +53,53 @@
                         </DataTemplate>
                     </Shared:RecordColumn.CellTemplate>
                 </Shared:RecordColumn>
-                <Shared:RecordColumn Header="Total" Width="130" Alignment="Right" Binding="{Binding TotalPrice.Amount, StringFormat=C0}"/>
-                <Shared:RecordColumn Width="50">
+                <Shared:RecordColumn Header="Price each" Width="110" Alignment="Right" Binding="{Binding UnitPrice.Amount, StringFormat=C0}"/>
+                <Shared:RecordColumn Header="Fit-out each" Width="100" Alignment="Right" Binding="{Binding FitOutPrice.Amount, StringFormat=C0}"/>
+                <Shared:RecordColumn Header="Delivery date" Width="100" Binding="{Binding DeliveryText, Mode=OneWay}"/>
+                <Shared:RecordColumn Header="Total" Width="120" Alignment="Right" Binding="{Binding TotalPrice.Amount, StringFormat=C0}"/>
+                <Shared:RecordColumn Width="90">
                     <Shared:RecordColumn.CellTemplate>
                         <DataTemplate>
-                            <Menu:MenuButton Icon="{StaticResource GearIcon}" IsCompact="True" ToolTip="Configure the cabin"
-                                             HorizontalAlignment="Center" VerticalAlignment="Center"
-                                             Visibility="{Binding CanConfigure, Converter={StaticResource BooleanToVisibility}}"
-                                             Command="{Binding DataContext.ConfigureCommand, RelativeSource={RelativeSource AncestorType=Shared:RecordTable}}"
-                                             CommandParameter="{Binding}"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Menu:MenuButton Icon="{StaticResource GearIcon}" IsCompact="True" ToolTip="Configure the cabin" Margin="0,0,4,0"
+                                                 Visibility="{Binding CanConfigure, Converter={StaticResource BooleanToVisibility}}"
+                                                 Command="{Binding DataContext.ConfigureCommand, RelativeSource={RelativeSource AncestorType=Shared:RecordTable}}"
+                                                 CommandParameter="{Binding}"/>
+                                <Menu:MenuButton Icon="{StaticResource BinIcon}" IsCompact="True" ToolTip="Remove from the basket"
+                                                 Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=Shared:RecordTable}}"
+                                                 CommandParameter="{Binding}"/>
+                            </StackPanel>
                         </DataTemplate>
                     </Shared:RecordColumn.CellTemplate>
                 </Shared:RecordColumn>
             </Shared:RecordTable.Columns>
 
-            <Shared:RecordTable.FooterContent>
-                <!-- The statement table's "Total" row look: heavier, teal wash, rule above. -->
-                <Border Background="{StaticResource LightTransparentBackgroundBrush}" BorderBrush="{StaticResource ControlBorderBrush}"
-                        BorderThickness="0,1,0,0" Padding="6,12">
-                    <Grid Width="518" HorizontalAlignment="Left">
-                        <TextBlock Text="{Binding TotalLabel}" Style="{StaticResource TableCellPrimary}" HorizontalAlignment="Left"/>
-                        <TextBlock Text="{Binding TotalText}" Style="{StaticResource TableCellPrimary}" HorizontalAlignment="Right"/>
-                    </Grid>
-                </Border>
-            </Shared:RecordTable.FooterContent>
         </Shared:RecordTable>
 
         <StackPanel Grid.Row="1">
+            <StackPanel Width="300" HorizontalAlignment="Right" Margin="0,12,0,0">
+                <DockPanel Margin="0,3">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding AircraftText}" Style="{StaticResource TableCellPrimary}"/>
+                    <TextBlock Text="{Binding AircraftLabel}" Style="{StaticResource TableCellSecondary}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <DockPanel Margin="0,3">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding FitOutText}" Style="{StaticResource TableCellPrimary}"/>
+                    <TextBlock Text="Cabin fit-out" Style="{StaticResource TableCellSecondary}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <DockPanel Margin="0,3">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding TotalText}" Style="{StaticResource TableCellPrimary}" FontSize="18"/>
+                    <TextBlock Text="Total" Style="{StaticResource TableCellSecondary}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <DockPanel Margin="0,3">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding CashAfterText}" Style="{StaticResource TableCellPrimary}"/>
+                    <TextBlock Text="Cash after the order" Style="{StaticResource TableCellSecondary}" VerticalAlignment="Center"/>
+                </DockPanel>
+            </StackPanel>
+            <Shared:NoticeBar Text="{Binding Shortfall}" Severity="Critical" Margin="0,12,0,0"/>
             <Shared:NoticeBar Text="{Binding OrderProblem}" Severity="Critical" Margin="0,12,0,0"/>
             <Page:PopupFooter Margin="0,12,0,0"
-                              PrimaryLabel="Order" PrimaryCommand="{Binding OrderCommand}" IsPrimaryEnabled="{Binding CanOrder}"
-                              SecondaryLabel="Empty cart" SecondaryCommand="{Binding CancelCommand}">
-                <Page:PopupFooter.Summary>
-                    <TextBlock Text="{Binding CashSummary}" Style="{StaticResource TableCellSecondary}"/>
-                </Page:PopupFooter.Summary>
-            </Page:PopupFooter>
+                              PrimaryLabel="Place order" PrimaryCommand="{Binding OrderCommand}" IsPrimaryEnabled="{Binding CanOrder}"
+                              SecondaryLabel="Close" SecondaryCommand="{Binding CloseCommand}"/>
         </StackPanel>
     </Grid>
 </UserControl>

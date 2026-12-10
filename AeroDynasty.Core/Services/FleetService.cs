@@ -20,6 +20,7 @@ namespace AeroDynasty.Core.Services
 
         private readonly IRouteService _routeService = new RouteService();
         private readonly IFlightCostService _flightCosts = new FlightCostService();
+        private readonly ICabinService _cabins = new CabinService();
 
         public IReadOnlyList<AircraftModel> GetModelsOnSale()
         {
@@ -62,7 +63,7 @@ namespace AeroDynasty.Core.Services
             return Math.Min(1.0, occupied / _minutesPerWeek);
         }
 
-        public string CheckPurchase(Airline buyer, IReadOnlyList<(AircraftModel Model, int Count)> order)
+        public string CheckPurchase(Airline buyer, IReadOnlyList<AircraftOrderLine> order)
         {
             if (buyer == null)
                 return "An order needs an airline to buy it.";
@@ -70,13 +71,22 @@ namespace AeroDynasty.Core.Services
             if (order == null || order.Count == 0)
                 return "The order is empty.";
 
-            foreach ((AircraftModel model, int count) in order)
+            foreach (AircraftOrderLine line in order)
             {
-                if (model == null || count <= 0)
+                if (line?.Model == null || line.Amount <= 0)
                     return "Every line of an order needs an aircraft and an amount of at least one.";
 
-                if (!IsOnSale(model))
-                    return $"The {model.Name} is not on sale.";
+                // Used airliners are the used market's to sell
+                if (line.IsUsed)
+                    return $"The {line.Model.Name} {line.Listing.SellerRegistration} is a used airliner, not a new one.";
+
+                if (!IsOnSale(line.Model))
+                    return $"The {line.Model.Name} is not on sale.";
+
+                string cabinProblem = line.CanConfigure ? _cabins.CheckLayout(buyer, line.Model, line.Cabin) : null;
+
+                if (cabinProblem != null)
+                    return $"{line.Model.Name}: {cabinProblem}";
             }
 
             // Without one the airliners cannot be registered (Registration throws).
@@ -94,7 +104,7 @@ namespace AeroDynasty.Core.Services
             return null;
         }
 
-        public OperationResult<IReadOnlyList<Airliner>> Purchase(Airline buyer, IReadOnlyList<(AircraftModel Model, int Count)> order)
+        public OperationResult<IReadOnlyList<Airliner>> Purchase(Airline buyer, IReadOnlyList<AircraftOrderLine> order)
         {
             string problem = CheckPurchase(buyer, order);
 
@@ -106,12 +116,13 @@ namespace AeroDynasty.Core.Services
 
             List<Airliner> bought = new List<Airliner>();
 
-            foreach ((AircraftModel model, int count) in order)
+            foreach (AircraftOrderLine line in order)
             {
-                for (int i = 0; i < count; i++)
+                for (int i = 0; i < line.Amount; i++)
                 {
                     // Added one at a time: the next registration number is worked out from GameData.Airliners.
-                    Airliner airliner = new Airliner(new Registration(buyer.Country), model, buyer, GameState.Instance.CurrentDate);
+                    Airliner airliner = new Airliner(new Registration(buyer.Country), line.Model, buyer, GameState.Instance.CurrentDate);
+                    airliner.ApplyLayout(line.Cabin);
                     GameData.Instance.Airliners.Add(airliner);
                     bought.Add(airliner);
                 }
@@ -127,9 +138,10 @@ namespace AeroDynasty.Core.Services
             return model.IsActive && GameState.Instance.CurrentDate.Year <= model.ProductionEndYear;
         }
 
-        private static Price GetTotal(IReadOnlyList<(AircraftModel Model, int Count)> order)
+        // Aircraft and cabin fit-out together
+        private static Price GetTotal(IReadOnlyList<AircraftOrderLine> order)
         {
-            return order.Aggregate(new Price(0), (sum, line) => sum + line.Model.Price * line.Count);
+            return order.Aggregate(new Price(0), (sum, line) => sum + line.TotalPrice);
         }
     }
 }

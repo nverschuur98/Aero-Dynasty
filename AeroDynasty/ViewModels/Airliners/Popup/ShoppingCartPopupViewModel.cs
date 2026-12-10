@@ -22,27 +22,20 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         // Public vars
         public AircraftBasket ShoppingCart { get; }
 
-        public int ShoppingCartAircraftCount => ShoppingCart.AircraftCount;
-        public Price ShoppingCartTotalPrice => ShoppingCart.Total;
-
-        public string TotalLabel => $"Total · {ShoppingCartAircraftCount} aircraft";
-        public string TotalText => ShoppingCartTotalPrice.Currency.FormatWhole(ShoppingCartTotalPrice.Amount);
+        // The totals block
+        public string AircraftLabel => $"Aircraft ({ShoppingCart.AircraftCount})";
+        public string AircraftText => Money(ShoppingCart.Aggregate(new Price(0), (sum, l) => sum + l.UnitPrice * l.Amount));
+        public string FitOutText => Money(ShoppingCart.Aggregate(new Price(0), (sum, l) => sum + l.FitOutPrice * l.Amount));
+        public string TotalText => Money(ShoppingCart.Total);
+        public string CashAfterText => Money(_buyer.CashBalance - ShoppingCart.Total);
 
         /// <summary>The order button is only live when there is something to order and the cash covers it.</summary>
-        public bool CanOrder => ShoppingCartAircraftCount > 0 && ShoppingCartTotalPrice <= _buyer.CashBalance;
+        public bool CanOrder => ShoppingCart.AircraftCount > 0 && ShoppingCart.Total <= _buyer.CashBalance;
 
-        /// <summary>What the footer says: the cash left after ordering, or how much is missing.</summary>
-        public string CashSummary
-        {
-            get
-            {
-                Price left = _buyer.CashBalance - ShoppingCartTotalPrice;
-
-                return left.Amount >= 0
-                    ? $"Cash after the order: {left.Currency.FormatWhole(left.Amount)}"
-                    : $"Not enough cash: {left.Currency.FormatWhole(-left.Amount)} short";
-            }
-        }
+        /// <summary>How much is missing to place the order; null when the cash covers it.</summary>
+        public string Shortfall => ShoppingCart.Total <= _buyer.CashBalance
+            ? null
+            : $"Not enough cash: {Money(ShoppingCart.Total - _buyer.CashBalance)} short.";
 
         /// <summary>Why the order was refused; null until it is.</summary>
         public string OrderProblem
@@ -53,13 +46,13 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
 
         // Commands and Events
         public ICommand OrderCommand { get; }
-        public ICommand CancelCommand { get; }
+        public ICommand CloseCommand { get; }
+        public ICommand RemoveCommand { get; }
         public ICommand ConfigureCommand { get; }
         public ICommand IncreaseCommand { get; }
         public ICommand DecreaseCommand { get; }
         /// <summary>The order went through: the cart is to be emptied.</summary>
         public event Action OrderPlaced;
-        public event Action CancelCartRequest;
         public event Action CloseRequest;
 
         // Constructor
@@ -74,14 +67,24 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
             // A used airliner can be sold to someone else while the popup is open
             PropertyChangedEventManager.AddHandler(shoppingCart, (s, e) =>
             {
-                OnPropertyChanged(nameof(TotalLabel));
+                OnPropertyChanged(nameof(AircraftLabel));
+                OnPropertyChanged(nameof(AircraftText));
+                OnPropertyChanged(nameof(FitOutText));
                 OnPropertyChanged(nameof(TotalText));
                 RaiseAffordability();
             }, nameof(AircraftBasket.Total));
 
             // Bind commands to actions
             OrderCommand = new RelayCommand(Order);
-            CancelCommand = new RelayCommand(Cancel);
+            CloseCommand = new RelayCommand(() => CloseRequest?.Invoke());
+            RemoveCommand = new RelayCommand(p =>
+            {
+                if (p is AircraftOrderLine line)
+                {
+                    ShoppingCart.Remove(line);
+                    OrderProblem = null;
+                }
+            });
             ConfigureCommand = new RelayCommand(p =>
             {
                 if (p is AircraftOrderLine line && line.CanConfigure)
@@ -100,33 +103,30 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
 
             var popup = new ShoppingCartPopupViewModel(basket);
             popup.OrderPlaced += basket.Clear;
-            popup.CancelCartRequest += basket.Clear;
             popup.CloseRequest += ModalService.Instance.Close;
-            ModalService.Instance.Show("Your basket", popup);
+            ModalService.Instance.Show("Your basket", popup, true);
         }
 
         // Private funcs
 
         private void ChangeAmount(AircraftOrderLine item, int step)
         {
-            // Stops at one: "Empty cart" is how an order is dropped.
+            // Stops at one: the bin is how a line is dropped.
             if (item == null || item.Amount + step < 1)
                 return;
 
             item.Amount += step;
             OrderProblem = null;
-
-            OnPropertyChanged(nameof(ShoppingCartTotalPrice));
-            OnPropertyChanged(nameof(TotalLabel));
-            OnPropertyChanged(nameof(TotalText));
-            RaiseAffordability();
         }
 
         private void RaiseAffordability()
         {
-            OnPropertyChanged(nameof(CashSummary));
+            OnPropertyChanged(nameof(CashAfterText));
+            OnPropertyChanged(nameof(Shortfall));
             OnPropertyChanged(nameof(CanOrder));
         }
+
+        private static string Money(Price price) => price.Currency.FormatWhole(price.Amount);
 
         // Event handling
         private void OnCashChanged(object sender, PropertyChangedEventArgs e)
@@ -151,13 +151,6 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
             }
 
             OrderPlaced?.Invoke();
-            CloseRequest?.Invoke();
-        }
-
-        private void Cancel()
-        {
-            //Empty Cart
-            CancelCartRequest?.Invoke();
             CloseRequest?.Invoke();
         }
     }

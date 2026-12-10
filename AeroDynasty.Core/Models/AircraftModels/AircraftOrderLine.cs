@@ -1,6 +1,12 @@
+using AeroDynasty.Core.Enums;
 using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.CabinModels;
 using AeroDynasty.Core.Models.Core;
+using AeroDynasty.Core.Services;
+using AeroDynasty.Core.Utilities;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace AeroDynasty.Core.Models.AircraftModels
 {
@@ -31,8 +37,9 @@ namespace AeroDynasty.Core.Models.AircraftModels
             {
                 _cabin = value;
                 OnPropertyChanged(nameof(Cabin));
-                OnPropertyChanged(nameof(UnitPrice));
+                OnPropertyChanged(nameof(FitOutPrice));
                 OnPropertyChanged(nameof(TotalPrice));
+                OnPropertyChanged(nameof(Description));
             }
         }
 
@@ -48,9 +55,26 @@ namespace AeroDynasty.Core.Models.AircraftModels
             }
         }
 
-        // The cabin fit-out is not charged yet: it comes with the configurator.
+        /// <summary>The aircraft itself, without the cabin fit-out.</summary>
         public Price UnitPrice => IsUsed ? Listing.AskingPrice : Model.Price;
-        public Price TotalPrice => UnitPrice * Amount;
+
+        /// <summary>What fitting out one cabin costs. Nothing for a used airliner: its cabin is in the price.</summary>
+        public Price FitOutPrice => IsUsed ? new Price(0) : new CabinService().GetFitOutCost(Cabin);
+
+        public Price TotalPrice => (UnitPrice + FitOutPrice) * Amount;
+
+        /// <summary>The cabin in words, e.g. "4 first, 24 economy · armchair first seats · movie screen".</summary>
+        public string Description
+        {
+            get
+            {
+                string cabin = DescribeCabin();
+
+                return IsUsed ? $"Used · {Listing.SellerRegistration} · {cabin}" : cabin;
+            }
+        }
+
+        public string DeliveryText => "At once";
 
         // Constructors
         public AircraftOrderLine(AircraftModel model, CabinLayout cabin, int amount)
@@ -66,6 +90,50 @@ namespace AeroDynasty.Core.Models.AircraftModels
             Model = listing.Model;
             _cabin = listing.Cabin;
             Amount = 1;
+        }
+
+        // Private funcs
+
+        // First class first, then what differs from a standard seat
+        private string DescribeCabin()
+        {
+            List<CabinClass> fitted = Enum.GetValues(typeof(CabinClass)).Cast<CabinClass>()
+                .Reverse()
+                .Where(c => Cabin.GetSeats(c) > 0)
+                .ToList();
+
+            if (fitted.Count == 0)
+                return "No passenger seats";
+
+            CabinCatalog catalog = GameData.Instance.CabinCatalog;
+            List<string> parts = new List<string>
+            {
+                string.Join(", ", fitted.Select(c => $"{Cabin.GetSeats(c)} {Name(c)}"))
+            };
+            List<string> options = new List<string>();
+
+            foreach (CabinClass cabinClass in fitted)
+            {
+                CabinClassFit fit = Cabin.GetFit(cabinClass);
+                SeatType seat = catalog.GetSeatType(cabinClass, fit.SeatTypeId);
+
+                if (seat != catalog.GetSeatType(cabinClass, null))
+                    parts.Add($"{seat.Name.ToLower()} {Name(cabinClass)} seats");
+
+                options.AddRange(new[] { fit.TrayId, fit.ScreenId, fit.LightId }
+                    .Select(id => catalog.GetOption(id))
+                    .Where(o => o != null)
+                    .Select(o => o.Name.ToLower()));
+            }
+
+            parts.AddRange(options.Distinct());
+
+            return string.Join(" · ", parts);
+        }
+
+        private static string Name(CabinClass cabinClass)
+        {
+            return cabinClass == CabinClass.PremiumEconomy ? "premium economy" : cabinClass.ToString().ToLower();
         }
     }
 }

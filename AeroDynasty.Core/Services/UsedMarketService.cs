@@ -130,7 +130,7 @@ namespace AeroDynasty.Core.Services
         public OperationResult<IReadOnlyList<Airliner>> PlaceOrder(Airline buyer, IReadOnlyList<AircraftOrderLine> lines, IFleetService fleet)
         {
             List<UsedAircraftListing> used = lines.Where(l => l.IsUsed).Select(l => l.Listing).ToList();
-            List<(AircraftModel Model, int Count)> fresh = lines.Where(l => !l.IsUsed).Select(l => (l.Model, l.Amount)).ToList();
+            List<AircraftOrderLine> fresh = lines.Where(l => !l.IsUsed).ToList();
 
             // First the whole order against the cash, so a shortfall names what is missing for all of it
             Price total = lines.Aggregate(new Price(0), (sum, line) => sum + line.TotalPrice);
