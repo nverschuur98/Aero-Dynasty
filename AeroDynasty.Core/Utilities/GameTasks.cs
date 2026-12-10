@@ -24,6 +24,9 @@ namespace AeroDynasty.Core.Utilities
         private static readonly IDemandAllocationEngine _demandEngine = new DemandAllocationEngine();
         private static readonly IFlightCostService _flightCosts = new FlightCostService();
 
+        // The last year whose cost environment was written to the game log.
+        private static int _loggedCostYear;
+
         internal static async Task TestTask()
         {
             Console.WriteLine("Entering Test Task");
@@ -94,7 +97,16 @@ namespace AeroDynasty.Core.Utilities
             DateTime currentDate = GameState.Instance.CurrentDate;
             DayOfWeek currentDay = currentDate.DayOfWeek;
             CostEnvironment costEnvironment = new CostEnvironment(currentDate,
-                GameData.Instance.GlobalModifiers.CurrentFuelPrice, GameData.Instance.GlobalModifiers.InflationIndex);
+                GameData.Instance.GlobalModifiers.CurrentFuelPrice, GameData.Instance.GlobalModifiers.InflationIndex,
+                GameData.Instance.CostModifiers);
+
+            // Once per game year, so the figures costs are worked out with can be checked
+            if (currentDate.Year != _loggedCostYear)
+            {
+                _loggedCostYear = currentDate.Year;
+                GameLogger.Log($"Cost environment {costEnvironment}");
+            }
+
             List<RouteDemand> routeDemands = GameData.Instance.RouteDemands;
 
             // Check if routeDemands is not empty or null

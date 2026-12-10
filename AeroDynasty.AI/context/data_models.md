@@ -24,6 +24,9 @@ No base class. `Name`, `Description`, `Country`, `FoundingDate`, computed `Forma
 Base: `_BaseModel`. One line of an aircraft order: `AircraftModel`, `Amount` (int, setter notifies both `Amount` and `TotalPrice`), computed `TotalPrice` (`Price`). Plain data.
 Buying is `FleetService.Purchase` (`Core/Services`): the whole order is checked, paid in one go and delivered, or nothing happens.
 
+### Flight cost data (`Models/Core`)
+`CostModifiers` (loaded from `CostData.json`): `Rates` (`FlightCostRates`: money as `Price` in 1946 dollars, plus factors) and `GetHistoricalMultiplier(category, date)`. `HistoricalCurve`: (year, multiplier) points, linear between, flat beyond the ends, one value per year.
+
 ## AirlineModels
 ### Airline (`AirlineModels/Airline.cs`)
 Base: `_BaseModel`. `Name` (notifies), `Country` (no notify), `CashBalance` (`Price`, notifies). `OverallReputation` + 4 independent per-`CabinClass` `Rating`s (`GetReputation`/`SetReputation(CabinClass)`) replaced the old raw `double Reputation` on 2026-08-23 — see [simulation.md](simulation.md)'s Reputation section.

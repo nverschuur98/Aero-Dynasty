@@ -46,6 +46,7 @@ namespace AeroDynasty.Core.Utilities
 
         //Observable non-change Data
         public GlobalModifiers GlobalModifiers { get; private set; }
+        public CostModifiers CostModifiers { get; private set; }
         public ObservableCollection<Airline> Airlines { get; private set; }
         public ObservableCollection<Airport> Airports { get; private set; }
         public ObservableCollection<Manufacturer> Manufacturers { get; private set; }
@@ -106,6 +107,7 @@ namespace AeroDynasty.Core.Utilities
             SetAreaCountryMap();
             LoadGlobalModifiers();
             LoadInflations();
+            LoadCostData();
         }
 
         /// <summary>
@@ -705,6 +707,52 @@ namespace AeroDynasty.Core.Utilities
             Inflations = new Dictionary<int, double>();
             foreach (JsonProperty yearElement in root.GetProperty("inflation_data").EnumerateObject())
                 Inflations.Add(int.Parse(yearElement.Name), yearElement.Value.GetDouble());
+        }
+
+        /// <summary>
+        /// Loads the flight cost rates and historical curves from Assets/CostData.json into
+        /// <see cref="CostModifiers"/>. Every rate is required. A category without a curve is allowed
+        /// (it stays 1.0), a curve for a category that does not exist is not.
+        /// </summary>
+        private void LoadCostData()
+        {
+            string JSONString = File.ReadAllText("Assets/CostData.json");
+            JsonDocument JSONDoc = JsonDocument.Parse(JSONString);
+            JsonElement root = JSONDoc.RootElement;
+            JsonElement rates = root.GetProperty("Rates");
+
+            double Number(string name) => rates.GetProperty(name).GetDouble();
+
+            JsonElement engineFactors = rates.GetProperty("MaintenanceEngineFactor");
+
+            FlightCostRates costRates = new FlightCostRates
+            {
+                GroundHours = Number("GroundHours"),
+                FlightCrewHourly = new Price(Number("FlightCrewHourly")),
+                CabinCrewHourly = new Price(Number("CabinCrewHourly")),
+                MaintenancePerTonneHour = new Price(Number("MaintenancePerTonneHour")),
+                MaintenanceEngineFactor = Enum.GetValues(typeof(EngineType)).Cast<EngineType>()
+                    .ToDictionary(type => type, type => engineFactors.GetProperty(type.ToString()).GetDouble()),
+                MaintenanceAgeFreeYears = rates.GetProperty("MaintenanceAgeFreeYears").GetInt32(),
+                MaintenanceAgePerYear = Number("MaintenanceAgePerYear"),
+                MaintenanceAgeCap = Number("MaintenanceAgeCap"),
+                OutOfProductionFactor = Number("OutOfProductionFactor"),
+                AirportPerTonne = new Price(Number("AirportPerTonne")),
+                NavigationUnitRate = new Price(Number("NavigationUnitRate")),
+                HandlingPerPassenger = new Price(Number("HandlingPerPassenger")),
+                CateringPerPassenger = new Price(Number("CateringPerPassenger")),
+                PreservationPerTonneMonth = new Price(Number("PreservationPerTonneMonth"))
+            };
+
+            var curves = new Dictionary<CostCategory, HistoricalCurve>();
+            foreach (JsonProperty curve in root.GetProperty("HistoricalModifiers").EnumerateObject())
+            {
+                CostCategory category = (CostCategory)Enum.Parse(typeof(CostCategory), curve.Name);
+                curves.Add(category, new HistoricalCurve(curve.Value.EnumerateObject()
+                    .Select(point => new KeyValuePair<int, double>(int.Parse(point.Name), point.Value.GetDouble()))));
+            }
+
+            CostModifiers = new CostModifiers(costRates, curves);
         }
 
         private AircraftModel LoadAircraftFromJson(JsonElement aircraft, Manufacturer manufacturer)

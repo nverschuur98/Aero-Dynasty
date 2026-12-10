@@ -22,7 +22,7 @@ AeroDynasty is a WPF/.NET Framework MVVM airline-management/tycoon game, split a
 - **ResearchManager** (`AeroDynasty.Core/Utilities/ResearchManager.cs`) — the Technology/Research subsystem: monthly research-point accrual + budget charge, unlock/effect application, the outdated-tech reputation drag. See [technology.md](technology.md).
 
 ## JSON assets (`AeroDynasty.Core/Assets/`)
-`AirlineData.json`, `AirportData.json`, `AreaChangeData.json`, `AreaData.json`, `CountryData.json`, `GlobalData.json`, `InflationData.json`, `ManufacturerData.json`, `TechnologyData.json` — all parsed by hand in `GameData` using `System.Text.Json`'s `JsonDocument`/`JsonElement` (no attribute-based DTOs). See [data_models.md](data_models.md). (`InflationData.json` was dormant until the tech system's inflation feature wired it in 2026-08-29.)
+`AirlineData.json`, `AirportData.json`, `AreaChangeData.json`, `AreaData.json`, `CostData.json`, `CountryData.json`, `GlobalData.json`, `InflationData.json`, `ManufacturerData.json`, `TechnologyData.json` — all parsed by hand in `GameData` using `System.Text.Json`'s `JsonDocument`/`JsonElement` (no attribute-based DTOs). See [data_models.md](data_models.md). (`InflationData.json` was dormant until the tech system's inflation feature wired it in 2026-08-29.)
 
 ## Navigation & UI architecture (see [workflow.md](workflow.md))
 Single-window, ViewModel-first navigation via implicit `DataTemplate` selection (`AeroDynasty/Views/ViewModelBindings.xaml` maps each ViewModel type to its View). No `Frame`/`Page` navigation. Each feature section has a two-tier "shell → nested page" ViewModel structure, plus a third popup tier for modal workflows (all wired through C# events, never parent back-references).
