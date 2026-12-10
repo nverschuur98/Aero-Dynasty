@@ -7,21 +7,24 @@ verified: 2026-08-22 (full read of every file in Models/, Enums/, and Utilities/
 # Data Models
 
 ## Base classes
-- **`_BaseModel`** (`Models/_BaseModel.cs`) — minimal `INotifyPropertyChanged`: `event PropertyChangedEventHandler PropertyChanged` + `protected void OnPropertyChanged(string)`. Inherited by `AircraftCartItem`, `Airline`, `Price`, `UserData`, `Route`, and (added 2026-08-29) `Technology`, `ResearchProgram`, `HistorySeries`.
+- **`_BaseModel`** (`Models/_BaseModel.cs`) — minimal `INotifyPropertyChanged`: `event PropertyChangedEventHandler PropertyChanged` + `protected void OnPropertyChanged(string)`. Inherited by `AircraftOrderLine`, `Airline`, `Price`, `UserData`, `Route`, and (added 2026-08-29) `Technology`, `ResearchProgram`, `HistorySeries`.
 - **`_PeriodModel`** (`Models/_PeriodModel.cs`) — abstract; date-bounded "active period" for entities that phase in/out over game time. `bool IsActive` (read-only, computed via `CheckIsActive`), `DateTime StartDate`/`EndDate`, `SetPeriod(start, end)`, `CheckIsActive(currentDate)` (half-open interval: `start <= date < end`). **Does not** implement `INotifyPropertyChanged`. Extension `PeriodModelExtensions.CheckIsActiveForAllAsync<T>(this ObservableCollection<T>, DateTime)` runs `CheckIsActive` on every item (the async/Task wrapping is a no-op placeholder, not real async work). Inherited by `AircraftModel`, `Airport`.
 - **`INotifyPropertyChanged` coverage matrix** — see [architecture.md](architecture.md) for the inconsistency this creates (`Airliner`/`Country` don't notify despite being "live" entities).
 
 ## AircraftModels
 ### AircraftModel (`AircraftModels/AircraftModel.cs`)
-Base: `_PeriodModel`. Static spec for an aircraft type. Properties (`private set`): `Name`, `Family`, `ListPrice` (the data file's price, at introduction), `Type` (`AircraftType`), `EngineType`, `CruisingSpeed` (km/h), `maxPax`, `maxCargo` (kg), `maxRange` (km), `minRunwayLength` (m), `FuelConsumptionRate` (L/km), `MaximumTakeoffWeight` (kg), `FlightCrew`, `CabinCrew` (typical period crew, 0 = no service), `ProductionEndYear` (last year built, not the period's end), `Manufacturer`. The last four are read by the flight costs (`FlightCostService`, see [simulation.md](simulation.md)). Computed `Price` (what it costs today: `ListPrice` x inflation since the introduction year, 1946 at the earliest) and `FormattedIntroductionDate`/`FormattedRetirementDate`. Note: `maxPax`/`maxCargo`/`maxRange`/`minRunwayLength` are camelCase (inconsistent with the rest).
+Base: `_PeriodModel`. Static spec for an aircraft type. Properties (`private set`): `Name`, `Family`, `ListPrice` (the data file's price, at introduction), `Type` (`AircraftType`), `EngineType`, `CruisingSpeed` (km/h), `maxPax`, `maxCargo` (kg), `maxRange` (km), `minRunwayLength` (m), `FuelConsumptionRate` (L/km), `MaximumTakeoffWeight` (kg), `FlightCrew`, `CabinCrew` (typical period crew, 0 = no service), `ProductionEndYear` (last year built, not the period's end), `CabinLength` (cm of cabin for seats) and `SeatsAbreast` (economy seats side by side), both 0 without a passenger cabin, `Manufacturer`. The crew, production year and take-off weight are read by the flight costs (`FlightCostService`, see [simulation.md](simulation.md)). Computed `Price` (what it costs today: `ListPrice` x inflation since the introduction year, 1946 at the earliest) and `FormattedIntroductionDate`/`FormattedRetirementDate`. Note: `maxPax`/`maxCargo`/`maxRange`/`minRunwayLength` are camelCase (inconsistent with the rest).
 **Not yet on the model (2026-08-28):** `ManufacturerData.json` now also carries `Nickname` (string, `""` when none — e.g. `"Connie"`) and `TotalBuilt` (int — total airframes ever produced, intended to seed a used-aircraft market) on every aircraft entry, but `LoadAircraftFromJson` doesn't read them and there's no `AircraftModel` property for either. See [known_bugs.md](known_bugs.md) "Pending / easy to lose track of". `LoadAircraftFromJson` uses `JsonElement.GetProperty`, which throws if a key is missing — all 32 entries do have both keys, so wiring a read later won't break on existing data.
 Static query: `GetAircraftModels()` / `GetAircraftModels(Func<AircraftModel,bool> filter)` → filters `GameData.Instance.AircraftModels` by `IsActive` + predicate, returns `ICollectionView` sorted by `Name`.
 
 ### Manufacturer (`AircraftModels/Manufacturer.cs`)
 No base class. `Name`, `Description`, `Country`, `FoundingDate`, computed `FormattedFoundingDate`. No static query helper.
 
-### AircraftCartItem (`AircraftModels/AircraftCartItem.cs`)
-Base: `_BaseModel`. One line of an aircraft order: `AircraftModel`, `Amount` (int, setter notifies both `Amount` and `TotalPrice`), computed `TotalPrice` (`Price`). Plain data.
+### AircraftOrderLine / AircraftBasket (`AircraftModels/`, 2026-12-10, replace `AircraftCartItem`)
+One order line: `Model`, `Cabin` (`CabinLayout`), `Amount`, `UnitPrice`/`TotalPrice`; or a used airliner (`Listing`, amount always 1). The basket is the collection of lines with `AircraftCount`, `Total` and `TotalText`, re-raised when a line changes. The cabin of a line is not charged or applied on delivery yet (the configurator is Phase 1 of [airliner_pages_plan.md](airliner_pages_plan.md)), and buying a used line is not built.
+
+### Cabins (`Models/CabinModels`, data in `Assets/CabinData.json`, 2026-12-10)
+`GameData.CabinCatalog` holds `SeatType`s (class, row length, change in seats abreast, price per seat in 1946 money, from year, technology) and `CabinOption`s (tray, screen, light). The first seat type listed per class is its standard. `CabinClassFit` is the ids chosen for one class (null = standard / none); `CabinLayout` is seats plus fit per class. `UsedAircraftListing` (`AirlinerModels`) is defined but nothing creates one yet.
 Buying is `FleetService.Purchase` (`Core/Services`): the whole order is checked, paid in one go and delivered, or nothing happens.
 
 ### Flight cost data (`Models/Core`)
@@ -53,7 +56,7 @@ No base class. A string-keyed bag of `HistorySeries` for airline-level (non-rout
 
 ## AirlinerModels
 ### Airliner (`AirlinerModels/Airliner.cs`)
-**No base class** — does not implement `INotifyPropertyChanged` despite being a mutable, UI-bound entity (see architecture note). `Registration`, `Model` (`AircraftModel`), `Owner` (`Airline`), `ProductionDate` (all read-only after construction), computed `FormattedProductionDate`.
+**No base class** — does not implement `INotifyPropertyChanged` despite being a mutable, UI-bound entity (see architecture note). `Registration`, `Model` (`AircraftModel`), `Owner` (`Airline`), `ProductionDate` (all read-only after construction), computed `FormattedProductionDate`. Since 2026-12-10 also `KmFlown` (added after every flight) and a cabin fit per class (`GetFit`/`SetFit`, `GetLayout`/`ApplyLayout`), both saved (optional fields, so older saves load).
 Whether it can fly a pair is not asked of the airliner: `Route.GetAirlinerProblem` holds that rule (range and runway), with a static overload by airports and `AircraftModel` for a model not yet bought. It returns the reason, or null.
 
 ## AirportModels
@@ -118,7 +121,7 @@ Operators: `+`, `-`, `*` (several overloads), `<=`, `>=`, `==`, `!=`. **Bug:** o
 - `RegistrationTemplate` — **defined here**, not a separate file (referenced from `GameData.cs`). `CountryID`, `Separator` (bool), `Format` (string), `Country`, computed `IsLetterFormat => Format.Contains('A')`. Held in `GameData.Instance.RegistrationTemplates`, one per country, loaded from `CountryData.json`'s `"Registration"` sub-object.
 
 ### UserData (`UserData.cs`)
-Base: `_BaseModel`. Single property: `Airline` (notifies). Represents the human player's save state (which airline they control). Round-tripped by `SaveGameManager.UserDataConverter`.
+Base: `_BaseModel`. Properties: `Airline` (notifies) and `Basket` (`AircraftBasket`, not saved, emptied whenever `Airline` is set, i.e. on New Game and Load). Represents the human player's save state (which airline they control). Round-tripped by `SaveGameManager.UserDataConverter`.
 
 ## RouteModels
 ### Route (`RouteModels/Route.cs`)

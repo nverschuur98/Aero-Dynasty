@@ -65,7 +65,7 @@ Buying is immediate (no delivery time).
 
 Each step ends in its own commit.
 
-1. **Core model**: load `TotalBuilt` into `AircraftModel`; add `UsedAircraftListing`.
+1. **Core model**: load `TotalBuilt` into `AircraftModel`. (`UsedAircraftListing` already exists since Phase 0.)
 2. **Core service**: `IUsedMarketService` / `UsedMarketService` - `GetListings()`, `Refresh()`,
    `CheckPurchase`, `Purchase` (same Check/act contract as `IFleetService`). Pure rules (weights, price)
    in their own methods so they are easy to tune.

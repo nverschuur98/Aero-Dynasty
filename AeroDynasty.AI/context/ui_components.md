@@ -56,6 +56,8 @@ The largest and most complex component (~7,100-line XAML file). Purpose: interac
 
 **`IsDestructive`** (added 2026-12-10): crimson fill (`DangerBrush`/`DangerHoverBrush` in `Colors.xaml`) for actions that throw something away (delete a service level, discard edits). Deliberately well apart from the coral of `IsPrimary`.
 
+**`Icon`** (added 2026-12-10, `Geometry`): a stroked line icon instead of a label (`CartAddIcon`, `GearIcon`, `BinIcon` in `Icons.xaml`); give the button a ToolTip.
+
 ### NavButton (`Views/Menu/`, added 2026-08-29)
 The **navigation** counterpart to `MenuButton` — for the `MainWindow` top section bar and every per-section sidebar rail. Flat: no border, **Title Case** (no upper-casing — the visual separator from action buttons), `LightTransparentBackgroundBrush` fill on hover, `Opacity 0.35` + arrow cursor when disabled. DPs mirror `MenuButton` (`Command`, `CommandParameter`, `Label`; `IsEnabled` is the inherited one) plus **`IsActive`** (the coral accent edge for the current target) and **`Orientation`** (`System.Windows.Controls.Orientation`; `Horizontal` = top nav → 2px accent **underline**, centred; `Vertical` = sidebar → 3px accent **left bar** + faint fill, left-aligned). The edge thickness is **reserved from the start** (a transparent border, coloured only when `IsActive`) and there's **no weight change** on active — both would shift the label when it lights. `IsActive` is wired from computed `IsXxxActive` bools on the shell VMs (`MainWindowViewModel.IsRoutesActive` etc.; each shell VM's `IsFleetActive`/`IsFinanceActive`/… re-raised in its `CurrentDetailContent`/`CurrentContent` setter) — see [workflow.md](workflow.md).
 
@@ -171,7 +173,7 @@ Dark "cockpit/night-mode" theme: near-black purple-gray backgrounds, off-white t
 `PrimaryColor`/`SecondaryColor`/`AccentColor`/`LightAccentColor` each also have unused L10–L40/D10–D40 tint/shade `Color` resources reserved for future states.
 
 ### Icons.xaml — vector icon set
-`Geometry` resources (from svgrepo.com "iconhub-glyph-icons"): `StatisticsIcons`, `HomeIcon`, `AirportIcon`, `AirplaneIcon`, `RouteIcon`. Used as `Path.Data`, commonly bound into `WrapperTitle.Icon`.
+`Geometry` resources (from svgrepo.com "iconhub-glyph-icons"): `StatisticsIcons`, `HomeIcon`, `AirportIcon`, `AirplaneIcon`, `RouteIcon`. Used as `Path.Data`, commonly bound into `WrapperTitle.Icon`. `CartAddIcon`, `GearIcon` and `BinIcon` are line icons for `MenuButton.Icon` (stroked, not filled).
 
 ### Style.xaml — shared styles
 Montserrat font throughout, entirely **flat/square-cornered** design (no corner radius usage found anywhere): `TextBlockButton` (hover underline), `TextBlockInformation`/`TextBlockInformationHeader`, `GridViewColumnHeaderStyle` (flat, no sort chrome), `ListViewItemStyle` (transparent → accent hover → light-transparent selected), a fully re-templated `ScrollBar` (dark track, borderless thumb, accent on hover), `AppTabControlStyle`/`AppTabItemStyle`, the `Statistics*`/`ClassPricing*` DataGrid styles, and — added 2026-08-29 — an **implicit `Slider`** style (flat: thin `LightTransparentBackgroundBrush` track, `AccentBrush` fill up to a 12px square thumb; `IsMoveToPointEnabled`). The implicit Slider also restyles the one pre-existing slider — Management → Research's budget slider — same behaviour, now themed. `Style.xaml` also now hosts the `ToUpperConverter` instance (`x:Key="ToUpperConverter"`, from `AeroDynasty.WPF/Converters/`) used by `MenuButton`/`TextInput`/`ComboInput` labels.
@@ -266,7 +268,7 @@ The table for rows of things; `StatementTable`'s companion. Code-only `UserContr
 **Folding groups** (2026-12-10, the aircraft models table, `ManufacturerView`): the table itself has no grouping. The ViewModel gives it a flat `ObservableCollection` of heading and item rows (`AircraftRowViewModel`), the row command folds a heading by removing and inserting its rows, and the first column's template draws the chevron and indent to match `StatementTable`. A family gets a heading only with two or more orderable aircraft; the heading shows the spread of each column. `RecordTable.RowGroupPath` (a bool on the row) gives heading rows the faint `TableGroupRowBrush` background.
 
 ## FilterBar + FilterOption (added 2026-12-10, `Views/Form`, **not compile-checked or run**)
-Search field plus filter buttons as one unit: composes `TextInput` and compact `MenuButton`s given `Height="35"` (a visible 34px box beside the field - the template has a 1px top margin). `Label`, `SearchText`, `Filters`, `SelectedKey`; no filters = just the search field.
+Search field with its filter buttons on a row below, captioned "FILTER" (since 2026-12-10; they used to sit beside it): composes `TextInput` and compact `MenuButton`s. `Label`, `SearchText`, `Filters`, `SelectedKey`; no filters = just the search field.
 
 ## Table brushes
 `TableHeaderBrush` (= `PrimaryColor`, heading rows of `StatementTable`, `RecordTable`, routes overview, create-route list), `TableRowLineBrush`, `TableHoverBrush` in `Colors.xaml`.
@@ -275,3 +277,12 @@ Search field plus filter buttons as one unit: composes `TextInput` and compact `
 `GridViewHelper`, `RouteViews/RouteSchedule` + `RouteScheduleWeek`, the `AirportListViewItem` stub, and the styles `GridViewColumnHeaderStyle`, `ListViewItemStyle`, `StatisticsDataGridColumnHeaderStyle`, `StatisticsDataGridStyle`, `ClassPricingDataGridStyle` and the implicit `DataGrid` style. No `DataGrid` is left in the app; tables are `StatementTable` or `RecordTable`. The Home page's debug demand grid is gone too (Home is a placeholder until the full-screen map).
 
 `RecordTable` also has `RowDimPath` (bool property -> dimmed row); consumers now include the routes overview and create-route destinations. `FilterBar` relabels its buttons in place when only counts change. Finance has a Monthly / Yearly toggle (`StatementBuilder.Yearly`/`PeriodsByYear`, `HistorySeries.ValueForYear`; subject to bug #51).
+
+## CabinMap + CabinMapSection (added 2026-12-10, `Views/Shared`, **not compile-checked or run**)
+Top view of an airliner with its seats, nose left. `Sections` (front to back: `Label`, `Seats`, `Abreast`, `RowLength`, `Fill`), `CabinLength` (unused length stays empty at the back), `IsCompact` for the mini map. Drawn on a fixed canvas inside a `Viewbox`; reassign `Sections` to redraw. Cabin colours are `Cabin{CabinClass}Brush` in `Colors.xaml`.
+
+## Aircraft details popup and basket card (added 2026-12-10, App, **not compile-checked or run**)
+- `AircraftDetailsViewModel.Show(AircraftDetails, actionLabel, action)`: the one details screen. Data from `AircraftDetails.ForNew` / `ForAirliner` / `ForListing`; what does not apply is left blank.
+- `BasketCardView` / `BasketCardViewModel`: the basket in the Airliners sidebar.
+- `NumberInput` without a `Label` hides the label row, for use in a table cell.
+

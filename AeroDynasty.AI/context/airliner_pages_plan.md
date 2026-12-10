@@ -5,7 +5,10 @@ scope: AeroDynasty (all projects)
 
 # Airliner buying pages - implementation plan
 
-**Status (2026-12-10): proposal. Waiting for the user's answers (see "Needs approval"). No code yet.**
+**Status (2026-12-10): approved with the proposed answers. Phase 0 is built and committed, not yet
+compiled or run. Phase 1 has not started.** Notes from building Phase 0: `UsedAircraftListing` already
+exists (the order line needs it); `NumberInput` already had its -/+ buttons, so only the unlabelled form
+was added; the details popup is built but no page opens it until Phase 1.
 
 Sketch (final): https://claude.ai/artifact/R6sQWjxHe3Q27YfQFDiUQK - boards 1b (manufacturer), 3 (details),
 4 (cabin layout), 5 (review), 6 (basket), 7 (fleet). The used market (board 2b) is its own plan:
@@ -100,7 +103,7 @@ One commit per step. Register every new file in its `.csproj` at once.
 - Fleet: new aircraft have the chosen cabin; km rise as they fly.
 - Delivery: ordered aircraft appear on the date, with registrations.
 
-## Needs approval
+## Needs approval (all approved 2026-12-10, with the proposed answers)
 
 1. The two new `ManufacturerData.json` fields and `CabinData.json`. Claude fills them with researched
    period values or marked estimates.
