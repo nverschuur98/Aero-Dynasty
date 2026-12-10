@@ -482,6 +482,29 @@
         "TotalBuilt": 130
       },
       {
+        "Name": "Lockheed L-14 Super Electra",
+        "Nickname": "Super Electra",
+        "Family": "Electra",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "370",
+        "maxPax": "14",
+        "maxCargo": "0",
+        "maxRange": "3100",
+        "Period": {
+          "From": "29-07-1937",
+          "To": "01-01-1955"
+        },
+        "minRunwayLength": "900",
+        "Price": "85000",
+        "FuelConsumptionRate": 0.95,
+        "MaximumTakeoffWeight": 8318,
+        "FlightCrew": 2,
+        "CabinCrew": 0,
+        "ProductionEndYear": 1941,
+        "TotalBuilt": 354
+      },
+      {
         "Name": "Lockheed L-049 Constellation",
         "Nickname": "Connie",
         "Family": "Constellation",
@@ -608,6 +631,29 @@
     "Description": "Convair was an American aerospace manufacturer, famous for its Convair 880 and 990 jetliners, as well as the B-36 Peacemaker bomber.",
     "Aircrafts": [
       {
+        "Name": "Convair CV-240",
+        "Nickname": "Convairliner",
+        "Family": "Convairliner",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "435",
+        "maxPax": "40",
+        "maxCargo": "0",
+        "maxRange": "1930",
+        "Period": {
+          "From": "28-02-1948",
+          "To": "01-01-1970"
+        },
+        "minRunwayLength": "1350",
+        "Price": "550000",
+        "FuelConsumptionRate": 1.55,
+        "MaximumTakeoffWeight": 18600,
+        "FlightCrew": 2,
+        "CabinCrew": 1,
+        "ProductionEndYear": 1954,
+        "TotalBuilt": 176
+      },
+      {
         "Name": "Convair CV-340",
         "Nickname": "Convairliner",
         "Family": "Convairliner",
@@ -695,6 +741,52 @@
         "CabinCrew": 1,
         "ProductionEndYear": 1948,
         "TotalBuilt": 258
+      },
+      {
+        "Name": "Avro Tudor IV",
+        "Nickname": "",
+        "Family": "Tudor",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "407",
+        "maxPax": "32",
+        "maxCargo": "0",
+        "maxRange": "6400",
+        "Period": {
+          "From": "10-04-1947",
+          "To": "01-01-1959"
+        },
+        "minRunwayLength": "1800",
+        "Price": "850000",
+        "FuelConsumptionRate": 2.4,
+        "MaximumTakeoffWeight": 32659,
+        "FlightCrew": 4,
+        "CabinCrew": 1,
+        "ProductionEndYear": 1949,
+        "TotalBuilt": 29
+      },
+      {
+        "Name": "Avro Lancastrian",
+        "Nickname": "",
+        "Family": "Lancastrian",
+        "AircraftType": "Passenger",
+        "EngineType": "Prop",
+        "CruisingSpeed": "430",
+        "maxPax": "13",
+        "maxCargo": "0",
+        "maxRange": "6500",
+        "Period": {
+          "From": "31-10-1945",
+          "To": "01-01-1960"
+        },
+        "minRunwayLength": "1600",
+        "Price": "550000",
+        "FuelConsumptionRate": 2.3,
+        "MaximumTakeoffWeight": 29500,
+        "FlightCrew": 4,
+        "CabinCrew": 0,
+        "ProductionEndYear": 1946,
+        "TotalBuilt": 91
       }
     ]
   },
