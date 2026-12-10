@@ -1,7 +1,7 @@
 ---
 title: Flight cost system - implementation plan
 scope: AeroDynasty.Core (costs, statistics, save, difficulty), AeroDynasty.Core/Assets, small App changes (statements, New Game wizard)
-status: PROPOSAL, written 2026-12-10. Phases 0 to 5 built 2026-12-10 (not yet tested by the user). D1 decided (see part 0); Rates and curves approved (part 5). D2 to D4 are open, ask them before the phase that needs them.
+status: PROPOSAL, written 2026-12-10. Phases 0 to 6 built 2026-12-10 (not yet tested by the user). D1 decided (see part 0); Rates and curves approved (part 5). D2 to D4 are open, ask them before the phase that needs them.
 ---
 
 # Flight cost system
@@ -321,7 +321,7 @@ Each is one commit, built and tested by the user before the next. Docs (`simulat
 | **3. Statement rows** (built) | Finance and route pages show per category (mostly zero). | Totals equal the old two lines. |
 | **4. Aircraft data** (built) | MTOW, crew and production end year for 42 aircraft (values approved first), model and loader, remove `OperatingCostRate`. | Game loads; spot-check values. No cost change. |
 | **5. Cost data and curves** (built) | `CostData.json`, `CostModifiers`, `FlightCostRates`, `HistoricalCurve`, loaded into the environment; not charged yet. Curves step once a year. | The game log gets a `Cost environment` line on the first day run and every new game year: check a 1946 and a 1980 start. |
-| **6. Departure and passenger costs** | Airport, navigation, handling, catering. The flat charge stays, so this interim balance is not for playing. | One DC-3 leg by hand against the statement. |
+| **6. Departure and passenger costs** (built) | Airport, navigation, handling, catering. The flat charge stays, so this interim balance is not for playing. | One DC-3 leg by hand against the statement. |
 | **7. Crew and maintenance** | Flight crew, cabin crew, maintenance with its three factors. **Remove the flat charge.** | Old aircraft and out-of-production types cost more; a jet and a piston compared. |
 | **8. Balance pass** | Tune rates and curves against break-even loads for four aircraft types and two eras (D5). Data only. | The user plays. |
 | **9. Difficulty** | `DifficultySettings`, save block, `NewGame` parameter, wizard slider and summary. | Hard versus Relaxed on the same leg differs by exactly the ratio; survives save and load. |
