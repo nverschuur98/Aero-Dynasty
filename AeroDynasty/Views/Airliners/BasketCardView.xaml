@@ -1,0 +1,27 @@
+<UserControl x:Class="AeroDynasty.Views.Airliners.BasketCardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:Page="clr-namespace:AeroDynasty.WPF.Views.Page;assembly=AeroDynasty.WPF"
+             xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu;assembly=AeroDynasty.WPF"
+             mc:Ignorable="d"
+             d:DesignHeight="120" d:DesignWidth="300">
+    <Page:Wrapper>
+        <StackPanel>
+            <Page:WrapperTitle Title="Basket"/>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                <Menu:MenuButton Label="Empty basket" Command="{Binding EmptyCommand}"/>
+                <Menu:MenuButton Label="View basket" Command="{Binding ViewCommand}" IsPrimary="True"/>
+            </StackPanel>
+
+            <Grid Margin="0,10,0,2">
+                <TextBlock Style="{StaticResource TableCellSecondary}" HorizontalAlignment="Left">
+                    <Run Text="{Binding Basket.AircraftCount, Mode=OneWay}"/> aircraft
+                </TextBlock>
+                <TextBlock Style="{StaticResource TableCellPrimary}" HorizontalAlignment="Right" Text="{Binding Basket.TotalText, Mode=OneWay}"/>
+            </Grid>
+        </StackPanel>
+    </Page:Wrapper>
+</UserControl>

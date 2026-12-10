@@ -25,8 +25,15 @@ namespace AeroDynasty.ViewModels
                 OnPropertyChanged(nameof(CurrentDetailContent));
                 OnPropertyChanged(nameof(IsFleetActive));
                 OnPropertyChanged(nameof(IsManufacturersActive));
+                OnPropertyChanged(nameof(SidebarManufacturer));
+                OnPropertyChanged(nameof(ShowBasket));
             }
         }
+
+        // The sidebar under the menu: who is being bought from, and the basket on the buying pages.
+        public Manufacturer SidebarManufacturer => (_currentDetailContent as ManufacturerViewModel)?.Manufacturer;
+        public bool ShowBasket => IsManufacturersActive;
+        public BasketCardViewModel BasketCard { get; } = new BasketCardViewModel();
 
         // Sidebar highlight - "Manufacturers" stays lit while viewing one manufacturer's catalog too.
         public bool IsFleetActive => _currentDetailContent is FleetViewModel;

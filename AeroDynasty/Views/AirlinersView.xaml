@@ -4,32 +4,85 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:AeroDynasty.Views"
+             xmlns:vAirliners="clr-namespace:AeroDynasty.Views.Airliners"
+             xmlns:vmAirliners="clr-namespace:AeroDynasty.ViewModels.Airliners"
              xmlns:Page="clr-namespace:AeroDynasty.WPF.Views.Page;assembly=AeroDynasty.WPF"
              xmlns:Form="clr-namespace:AeroDynasty.WPF.Views.Form;assembly=AeroDynasty.WPF"
              xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu;assembly=AeroDynasty.WPF"
              mc:Ignorable="d" 
              d:DesignHeight="450" d:DesignWidth="800">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibility"/>
+    </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition MinWidth="200" MaxWidth="300" Width="1*" />
             <ColumnDefinition Width="2*" />
         </Grid.ColumnDefinitions>
         
-        <Page:Wrapper Grid.Column="0">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="auto"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
+        <Grid Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="auto"/>
+            </Grid.RowDefinitions>
 
-                <Page:WrapperTitle Title="Airliners" Grid.Row="0" />
-                <StackPanel Orientation="Vertical" Grid.Row="1" Margin="0,3">
-                    <Menu:NavButton Label="Fleet" Command="{Binding NavigateFleetCommand}" IsActive="{Binding IsFleetActive}" Orientation="Vertical" Margin="0,1" />
-                    <Menu:NavButton Label="Manufacturers" Command="{Binding NavigateManufacturersCommand}" IsActive="{Binding IsManufacturersActive}" Orientation="Vertical" Margin="0,1" />
-                    <Menu:NavButton Label="Used Aircrafts" Orientation="Vertical" Margin="0,1" IsEnabled="False" />
-                </StackPanel>
-            </Grid>
-        </Page:Wrapper>
+            <Page:Wrapper Grid.Row="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Page:WrapperTitle Title="Airliners" Grid.Row="0" />
+                    <StackPanel Orientation="Vertical" Grid.Row="1" Margin="0,3">
+                        <Menu:NavButton Label="Fleet" Command="{Binding NavigateFleetCommand}" IsActive="{Binding IsFleetActive}" Orientation="Vertical" Margin="0,1" />
+                        <Menu:NavButton Label="Manufacturers" Command="{Binding NavigateManufacturersCommand}" IsActive="{Binding IsManufacturersActive}" Orientation="Vertical" Margin="0,1" />
+                        <Menu:NavButton Label="Used Aircrafts" Orientation="Vertical" Margin="0,1" IsEnabled="False" />
+                    </StackPanel>
+                </Grid>
+            </Page:Wrapper>
+
+            <!-- Who is being bought from; empty on every other page -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <ContentControl Content="{Binding SidebarManufacturer}" Focusable="False">
+                    <ContentControl.ContentTemplate>
+                        <DataTemplate>
+                            <Page:Wrapper>
+                                <Page:Wrapper.Style>
+                                    <Style TargetType="Page:Wrapper">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Page:Wrapper.Style>
+                                <StackPanel>
+                                    <Page:WrapperTitle Title="{Binding Name}"/>
+                                    <Menu:MenuButton Label="&#x2190; Manufacturers" HorizontalAlignment="Left" Margin="0,6"
+                                                     Command="{Binding DataContext.NavigateManufacturersCommand, RelativeSource={RelativeSource AncestorType=local:AirlinersView}}"/>
+                                    <TextBlock Text="{Binding Description}" Style="{StaticResource TableCellText}" TextWrapping="Wrap" Margin="0,2"/>
+                                    <TextBlock Text="Founding date" Style="{StaticResource TableCellPrimary}" Margin="0,10,0,0"/>
+                                    <TextBlock Text="{Binding FormattedFoundingDate}" Style="{StaticResource TableCellText}"/>
+                                    <TextBlock Text="Country" Style="{StaticResource TableCellPrimary}" Margin="0,8,0,0"/>
+                                    <TextBlock Text="{Binding Country.Name}" Style="{StaticResource TableCellText}"/>
+                                </StackPanel>
+                            </Page:Wrapper>
+                        </DataTemplate>
+                    </ContentControl.ContentTemplate>
+                </ContentControl>
+            </ScrollViewer>
+
+            <ContentControl Grid.Row="2" Content="{Binding BasketCard}" Focusable="False"
+                            Visibility="{Binding ShowBasket, Converter={StaticResource BooleanToVisibility}}">
+                <ContentControl.Resources>
+                    <DataTemplate DataType="{x:Type vmAirliners:BasketCardViewModel}">
+                        <vAirliners:BasketCardView/>
+                    </DataTemplate>
+                </ContentControl.Resources>
+            </ContentControl>
+        </Grid>
 
         <ContentControl Grid.Column="1" Content="{Binding CurrentDetailContent}" />
     </Grid>

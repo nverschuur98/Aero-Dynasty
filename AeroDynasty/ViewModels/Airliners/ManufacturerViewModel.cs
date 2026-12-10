@@ -79,13 +79,9 @@ namespace AeroDynasty.ViewModels.Airliners
                 OnPropertyChanged(nameof(SortDescending));
             }
         }
-        /// <summary>The game's one basket, shared with the other aircraft screens.</summary>
-        public AircraftBasket Basket => GameData.Instance.UserData.Basket;
-
         // Commands
         public ICommand SelectAircraftRowCommand { get; }
         public ICommand SortCommand { get; }
-        public ICommand OpenShoppingCartCommand { get; }
 
         // Constructor
         public ManufacturerViewModel(Manufacturer manufacturer)
@@ -98,7 +94,6 @@ namespace AeroDynasty.ViewModels.Airliners
             // Bind commands to actions
             SelectAircraftRowCommand = new RelayCommand(SelectAircraftRow);
             SortCommand = new RelayCommand(Sort);
-            OpenShoppingCartCommand = new RelayCommand(OpenShoppingCart);
         }
 
         // Private funcs
@@ -207,24 +202,10 @@ namespace AeroDynasty.ViewModels.Airliners
             ModalService.Instance.Show("Add aircraft to cart", popupContent);
         }
 
-        private void OpenShoppingCart()
-        {
-            var popupContent = new ShoppingCartPopupViewModel(Basket);
-            popupContent.OrderPlaced += CancelCart;
-            popupContent.CancelCartRequest += CancelCart;
-            popupContent.CloseRequest += ModalService.Instance.Close;
-            ModalService.Instance.Show("Shopping Cart", popupContent);
-        }
-
         // Event Handling
         private void AddCartItem(AircraftOrderLine item)
         {
-            Basket.Add(item);
-        }
-
-        private void CancelCart()
-        {
-            Basket.Clear();
+            GameData.Instance.UserData.Basket.Add(item);
         }
     }
 }

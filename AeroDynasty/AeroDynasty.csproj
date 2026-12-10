@@ -115,6 +115,10 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
+    <Page Include="Views\Airliners\BasketCardView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="Views\Airliners\ManufacturerView.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -239,6 +243,7 @@
     <Compile Include="ViewModels\AirlineRowViewModel.cs" />
     <Compile Include="ViewModels\Airports\DemandRowViewModel.cs" />
     <Compile Include="ViewModels\Airports\RunwayRowViewModel.cs" />
+    <Compile Include="ViewModels\Airliners\BasketCardViewModel.cs" />
     <Compile Include="ViewModels\Airliners\ManufacturerViewModel.cs" />
     <Compile Include="ViewModels\Airliners\Popup\AddAircraftToCartPopupViewModel.cs" />
     <Compile Include="ViewModels\Airliners\Popup\ShoppingCartPopupViewModel.cs" />
@@ -265,6 +270,9 @@
     </Compile>
     <Compile Include="Views\Airliners\ManufacturersView.xaml.cs">
       <DependentUpon>ManufacturersView.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Views\Airliners\BasketCardView.xaml.cs">
+      <DependentUpon>BasketCardView.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Airliners\ManufacturerView.xaml.cs">
       <DependentUpon>ManufacturerView.xaml</DependentUpon>
