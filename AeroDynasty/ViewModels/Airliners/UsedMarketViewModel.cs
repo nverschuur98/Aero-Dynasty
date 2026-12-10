@@ -6,6 +6,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Windows.Input;
 using AeroDynasty.Core.Enums;
+using AeroDynasty.Core.Models.AircraftModels;
 using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Services;
@@ -28,23 +29,27 @@ namespace AeroDynasty.ViewModels.Airliners
         private const string AffordableFilter = "affordable";
 
         // What each sortable column sorts on, by the column's sort key. Null goes last either way.
-        private static readonly Dictionary<string, Func<UsedListingRowViewModel, IComparable>> _sortValues =
-            new Dictionary<string, Func<UsedListingRowViewModel, IComparable>>
+        private static readonly Dictionary<string, Func<UsedAircraftListing, IComparable>> _sortValues =
+            new Dictionary<string, Func<UsedAircraftListing, IComparable>>
             {
-                { "Name", r => r.ModelName },
-                { "Type", r => r.TypeText },
-                { "Economy", r => Seats(r, CabinClass.Economy) },
-                { "PremiumEconomy", r => Seats(r, CabinClass.PremiumEconomy) },
-                { "Business", r => Seats(r, CabinClass.Business) },
-                { "First", r => Seats(r, CabinClass.First) },
-                { "Cargo", r => r.Cargo > 0 ? (IComparable)r.Cargo : null },
-                { "Range", r => r.Listing.Model.maxRange },
-                { "Built", r => r.Listing.ProductionDate },
+                { "Name", l => l.Model.Name },
+                { "Manufacturer", l => l.Model.Manufacturer.Name },
+                { "Type", l => l.Model.Type.ToString() },
+                { "Price", l => l.AskingPrice.Amount },
+                { "Engine", l => l.Model.EngineType.ToString() },
+                { "Built", l => l.ProductionDate },
                 // Older = built longer ago, so the date turned round
-                { "Age", r => -r.Listing.ProductionDate.Ticks },
-                { "Km", r => r.Listing.KmFlown },
-                { "Surcharge", r => r.IsSurcharged ? (IComparable)r.Surcharge : null },
-                { "Price", r => r.Listing.AskingPrice.Amount },
+                { "Age", l => -l.ProductionDate.Ticks },
+                { "Km", l => l.KmFlown },
+                { "Seats", l => l.Cabin.TotalSeats > 0 ? (IComparable)l.Cabin.TotalSeats : null },
+                { "Cargo", l => l.Model.maxCargo > 0 ? (IComparable)l.Model.maxCargo : null },
+                { "Range", l => l.Model.maxRange },
+                { "Cruise", l => l.Model.CruisingSpeed },
+                { "Runway", l => l.Model.minRunwayLength },
+                { "TakeoffWeight", l => l.Model.MaximumTakeoffWeight },
+                { "Fuel", l => l.Model.FuelConsumptionRate },
+                { "FlightCrew", l => l.Model.FlightCrew },
+                { "CabinCrew", l => l.Model.CabinCrew },
             };
 
         // Private vars
@@ -56,14 +61,17 @@ namespace AeroDynasty.ViewModels.Airliners
         private string _filterKey = AllFilter;
         private string _sortedBy;
         private bool _sortDescending;
+        private List<UsedAircraftListing> _shownListings = new List<UsedAircraftListing>();
+        // The families folded shut, so they stay shut when the table is rebuilt
+        private readonly HashSet<string> _folded = new HashSet<string>();
 
         // Public vars
 
-        /// <summary>The listings that pass the search and the filter, in the shown order.</summary>
+        /// <summary>
+        /// The listings that pass the search and the filter, as the table shows them: family headings with
+        /// their listings under them (while unfolded) and the listings that have no family mates.
+        /// </summary>
         public ObservableCollection<UsedListingRowViewModel> Rows { get; } = new ObservableCollection<UsedListingRowViewModel>();
-
-        /// <summary>Seat columns of cabin classes the player has not unlocked, as in the fleet table.</summary>
-        public IReadOnlyList<string> HiddenSeatColumns { get; }
 
         public IReadOnlyList<FilterOption> Filters
         {
@@ -104,17 +112,11 @@ namespace AeroDynasty.ViewModels.Airliners
         // Constructor
         public UsedMarketViewModel()
         {
-            HiddenSeatColumns = Enum.GetValues(typeof(CabinClass))
-                .Cast<CabinClass>()
-                .Where(c => !_player.UnlockedCabinClasses.Contains(c))
-                .Select(c => c.ToString())
-                .ToList();
-
             SortCommand = new RelayCommand(Sort);
             SelectRowCommand = new RelayCommand(SelectRow);
             AddToBasketCommand = new RelayCommand(p =>
             {
-                if (p is UsedListingRowViewModel row)
+                if (p is UsedListingRowViewModel row && !row.IsFamily)
                     AddToBasket(row.Listing);
             });
 
@@ -179,7 +181,7 @@ namespace AeroDynasty.ViewModels.Airliners
 
             string search = SearchText.Trim();
 
-            return new[] { row.ModelName, row.Registration, row.Listing.Model.Manufacturer.Name }
+            return new[] { row.Name, row.Detail, row.Manufacturer, row.Listing.Model.Family ?? string.Empty }
                 .Any(text => text.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0);
         }
 
@@ -191,33 +193,77 @@ namespace AeroDynasty.ViewModels.Airliners
                 .Where(r => MatchesFilter(r, FilterKey) && MatchesSearch(r))
                 .ToList();
 
-            shown.Sort(CompareRows);
+            shown.Sort((a, b) => Compare(a.Listing, b.Listing));
 
             // Left alone when nothing differs, so the daily change of cash does not reset the scroll position
-            if (shown.SequenceEqual(Rows))
+            List<UsedAircraftListing> listings = shown.Select(r => r.Listing).ToList();
+            if (listings.SequenceEqual(_shownListings))
                 return;
 
+            _shownListings = listings;
             Rows.Clear();
 
-            foreach (UsedListingRowViewModel row in shown)
-                Rows.Add(row);
+            // A family with two or more listings gets a heading. GroupBy keeps the sorted order, so a family
+            // takes the place of its first listing.
+            foreach (var family in shown.GroupBy(r => GetFamily(r.Listing.Model)))
+            {
+                List<UsedListingRowViewModel> variants = family.ToList();
+
+                foreach (UsedListingRowViewModel row in variants)
+                    row.IsVariant = variants.Count > 1;
+
+                if (variants.Count == 1)
+                {
+                    Rows.Add(variants[0]);
+                    continue;
+                }
+
+                var heading = new UsedListingRowViewModel(family.Key, variants) { IsExpanded = !_folded.Contains(family.Key) };
+                Rows.Add(heading);
+
+                if (!heading.IsExpanded)
+                    continue;
+
+                foreach (UsedListingRowViewModel row in variants)
+                    Rows.Add(row);
+            }
         }
 
-        // By model and then price to start with, and to settle ties
-        private int CompareRows(UsedListingRowViewModel a, UsedListingRowViewModel b)
+        private static string GetFamily(AircraftModel model) =>
+            string.IsNullOrWhiteSpace(model.Family) ? model.Name : model.Family;
+
+        // By type and then price to start with, and to settle ties
+        private int Compare(UsedAircraftListing a, UsedAircraftListing b)
         {
             int result = SortedBy == null ? 0 : SortOrder.Compare(_sortValues[SortedBy](a), _sortValues[SortedBy](b), SortDescending);
 
             if (result == 0)
-                result = string.Compare(a.ModelName, b.ModelName, StringComparison.CurrentCulture);
+                result = string.Compare(a.Model.Name, b.Model.Name, StringComparison.CurrentCulture);
 
-            return result != 0 ? result : a.Listing.AskingPrice.Amount.CompareTo(b.Listing.AskingPrice.Amount);
+            return result != 0 ? result : a.AskingPrice.Amount.CompareTo(b.AskingPrice.Amount);
         }
 
-        private static IComparable Seats(UsedListingRowViewModel row, CabinClass cabinClass)
+        // Rows are inserted and removed in place, so the table keeps its scroll position
+        private void ToggleFamily(UsedListingRowViewModel heading)
         {
-            int seats = row.Listing.Cabin.GetSeats(cabinClass);
-            return seats > 0 ? (IComparable)seats : null;
+            int index = Rows.IndexOf(heading);
+
+            if (heading.IsExpanded)
+            {
+                _folded.Add(heading.Name);
+
+                foreach (UsedListingRowViewModel row in heading.Variants)
+                    Rows.Remove(row);
+            }
+            else
+            {
+                _folded.Remove(heading.Name);
+
+                foreach (UsedListingRowViewModel row in heading.Variants)
+                    Rows.Insert(++index, row);
+            }
+
+            heading.IsExpanded = !heading.IsExpanded;
         }
 
         private void AddToBasket(UsedAircraftListing listing)
@@ -226,16 +272,22 @@ namespace AeroDynasty.ViewModels.Airliners
             if (!GameData.Instance.UsedListings.Contains(listing) || GameData.Instance.UserData.Basket.Any(l => l.Listing == listing))
                 return;
 
-            GameData.Instance.UserData.Basket.Add(new Core.Models.AircraftModels.AircraftOrderLine(listing));
+            GameData.Instance.UserData.Basket.Add(new AircraftOrderLine(listing));
         }
 
         // Command handling
 
-        // A click on a row shows its details, with the way into the basket unless it is there already
+        // A click on a family heading folds it; on a listing it shows its details, with the way into the basket unless it is there already
         private void SelectRow(object parameter)
         {
             if (!(parameter is UsedListingRowViewModel row))
                 return;
+
+            if (row.IsFamily)
+            {
+                ToggleFamily(row);
+                return;
+            }
 
             UsedAircraftListing listing = row.Listing;
             AircraftDetails details = AircraftDetails.ForListing(listing);
