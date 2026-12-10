@@ -65,6 +65,20 @@ namespace AeroDynasty.WPF.Views.Menu
                 typeof(MenuButton),
                 new PropertyMetadata(false));
 
+        /// <summary>Styling for actions that throw something away: a crimson fill (e.g. "Delete level").</summary>
+        public static readonly DependencyProperty IsDestructiveProperty =
+            DependencyProperty.Register(
+                "IsDestructive",
+                typeof(bool),
+                typeof(MenuButton),
+                new PropertyMetadata(false));
+
+        public bool IsDestructive
+        {
+            get => (bool)GetValue(IsDestructiveProperty);
+            set => SetValue(IsDestructiveProperty, value);
+        }
+
         public bool IsCompact
         {
             get { return (bool)GetValue(IsCompactProperty); }

@@ -48,7 +48,7 @@
                 <DockPanel Grid.Row="1" Margin="0,8,0,2">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                         <Menu:MenuButton Label="+ New level" IsCompact="True" Command="{Binding NewLevelCommand}" Margin="0,0,4,0"/>
-                        <Menu:MenuButton Label="Save" IsCompact="True" Command="{Binding SaveCommand}"/>
+                        <Menu:MenuButton Label="Save" IsCompact="True" IsPrimary="True" Command="{Binding SaveCommand}"/>
                     </StackPanel>
                     <TextBlock Text="{Binding StatusText}" Style="{StaticResource TableCellText}" Margin="0,0,12,0"/>
                 </DockPanel>
@@ -159,7 +159,7 @@
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
                                             <Border Style="{StaticResource MatrixRow}">
-                                                <Menu:MenuButton Label="Delete" IsCompact="True" Command="{Binding DeleteCommand}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                <Menu:MenuButton Label="Delete" IsCompact="True" IsDestructive="True" Command="{Binding DeleteCommand}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                             </Border>
                                         </StackPanel>
                                     </DataTemplate>

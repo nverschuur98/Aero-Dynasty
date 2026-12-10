@@ -47,6 +47,13 @@
     <Color x:Key="RedTransparentBackground">#80924336</Color>
     <SolidColorBrush x:Key="RedTransparentBackgroundBrush" Color="{StaticResource RedTransparentBackground}" />
 
+    <!-- Danger: the fill of destructive buttons (MenuButton.IsDestructive). A deep crimson, well darker and
+         cooler than the coral accent, so "delete" is never mistaken for the primary action. -->
+    <Color x:Key="DangerColor">#A32F45</Color>
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
+    <Color x:Key="DangerColorD10">#8A2639</Color>
+    <SolidColorBrush x:Key="DangerHoverBrush" Color="{StaticResource DangerColorD10}" />
+
     <!-- Light Accent Color -->
     <Color x:Key="LightAccentColor">#E0E1DD</Color>
     <Color x:Key="LightAccentColorL10">#F6F8F3</Color>

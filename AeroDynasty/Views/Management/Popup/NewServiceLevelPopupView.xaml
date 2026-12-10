@@ -15,7 +15,7 @@
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="5,10,5,0">
             <Menu:MenuButton Label="Cancel" Command="{Binding CancelCommand}" Margin="0,0,5,0"/>
-            <Menu:MenuButton Label="Create" Command="{Binding CreateCommand}"/>
+            <Menu:MenuButton Label="Create" IsPrimary="True" Command="{Binding CreateCommand}"/>
         </StackPanel>
     </StackPanel>
 </UserControl>
