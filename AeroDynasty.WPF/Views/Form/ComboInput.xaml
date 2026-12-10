@@ -48,7 +48,6 @@
             <ComboBox x:Name="InputComboBox"
                       SelectedValue="{Binding SelectedValue, RelativeSource={RelativeSource AncestorType=UserControl}, UpdateSourceTrigger=PropertyChanged}"
                       SelectedItem="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=UserControl}, UpdateSourceTrigger=PropertyChanged}"
-                      DisplayMemberPath="{Binding DisplayMemberPath, RelativeSource={RelativeSource AncestorType=UserControl}, UpdateSourceTrigger=PropertyChanged}"
                       IsSynchronizedWithCurrentItem="False"
                       BorderThickness="0"
                       Margin="0"

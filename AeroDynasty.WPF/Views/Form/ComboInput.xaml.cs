@@ -62,7 +62,7 @@ namespace AeroDynasty.WPF.Views.Form
                 nameof(DisplayMemberPath),
                 typeof(string),
                 typeof(ComboInput),
-                new PropertyMetadata(null));
+                new PropertyMetadata(null, OnDisplayMemberPathChanged));
 
         public string Label
         {
@@ -148,6 +148,34 @@ namespace AeroDynasty.WPF.Views.Form
                 comboInput.RebuildOwnedView(e.NewValue as IEnumerable);
         }
 
+        // Set on the inner box from here, not by a XAML binding: a binding can be applied after
+        // SelectedItem's, and WPF does not rewrite the selection text when the path arrives late, which
+        // left the item's class name in the box.
+        private static void OnDisplayMemberPathChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (d is ComboInput comboInput)
+            {
+                comboInput.InputComboBox.DisplayMemberPath = e.NewValue as string ?? string.Empty;
+                comboInput.SyncSelectionText();
+            }
+        }
+
+        /// <summary>
+        /// Writes the selected item's display text into the box, without that counting as typed search text.
+        /// </summary>
+        private void SyncSelectionText()
+        {
+            string selectedText = GetDisplayValue(InputComboBox.SelectedItem, DisplayMemberPath)?.ToString() ?? string.Empty;
+
+            if (InputComboBox.Text == selectedText)
+                return;
+
+            bool wasSuppressed = _suppressTextChanged;
+            _suppressTextChanged = true;
+            InputComboBox.Text = selectedText;
+            _suppressTextChanged = wasSuppressed;
+        }
+
         /// <summary>
         /// (Re)builds this instance's private view around the newly-bound ItemSource and points
         /// InputComboBox at it, instead of at ItemSource directly - see the _ownedView field comment
@@ -182,6 +210,10 @@ namespace AeroDynasty.WPF.Views.Form
 
         private void InputComboBox_Loaded(object sender, RoutedEventArgs e)
         {
+            // Every binding is in by now, whatever order they arrived in
+            if (InputComboBox.SelectedItem != null)
+                SyncSelectionText();
+
             if (_editableTextBox != null)
                 return;
 
@@ -365,14 +397,7 @@ namespace AeroDynasty.WPF.Views.Form
 
             // If nothing was picked while searching, the typed text may not match the actual
             // selection anymore - snap it back instead of leaving mismatched text on screen.
-            string selectedText = GetDisplayValue(InputComboBox.SelectedItem, DisplayMemberPath)?.ToString() ?? string.Empty;
-
-            if (InputComboBox.Text != selectedText)
-            {
-                _suppressTextChanged = true;
-                InputComboBox.Text = selectedText;
-                _suppressTextChanged = false;
-            }
+            SyncSelectionText();
         }
 
         /// <summary>
