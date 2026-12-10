@@ -28,7 +28,15 @@ namespace AeroDynasty.Core.Models.AircraftModels
         public double maxRange { get; private set; } //in kilometer
         public int minRunwayLength { get; private set; } //in meter
         public double FuelConsumptionRate { get; private set; } // in L/km
-        public double OperatingCostRate { get; private set; } // in dollar/km
+        public int MaximumTakeoffWeight { get; private set; } //in kilogram
+        public int FlightCrew { get; private set; } //cockpit crew, period airline practice
+        /// <summary>The typical period cabin crew, not a legal minimum. 0 means no service.</summary>
+        public int CabinCrew { get; private set; }
+        /// <summary>
+        /// The last year the type was built. Not the same as the end of its <see cref="_PeriodModel"/> period,
+        /// which only says how long the game offers it and is often much later.
+        /// </summary>
+        public int ProductionEndYear { get; private set; }
         public Manufacturer Manufacturer { get; private set; }
         public string FormattedIntroductionDate => StartDate.ToString("dd-MMM-yyyy");
         public string FormattedRetirementDate => EndDate.ToString("dd-MMM-yyyy");
@@ -45,7 +53,10 @@ namespace AeroDynasty.Core.Models.AircraftModels
             double maxRange,
             int minRunwayLength,
             double fuelConsumptionRate,
-            double operatingCostRate,
+            int maximumTakeoffWeight,
+            int flightCrew,
+            int cabinCrew,
+            int productionEndYear,
             Manufacturer manufacturer)
         {
             Name = name;
@@ -59,7 +70,10 @@ namespace AeroDynasty.Core.Models.AircraftModels
             this.maxRange = maxRange; // Use "this." to avoid shadowing.
             this.minRunwayLength = minRunwayLength; // Use "this." to avoid shadowing.
             FuelConsumptionRate = fuelConsumptionRate;
-            OperatingCostRate = operatingCostRate;
+            MaximumTakeoffWeight = maximumTakeoffWeight;
+            FlightCrew = flightCrew;
+            CabinCrew = cabinCrew;
+            ProductionEndYear = productionEndYear;
             Manufacturer = manufacturer;
         }
 

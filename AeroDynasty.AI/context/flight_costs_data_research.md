@@ -1,12 +1,12 @@
 ---
 title: Flight cost system - data research
 scope: Data and balancing inputs for the new flight cost system (research only, nothing implemented)
-status: RESEARCH 2026-12-10. No code or JSON changed. Needs user review before any data entry.
+status: RESEARCH 2026-12-10. Value sheet and production end years entered in ManufacturerData.json the same day (flight_costs_plan.md phase 4); sections 1 and 2 describe the data before that.
 ---
 
 # Flight cost system: data research
 
-Data for [flight_costs_plan.md](flight_costs_plan.md), which was written in a parallel session while this research ran. The plan fixes the design (eight categories, base amounts in **1946 dollars**, curves relative to **1946**, `MaximumTakeoffWeight` / `FlightCrew` / `MinCabinCrew` per aircraft). This document supplies sourced values and a check on the plan's estimates; section 8b converts the findings into the plan's terms. Today a leg costs fuel plus a flat $1,000 in 1946 money, indexed to inflation.
+Data for [flight_costs_plan.md](flight_costs_plan.md), which was written in a parallel session while this research ran. The plan fixes the design (eight categories, base amounts in **1946 dollars**, curves relative to **1946**, `MaximumTakeoffWeight` / `FlightCrew` / `CabinCrew` per aircraft). This document supplies sourced values and a check on the plan's estimates; section 8b converts the findings into the plan's terms. Today a leg costs fuel plus a flat $1,000 in 1946 money, indexed to inflation.
 
 **Start with the value sheet below.** Open for phase 8: the plan's rates are far above the historical ones (section 8b).
 
@@ -303,6 +303,8 @@ The legal minimum (1965 US rule [R1]) is lower for most types and is not used.
 
 **This differs from the plan.** Its `productionFactor` starts when `date > model.EndDate`, which is the game's `Period.To`. That is often much later than the real end of production (DC-3: 1960 against 1943; Constellation L-049: 1961 against 1946; DC-6: 1972 against 1958). Using real years needs a `ProductionEndYear` field; keeping `Period.To` needs no data but delays the surcharge.
 
+**Entered 2026-12-10** as `ProductionEndYear` (user's choice over `Period.To`). The **NV** types use `Period.From` + 5, and the data file does not mark them: B247 1938, DC-3C 1951, DC-3T 1950, DC-5 1944, Super DC-3 1954, L-10 1939, Lodestar 1944, CV-340 1957, CV-440 1960, F.XII 1936, Br.763 1958, Sandringham 1950.
+
 **G:** if production end only drives "spare parts get expensive after production stops", an unverified year can be stood in for by `Period.From + 5`. Keep such values marked in the data.
 
 ### 6b. Other facts useful for cost modelling
@@ -552,5 +554,5 @@ Decided 2026-12-10: crew counts are period practice.
 
 The value sheet is approved and the field is named `CabinCrew`.
 
-1. Production surcharge: real `ProductionEndYear` or the existing `Period.To` (section 6)?
+1. ~~Production surcharge: real `ProductionEndYear` or the existing `Period.To` (section 6)?~~ Decided 2026-12-10: `ProductionEndYear`.
 2. Historical curves: the plan's suggested shapes or the re-based ones in 8b, including navigation fees before 1971?

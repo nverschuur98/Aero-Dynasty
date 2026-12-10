@@ -22,7 +22,10 @@
         "minRunwayLength": "2300",
         "Price": "1400000",
         "FuelConsumptionRate": 4.6,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 67132,
+        "FlightCrew": 4,
+        "CabinCrew": 3,
+        "ProductionEndYear": 1950,
         "TotalBuilt": 56
       },
       {
@@ -42,7 +45,10 @@
         "minRunwayLength": "2000",
         "Price": "550000",
         "FuelConsumptionRate": 2.9,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 38102,
+        "FlightCrew": 8,
+        "CabinCrew": 2,
+        "ProductionEndYear": 1941,
         "TotalBuilt": 12
       },
       {
@@ -62,7 +68,10 @@
         "minRunwayLength": "1800",
         "Price": "315000",
         "FuelConsumptionRate": 1.85,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 20412,
+        "FlightCrew": 3,
+        "CabinCrew": 2,
+        "ProductionEndYear": 1940,
         "TotalBuilt": 10
       },
       {
@@ -82,7 +91,10 @@
         "minRunwayLength": "900",
         "Price": "62500",
         "FuelConsumptionRate": 0.75,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 6192,
+        "FlightCrew": 2,
+        "CabinCrew": 1,
+        "ProductionEndYear": 1938,
         "TotalBuilt": 75
       }
     ]
@@ -110,7 +122,10 @@
         "minRunwayLength": "610",
         "Price": "100000",
         "FuelConsumptionRate": 1.15,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 11431,
+        "FlightCrew": 2,
+        "CabinCrew": 1,
+        "ProductionEndYear": 1943,
         "TotalBuilt": 16000
       },
       {
@@ -130,7 +145,10 @@
         "minRunwayLength": "610",
         "Price": "100000",
         "FuelConsumptionRate": 1.15,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 11431,
+        "FlightCrew": 2,
+        "CabinCrew": 1,
+        "ProductionEndYear": 1951,
         "TotalBuilt": 2500
       },
       {
@@ -150,7 +168,10 @@
         "minRunwayLength": "610",
         "Price": "100000",
         "FuelConsumptionRate": 1.35,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 14061,
+        "FlightCrew": 2,
+        "CabinCrew": 0,
+        "ProductionEndYear": 1950,
         "TotalBuilt": 1500
       },
       {
@@ -170,7 +191,10 @@
         "minRunwayLength": "1800",
         "Price": "120000",
         "FuelConsumptionRate": 2.2,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 33112,
+        "FlightCrew": 4,
+        "CabinCrew": 2,
+        "ProductionEndYear": 1947,
         "TotalBuilt": 1245
       },
       {
@@ -190,7 +214,10 @@
         "minRunwayLength": "1800",
         "Price": "500000",
         "FuelConsumptionRate": 2.2,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 33112,
+        "FlightCrew": 4,
+        "CabinCrew": 2,
+        "ProductionEndYear": 1947,
         "TotalBuilt": 79
       },
       {
@@ -210,7 +237,10 @@
         "minRunwayLength": "1800",
         "Price": "1200000",
         "FuelConsumptionRate": 2.7,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 48625,
+        "FlightCrew": 3,
+        "CabinCrew": 0,
+        "ProductionEndYear": 1958,
         "TotalBuilt": 240
       },
       {
@@ -230,7 +260,10 @@
         "minRunwayLength": "1800",
         "Price": "1200000",
         "FuelConsumptionRate": 2.7,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 48534,
+        "FlightCrew": 3,
+        "CabinCrew": 4,
+        "ProductionEndYear": 1958,
         "TotalBuilt": 288
       },
       {
@@ -250,7 +283,10 @@
         "minRunwayLength": "1800",
         "Price": "1200000",
         "FuelConsumptionRate": 2.7,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 48625,
+        "FlightCrew": 3,
+        "CabinCrew": 4,
+        "ProductionEndYear": 1958,
         "TotalBuilt": 90
       },
       {
@@ -270,7 +306,10 @@
         "minRunwayLength": "600",
         "Price": "78000",
         "FuelConsumptionRate": 1,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 8419,
+        "FlightCrew": 2,
+        "CabinCrew": 1,
+        "ProductionEndYear": 1939,
         "TotalBuilt": 198
       },
       {
@@ -290,7 +329,10 @@
         "minRunwayLength": "600",
         "Price": "70000",
         "FuelConsumptionRate": 0.9,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 7938,
+        "FlightCrew": 2,
+        "CabinCrew": 1,
+        "ProductionEndYear": 1933,
         "TotalBuilt": 1
       },
       {
@@ -310,7 +352,10 @@
         "minRunwayLength": "700",
         "Price": "90000",
         "FuelConsumptionRate": 1.05,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 9072,
+        "FlightCrew": 2,
+        "CabinCrew": 1,
+        "ProductionEndYear": 1944,
         "TotalBuilt": 12
       },
       {
@@ -330,7 +375,10 @@
         "minRunwayLength": "1800",
         "Price": "1100000",
         "FuelConsumptionRate": 2.7,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 44090,
+        "FlightCrew": 3,
+        "CabinCrew": 3,
+        "ProductionEndYear": 1958,
         "TotalBuilt": 175
       },
       {
@@ -350,7 +398,10 @@
         "minRunwayLength": "1000",
         "Price": "200000",
         "FuelConsumptionRate": 1.15,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 14061,
+        "FlightCrew": 2,
+        "CabinCrew": 1,
+        "ProductionEndYear": 1954,
         "TotalBuilt": 105
       },
       {
@@ -370,7 +421,10 @@
         "minRunwayLength": "2100",
         "Price": "1800000",
         "FuelConsumptionRate": 3.4,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 55430,
+        "FlightCrew": 3,
+        "CabinCrew": 4,
+        "ProductionEndYear": 1958,
         "TotalBuilt": 338
       }
     ]
@@ -398,7 +452,10 @@
         "minRunwayLength": "700",
         "Price": "65000",
         "FuelConsumptionRate": 0.55,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 4581,
+        "FlightCrew": 2,
+        "CabinCrew": 0,
+        "ProductionEndYear": 1939,
         "TotalBuilt": 149
       },
       {
@@ -418,7 +475,10 @@
         "minRunwayLength": "700",
         "Price": "45000",
         "FuelConsumptionRate": 0.45,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 3924,
+        "FlightCrew": 2,
+        "CabinCrew": 0,
+        "ProductionEndYear": 1941,
         "TotalBuilt": 130
       },
       {
@@ -438,7 +498,10 @@
         "minRunwayLength": "2500",
         "Price": "750000",
         "FuelConsumptionRate": 2.9,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 39122,
+        "FlightCrew": 4,
+        "CabinCrew": 3,
+        "ProductionEndYear": 1946,
         "TotalBuilt": 88
       },
       {
@@ -458,7 +521,10 @@
         "minRunwayLength": "2500",
         "Price": "1500000",
         "FuelConsumptionRate": 3.5,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 54431,
+        "FlightCrew": 5,
+        "CabinCrew": 4,
+        "ProductionEndYear": 1958,
         "TotalBuilt": 579
       },
       {
@@ -478,7 +544,10 @@
         "minRunwayLength": "1100",
         "Price": "110000",
         "FuelConsumptionRate": 1.05,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 9525,
+        "FlightCrew": 2,
+        "CabinCrew": 1,
+        "ProductionEndYear": 1944,
         "TotalBuilt": 625
       }
     ]
@@ -518,7 +587,10 @@
         "minRunwayLength": "1400",
         "Price": "220000",
         "FuelConsumptionRate": 2.8,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 20412,
+        "FlightCrew": 2,
+        "CabinCrew": 0,
+        "ProductionEndYear": 1945,
         "TotalBuilt": 3181
       }
     ]
@@ -552,7 +624,10 @@
         "minRunwayLength": "1400",
         "Price": "650000",
         "FuelConsumptionRate": 1.7,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 21320,
+        "FlightCrew": 2,
+        "CabinCrew": 2,
+        "ProductionEndYear": 1957,
         "TotalBuilt": 209
       },
       {
@@ -572,7 +647,10 @@
         "minRunwayLength": "1500",
         "Price": "755000",
         "FuelConsumptionRate": 1.75,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 22544,
+        "FlightCrew": 2,
+        "CabinCrew": 2,
+        "ProductionEndYear": 1960,
         "TotalBuilt": 199
       }
     ]
@@ -612,7 +690,10 @@
         "minRunwayLength": "1500",
         "Price": "650000",
         "FuelConsumptionRate": 2.35,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 29484,
+        "FlightCrew": 4,
+        "CabinCrew": 1,
+        "ProductionEndYear": 1948,
         "TotalBuilt": 258
       }
     ]
@@ -640,7 +721,10 @@
         "minRunwayLength": "1100",
         "Price": "160000",
         "FuelConsumptionRate": 1.2,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 15422,
+        "FlightCrew": 3,
+        "CabinCrew": 1,
+        "ProductionEndYear": 1948,
         "TotalBuilt": 163
       },
       {
@@ -660,7 +744,10 @@
         "minRunwayLength": "1600",
         "Price": "750000",
         "FuelConsumptionRate": 2.5,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 27216,
+        "FlightCrew": 2,
+        "CabinCrew": 2,
+        "ProductionEndYear": 1963,
         "TotalBuilt": 445
       }
     ]
@@ -694,7 +781,10 @@
         "minRunwayLength": "700",
         "Price": "165000",
         "FuelConsumptionRate": 1.7,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 19958,
+        "FlightCrew": 2,
+        "CabinCrew": 0,
+        "ProductionEndYear": 1958,
         "TotalBuilt": 214
       },
       {
@@ -714,7 +804,10 @@
         "minRunwayLength": "1900",
         "Price": "3500000",
         "FuelConsumptionRate": 4.3,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 83915,
+        "FlightCrew": 4,
+        "CabinCrew": 4,
+        "ProductionEndYear": 1960,
         "TotalBuilt": 85
       }
     ]
@@ -742,7 +835,10 @@
         "minRunwayLength": "457",
         "Price": "40000",
         "FuelConsumptionRate": 1,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 7251,
+        "FlightCrew": 2,
+        "CabinCrew": 1,
+        "ProductionEndYear": 1936,
         "TotalBuilt": 21
       },
       {
@@ -762,7 +858,10 @@
         "minRunwayLength": "1200",
         "Price": "850000",
         "FuelConsumptionRate": 1.6,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 19773,
+        "FlightCrew": 2,
+        "CabinCrew": 2,
+        "ProductionEndYear": 1987,
         "TotalBuilt": 791
       }
     ]
@@ -796,7 +895,10 @@
         "minRunwayLength": "550",
         "Price": "75000",
         "FuelConsumptionRate": 1.65,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 10500,
+        "FlightCrew": 2,
+        "CabinCrew": 1,
+        "ProductionEndYear": 1952,
         "TotalBuilt": 4845
       }
     ]
@@ -842,7 +944,10 @@
         "minRunwayLength": "1200",
         "Price": "520000",
         "FuelConsumptionRate": 2,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 21655,
+        "FlightCrew": 4,
+        "CabinCrew": 1,
+        "ProductionEndYear": 1949,
         "TotalBuilt": 12
       }
     ]
@@ -906,7 +1011,10 @@
         "minRunwayLength": "1300",
         "Price": "580000",
         "FuelConsumptionRate": 2.2,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 20577,
+        "FlightCrew": 4,
+        "CabinCrew": 1,
+        "ProductionEndYear": 1948,
         "TotalBuilt": 100
       },
       {
@@ -926,7 +1034,10 @@
         "minRunwayLength": "1900",
         "Price": "3600000",
         "FuelConsumptionRate": 4.5,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 43500,
+        "FlightCrew": 3,
+        "CabinCrew": 3,
+        "ProductionEndYear": 1972,
         "TotalBuilt": 282
       }
     ]
@@ -966,7 +1077,10 @@
         "minRunwayLength": "1800",
         "Price": "1200000",
         "FuelConsumptionRate": 2.5,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 50000,
+        "FlightCrew": 3,
+        "CabinCrew": 4,
+        "ProductionEndYear": 1958,
         "TotalBuilt": 20
       }
     ]
@@ -994,7 +1108,10 @@
         "minRunwayLength": "1700",
         "Price": "900000",
         "FuelConsumptionRate": 2.1,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 37195,
+        "FlightCrew": 5,
+        "CabinCrew": 3,
+        "ProductionEndYear": 1951,
         "TotalBuilt": 29
       }
     ]
@@ -1022,7 +1139,10 @@
         "minRunwayLength": "1500",
         "Price": "300000",
         "FuelConsumptionRate": 2.5,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 27216,
+        "FlightCrew": 4,
+        "CabinCrew": 2,
+        "ProductionEndYear": 1950,
         "TotalBuilt": 27
       }
     ]
@@ -1056,7 +1176,10 @@
         "minRunwayLength": "900",
         "Price": "400000",
         "FuelConsumptionRate": 2.1,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 18000,
+        "FlightCrew": 4,
+        "CabinCrew": 1,
+        "ProductionEndYear": 1960,
         "TotalBuilt": 1450
       }
     ]
@@ -1084,7 +1207,10 @@
         "minRunwayLength": "2500",
         "Price": "3000000",
         "FuelConsumptionRate": 5.5,
-        "OperatingCostRate": 0,
+        "MaximumTakeoffWeight": 78100,
+        "FlightCrew": 5,
+        "CabinCrew": 3,
+        "ProductionEndYear": 1960,
         "TotalBuilt": 201
       }
     ]

@@ -722,7 +722,10 @@ namespace AeroDynasty.Core.Utilities
                 Convert.ToInt32(aircraft.GetProperty("maxRange").ToString()),
                 Convert.ToInt32(aircraft.GetProperty("minRunwayLength").ToString()),
                 aircraft.GetProperty("FuelConsumptionRate").GetDouble(),
-                aircraft.GetProperty("OperatingCostRate").GetDouble(),
+                aircraft.GetProperty("MaximumTakeoffWeight").GetInt32(),
+                aircraft.GetProperty("FlightCrew").GetInt32(),
+                aircraft.GetProperty("CabinCrew").GetInt32(),
+                aircraft.GetProperty("ProductionEndYear").GetInt32(),
                 manufacturer);
 
             DateTime startDate;

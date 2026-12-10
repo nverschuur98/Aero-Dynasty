@@ -1,7 +1,7 @@
 ---
 title: Flight cost system - implementation plan
 scope: AeroDynasty.Core (costs, statistics, save, difficulty), AeroDynasty.Core/Assets, small App changes (statements, New Game wizard)
-status: PROPOSAL, written 2026-12-10. Phases 0 to 3 built 2026-12-10 (not yet tested by the user). D1 decided (see part 0); D2 to D5 are open, ask them before the phase that needs them.
+status: PROPOSAL, written 2026-12-10. Phases 0 to 4 built 2026-12-10 (not yet tested by the user). D1 decided (see part 0); D2 to D5 are open, ask them before the phase that needs them.
 ---
 
 # Flight cost system
@@ -31,7 +31,7 @@ Found while reading the code. The first three change the design.
 1. **Fuel is already a historical, nominal price** (`GlobalData.json`: 0.04 in 1946, 3.5 in 2016). Multiplying it by inflation or a historical curve would count the same rise twice. Fuel therefore gets only the difficulty modifier.
 2. **`InflationIndex` is relative to the start year, not to 1946** (known_bugs #60). A 1990 start has index 1.0; a game played from 1946 to 1990 has about 6.4. Costs written in 1946 dollars would be about 6 times too cheap in a late start.
 3. **Monthly tasks can fire one day after loading a save** (known_bugs #59). A monthly storage charge would be taken twice.
-4. Aircraft data has **no MTOW and no crew counts**. `OperatingCostRate` is 0 for all 42 aircraft and unused.
+4. Aircraft data had **no MTOW and no crew counts**, and an unused `OperatingCostRate` of 0 for all 42 aircraft (changed in phase 4).
 5. Difficulty is **UI only**: `GameDifficulty` and four sliders live in `NewGameViewModel`, nothing reaches Core, and nothing is saved.
 
 | # | Decision | Recommendation | Needed by |
@@ -111,7 +111,7 @@ Definitions:
 
 - `engineFactor`: from `CostData.json` per `EngineType` (start: Prop 1.0, TurboProp 0.85, Jet 0.75).
 - `ageFactor`: from `Airliner.ProductionDate`. 1.0 for the first 5 years, then +2.5% a year, capped at 2.0.
-- `productionFactor`: 1.0 while the type is built; 1.25 once `date > model.EndDate` (the aircraft's `Period.To`).
+- `productionFactor`: 1.0 while the type is built; 1.25 once `date.Year > model.ProductionEndYear`. **Decided by the user 2026-12-10:** the real end of production, not the aircraft's `Period.To`.
 
 A leg with no passengers still pays everything except handling and catering. Legs are charged on their arrival day, as today.
 
@@ -164,7 +164,7 @@ public interface IFlightCostService
 
 | File | Change |
 |---|---|
-| `AircraftModel` | Add `MaximumTakeoffWeight` (kg), `FlightCrew`, `CabinCrew`. Remove `OperatingCostRate`. |
+| `AircraftModel` | Add `MaximumTakeoffWeight` (kg), `FlightCrew`, `CabinCrew`, `ProductionEndYear`. Remove `OperatingCostRate`. |
 | `IFlightCostService` / `FlightCostService` | Replace `GetFuelCosts` and `GetAirlinerCosts` with `Calculate`. |
 | `GameTasks.CalculateRouteExecutions` / `ProcessRouteGroup` | Build the environment once; pass it down; one breakdown per leg; balance = ticket income + total. |
 | `GameData` | `LoadCostData`, new aircraft fields, `Difficulty` property reset by `SetupGameData`, register the monthly upkeep task. |
@@ -182,11 +182,13 @@ New files: `Enums/CostEnums.cs`, `Models/Core/HistoricalCurve.cs`, `CostModifier
 ```json
 "MaximumTakeoffWeight": 11430,
 "FlightCrew": 2,
-"CabinCrew": 1
+"CabinCrew": 1,
+"ProductionEndYear": 1943
 ```
 
 - **Decided by the user 2026-12-10:** crew counts are period airline practice, not the legal minimum. Proposed values, with sources, are in the value sheet in [flight_costs_data_research.md](flight_costs_data_research.md).
 - Written as numbers. `OperatingCostRate` is removed in the same change.
+- `ProductionEndYear`: from section 6 of the research note. 12 types have no verified year and use `Period.From` + 5; they are listed there.
 - All 42 entries need values from a source, shown to the user before they go in. Cargo types get `CabinCrew` 0. The values were approved by the user 2026-12-10 (value sheet in flight_costs_data_research.md). Early long-range types have three to five on the flight deck (radio operator, flight engineer, navigator), which is what makes the field worth having.
 - The loader reads them with `GetProperty` (required): a missing value should fail loudly, not price an aircraft at zero.
 
@@ -315,7 +317,7 @@ Each is one commit, built and tested by the user before the next. Docs (`simulat
 | **1. Refactor only** (built; `cabinCrew` joins the input in phase 7) | `CostCategory`, breakdown, input, environment, `Calculate`. The flat 1,000 is returned as `Unitemised`, fuel as now. | Same save, same days: identical figures. |
 | **2. Statistics and save** (built) | Per-category storage, roll-ups, fifth row element. | Old save loads with the same totals; save and reload keeps them; January roll-up unchanged. |
 | **3. Statement rows** (built) | Finance and route pages show per category (mostly zero). | Totals equal the old two lines. |
-| **4. Aircraft data** | MTOW and crew for 42 aircraft (values approved first), model and loader, remove `OperatingCostRate`. | Game loads; spot-check values. No cost change. |
+| **4. Aircraft data** (built) | MTOW, crew and production end year for 42 aircraft (values approved first), model and loader, remove `OperatingCostRate`. | Game loads; spot-check values. No cost change. |
 | **5. Cost data and curves** | `CostData.json`, `CostModifiers`, `HistoricalCurve`, loaded into the environment; not charged yet. | Log the environment on a 1946 and a 1980 start. |
 | **6. Departure and passenger costs** | Airport, navigation, handling, catering. The flat charge stays, so this interim balance is not for playing. | One DC-3 leg by hand against the statement. |
 | **7. Crew and maintenance** | Flight crew, cabin crew, maintenance with its three factors. **Remove the flat charge.** | Old aircraft and out-of-production types cost more; a jet and a piston compared. |

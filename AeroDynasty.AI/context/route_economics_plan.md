@@ -27,7 +27,7 @@ Read from `GameTasks.CalculateRouteExecutions` / `ProcessRouteGroup` and `Route.
 - Within a cabin each **flight** gets a share by reputation only: `sqrt(overall² + cabin²)` (the player's overall is reduced by the outdated-technology drag). Twice the flights means twice the pull.
 - Each flight then keeps `min(1, (market rate / fare) ^ e)` of its share, where `e` is 2.0, 1.6 or 1.1 for a Domestic, Regional or International **route destination**. Fares below the market rate gain nothing.
 - Passengers are cut to whole numbers per flight (bug #58) and capped at the seats.
-- A flight costs a flat $1,000 plus fuel. `AircraftModel.OperatingCostRate` is 0 for all 42 aircraft and is never used. Owning an aircraft costs nothing.
+- A flight costs a flat $1,000 plus fuel. Owning an aircraft costs nothing.
 
 ## Part 1 - questions for the user
 
