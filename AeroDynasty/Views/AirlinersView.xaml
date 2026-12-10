@@ -60,9 +60,7 @@
                                 </Page:Wrapper.Style>
                                 <StackPanel>
                                     <Page:WrapperTitle Title="{Binding Name}"/>
-                                    <Menu:MenuButton Label="&#x2190; Manufacturers" HorizontalAlignment="Left" Margin="0,6"
-                                                     Command="{Binding DataContext.NavigateManufacturersCommand, RelativeSource={RelativeSource AncestorType=local:AirlinersView}}"/>
-                                    <TextBlock Text="{Binding Description}" Style="{StaticResource TableCellText}" TextWrapping="Wrap" Margin="0,2"/>
+                                    <TextBlock Text="{Binding Description}" Style="{StaticResource TableCellText}" TextWrapping="Wrap" Margin="0,8,0,2"/>
                                     <TextBlock Text="Founding date" Style="{StaticResource TableCellPrimary}" Margin="0,10,0,0"/>
                                     <TextBlock Text="{Binding FormattedFoundingDate}" Style="{StaticResource TableCellText}"/>
                                     <TextBlock Text="Country" Style="{StaticResource TableCellPrimary}" Margin="0,8,0,0"/>
