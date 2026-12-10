@@ -102,6 +102,9 @@ namespace AeroDynasty.Core.Utilities
                 // Only now do airports know whether they are open, which establishing a hub requires.
                 EstablishChosenHub(GameData.Instance.UserData.Airline, hub);
 
+                // Needs the player's airline and the active aircraft types, both known by now
+                new UsedMarketService().Refresh();
+
                 Console.WriteLine($"[NewGame] after InitializeNewGameModifiers: CurrentDate={GameState.Instance.CurrentDate:yyyy-MM-dd}, " +
                     $"{GameData.Instance.Airports.Count} airports, {GameData.Instance.Airports.Count(a => a.IsActive)} active, " +
                     $"{GameData.Instance.RouteDemands.Count} route demand entries.");
@@ -445,6 +448,8 @@ namespace AeroDynasty.Core.Utilities
                     }
 
                     RestoreHubs(data.GetProperty("Airlines"));
+
+                    new UsedMarketService().Refresh();
 
 #if DEBUG
                     Debug.WriteLine($"[SaveGameManager] LoadGame: done in {stopwatch.ElapsedMilliseconds} ms - {airliners.Count} airliners, {GameData.Instance.Routes.Count} routes.");

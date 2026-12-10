@@ -320,6 +320,15 @@ namespace AeroDynasty.Core.Utilities
         }
 
         /// <summary>
+        /// The used airliner market's month: listings are sold or expire and new ones appear. Monthly tasks
+        /// run off the UI thread, and the market's list is bound to screens, so the work is handed back to it.
+        /// </summary>
+        internal static async Task RefreshUsedMarket()
+        {
+            await System.Windows.Application.Current.Dispatcher.InvokeAsync(() => new UsedMarketService().Refresh());
+        }
+
+        /// <summary>
         /// Task to check on newly available aircraftmodels and airports
         /// Based on the _PeriodModel class
         /// </summary>

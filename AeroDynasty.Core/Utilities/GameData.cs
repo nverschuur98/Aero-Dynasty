@@ -934,6 +934,7 @@ namespace AeroDynasty.Core.Utilities
             GameState.Instance.RegisterMonthlyTask(GameTasks.CalculateInflation);
             GameState.Instance.RegisterMonthlyTask(GameTasks.CalculateRouteDemand);
             GameState.Instance.RegisterMonthlyTask(ResearchManager.ProcessMonthly);
+            GameState.Instance.RegisterMonthlyTask(GameTasks.RefreshUsedMarket);
         }
 
         // Public funcs
