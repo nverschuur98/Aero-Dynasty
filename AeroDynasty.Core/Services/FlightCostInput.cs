@@ -14,15 +14,22 @@ namespace AeroDynasty.Core.Services
         public AircraftModel Model { get; }
         public DateTime ProductionDate { get; }
 
+        /// <summary>
+        /// Cabin crew flying this leg. Not read from the model, so a service level can later add or
+        /// remove one.
+        /// </summary>
+        public int CabinCrew { get; }
+
         /// <summary>Passengers on board, all cabins together.</summary>
         public int Passengers { get; }
 
-        public FlightCostInput(double distance, TimeSpan flightDuration, AircraftModel model, DateTime productionDate, int passengers)
+        public FlightCostInput(double distance, TimeSpan flightDuration, AircraftModel model, DateTime productionDate, int cabinCrew, int passengers)
         {
             Distance = distance;
             FlightDuration = flightDuration;
             Model = model;
             ProductionDate = productionDate;
+            CabinCrew = cabinCrew;
             Passengers = passengers;
         }
     }

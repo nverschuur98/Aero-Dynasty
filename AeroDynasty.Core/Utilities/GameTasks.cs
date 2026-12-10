@@ -245,7 +245,7 @@ namespace AeroDynasty.Core.Utilities
                 Airliner airliner = leg.AssignedAirliner;
                 FlightCostBreakdown costs = _flightCosts.Calculate(
                     new FlightCostInput(route.Distance, leg.FlightDuration, airliner.Model, airliner.ProductionDate,
-                        classResults.Values.Sum(r => r.Passengers)),
+                        airliner.Model.CabinCrew, classResults.Values.Sum(r => r.Passengers)),
                     costEnvironment);
 
                 // Update this specific flight's own statistics - Route.RouteStatistics is now a

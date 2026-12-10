@@ -15,7 +15,7 @@ namespace AeroDynasty.Core.Enums
         PassengerHandling,
         Catering,
 
-        /// <summary>A cost that is not split up: the flat per-leg charge until the items above replace it.</summary>
+        /// <summary>A cost that is not split up: history from before costs were itemised. Nothing new is booked here.</summary>
         Unitemised,
 
         /// <summary>Storing an idle aircraft. Never part of a flight.</summary>
