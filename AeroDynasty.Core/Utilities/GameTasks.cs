@@ -20,23 +20,9 @@ namespace AeroDynasty.Core.Utilities
 {
     internal class GameTasks
     {
-        // Cabin-class demand cascade, used by CalculateRouteExecutions. High to low, never reverses -
-        // "first class might travel business, and even a lower percentage will travel in economy, the
-        // other way round won't exist." Referenced explicitly rather than relying on
-        // CabinClass's ordinal/reverse-iteration, so this stays correct even if that enum is reordered.
-        private static readonly CabinClass[] _cascadeOrder = { CabinClass.First, CabinClass.Business, CabinClass.PremiumEconomy, CabinClass.Economy };
-
-        // What fraction of a city pair's total daily demand wants each class before any cascading -
-        // loosely plausible, not derived from real data. Retune freely.
-        // internal (was private) so RouteMarketAnalysis can show "estimated demand per cabin" from the
-        // very same table the simulation uses, rather than keeping a second copy that could drift.
-        internal static readonly Dictionary<CabinClass, double> _classDemandShare = new Dictionary<CabinClass, double>
-        {
-            { CabinClass.Economy, 0.70 },
-            { CabinClass.PremiumEconomy, 0.15 },
-            { CabinClass.Business, 0.10 },
-            { CabinClass.First, 0.05 },
-        };
+        // Both stateless, so the parallel route groups can share them.
+        private static readonly IDemandAllocationEngine _demandEngine = new DemandAllocationEngine();
+        private static readonly IFlightCostService _flightCosts = new FlightCostService();
 
         internal static async Task TestTask()
         {
@@ -105,7 +91,7 @@ namespace AeroDynasty.Core.Utilities
 #endif
 
             // Get the current fuel price and current day
-            double currentFuelPrice = GameData.Instance.GlobalModifiers.CurrentFuelPrice.Amount;
+            Price currentFuelPrice = GameData.Instance.GlobalModifiers.CurrentFuelPrice;
             DateTime currentDate = GameState.Instance.CurrentDate;
             DayOfWeek currentDay = currentDate.DayOfWeek;
             List<RouteDemand> routeDemands = GameData.Instance.RouteDemands;
@@ -186,16 +172,16 @@ namespace AeroDynasty.Core.Utilities
         }
 
         /// <summary>
-        /// One (Origin, Destination) city-pair's worth of a day's simulation - the demand cascade
-        /// across all 4 cabin classes, then writing each leg's boarding results into its own
-        /// Statistics and queueing its balance for the owning airline (the caller books the cash, see
-        /// there). Extracted out of CalculateRouteExecutions
+        /// One (Origin, Destination) city-pair's worth of a day's simulation - dividing the demand
+        /// over its flights (see DemandAllocationEngine), then writing each leg's boarding results into
+        /// its own Statistics and queueing its balance for the owning airline (the caller books the
+        /// cash, see there). Extracted out of CalculateRouteExecutions
         /// so it can be handed to RunBatched as a plain per-item action instead of being written
         /// inline inside a Task.Run closure.
         /// </summary>
         private static void ProcessRouteGroup(
             IGrouping<(Airport Origin, Airport Destination), (Route Route, RouteSchedule Schedule, RouteLeg Leg)> group,
-            DayOfWeek currentDay, DateTime currentDate, double currentFuelPrice,
+            DayOfWeek currentDay, DateTime currentDate, Price currentFuelPrice,
             Dictionary<(Airport, Airport), RouteDemand> routeDemandLookup,
             ConcurrentQueue<(Airline Owner, Price Balance)> legBalances)
         {
@@ -216,76 +202,33 @@ namespace AeroDynasty.Core.Utilities
 
             List<(Route Route, RouteSchedule Schedule, RouteLeg Leg)> legs = group.ToList();
 
-            // Every leg's own per-class results, built up across the cascade below and only written
-            // to Statistics/cash once, after all 4 classes are resolved.
+            IReadOnlyList<IReadOnlyDictionary<CabinClass, int>> passengers =
+                _demandEngine.Allocate(totalDemand, legs.Select(l => BuildDemandOffer(l.Route, l.Leg)).ToList());
+
+            // Every leg's own per-class results, written to Statistics/cash below.
             Dictionary<RouteLeg, Dictionary<CabinClass, ClassBoardingResult>> classResultsByLeg =
-                legs.ToDictionary(l => l.Leg, l => new Dictionary<CabinClass, ClassBoardingResult>());
+                new Dictionary<RouteLeg, Dictionary<CabinClass, ClassBoardingResult>>();
 
-            // Cascade high to low: each class's own base share of the pool, plus whatever the class
-            // above it couldn't place (nobody offered it, or it was oversold), split proportionally
-            // (not winner-take-all) among this leg-group's competitors that actually offer the class -
-            // weighted by how strong each competitor's reputation is, specifically for this class as
-            // well as overall, so a carrier can't dominate a class purely on general prestige or vice
-            // versa.
-            double carryOver = 0;
-
-            foreach (CabinClass cabinClass in _cascadeOrder)
+            for (int i = 0; i < legs.Count; i++)
             {
-                double pool = totalDemand * _classDemandShare[cabinClass] + carryOver;
+                Route route = legs[i].Route;
+                RouteLeg leg = legs[i].Leg;
 
-                List<(Route Route, RouteSchedule Schedule, RouteLeg Leg)> eligible = legs
-                    .Where(l => l.Route.IsClassEnabled(cabinClass) && l.Leg.AssignedAirliner.GetSeats(cabinClass) > 0)
-                    .ToList();
-
-                if (eligible.Count == 0)
+                classResultsByLeg[leg] = passengers[i].ToDictionary(p => p.Key, p => new ClassBoardingResult
                 {
-                    // Nobody offers this class on this city pair today - the whole pool cascades down
-                    // rather than being lost, same as an oversold pool would.
-                    carryOver = pool;
-                    continue;
-                }
-
-                Dictionary<(Route, RouteSchedule, RouteLeg), double> scores = eligible.ToDictionary(l => l, l =>
-                {
-                    // Effective overall reputation is the earned value minus the "outdated technology"
-                    // drag (0 for AI airlines in v1 - see ResearchManager.GetOutdatedTechDrag), so
-                    // falling behind on expected-date research actually costs demand share here.
-                    double overall = Math.Max(0.0, l.Route.Owner.OverallReputation.Value - ResearchManager.GetOutdatedTechDrag(l.Route.Owner));
-                    double classReputation = l.Route.Owner.GetReputation(cabinClass).Value;
-                    return Math.Sqrt(overall * overall + classReputation * classReputation);
+                    Passengers = p.Value,
+                    AvailableSeats = leg.AssignedAirliner.GetSeats(p.Key),
+                    TicketIncome = p.Value * route.GetTicketPrice(p.Key),
+                    DemandMultiplier = route.GetDemandMultiplier(p.Key)
                 });
-                double totalScore = scores.Values.Sum();
-                double totalFilled = 0;
-
-                foreach (var eligibleLeg in eligible)
-                {
-                    int seats = eligibleLeg.Leg.AssignedAirliner.GetSeats(cabinClass);
-                    double share = totalScore > 0 ? pool * (scores[eligibleLeg] / totalScore) : 0;
-                    double priceAdjusted = share * eligibleLeg.Route.GetDemandMultiplier(cabinClass);
-                    int filled = (int)Math.Min(priceAdjusted, seats);
-
-                    totalFilled += filled;
-
-                    classResultsByLeg[eligibleLeg.Leg][cabinClass] = new ClassBoardingResult
-                    {
-                        Passengers = filled,
-                        AvailableSeats = seats,
-                        TicketIncome = filled * eligibleLeg.Route.GetTicketPrice(cabinClass),
-                        DemandMultiplier = eligibleLeg.Route.GetDemandMultiplier(cabinClass)
-                    };
-                }
-
-                // Unfilled/oversold demand within this class (either nobody eligible could take it
-                // all, or - after Economy - it's simply lost, same as before).
-                carryOver = pool - totalFilled;
             }
 
             foreach (var (route, schedule, leg) in legs)
             {
                 Dictionary<CabinClass, ClassBoardingResult> classResults = classResultsByLeg[leg];
 
-                Price fuelCosts = new Price(route.Distance * leg.AssignedAirliner.Model.FuelConsumptionRate * currentFuelPrice) * -1; // Costs
-                Price airlinerCosts = new Price(1000) * -1; // Costs
+                Price fuelCosts = _flightCosts.GetFuelCosts(route.Distance, leg.AssignedAirliner.Model, currentFuelPrice);
+                Price airlinerCosts = _flightCosts.GetAirlinerCosts();
 
                 // Update this specific flight's own statistics - Route.RouteStatistics is now a
                 // computed rollup of every ScheduledFlights entry's Statistics (see
@@ -306,6 +249,34 @@ namespace AeroDynasty.Core.Utilities
             }
         }
 
+
+        /// <summary>What this leg puts up for sale: every cabin its route offers and its airliner has seats for.</summary>
+        private static DemandOffer BuildDemandOffer(Route route, RouteLeg leg)
+        {
+            Dictionary<CabinClass, CabinDemandOffer> cabins = new Dictionary<CabinClass, CabinDemandOffer>();
+
+            // Effective overall reputation is the earned value minus the "outdated technology"
+            // drag (0 for AI airlines in v1 - see ResearchManager.GetOutdatedTechDrag), so
+            // falling behind on expected-date research actually costs demand share here.
+            double overall = Math.Max(0.0, route.Owner.OverallReputation.Value - ResearchManager.GetOutdatedTechDrag(route.Owner));
+
+            foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
+            {
+                int seats = leg.AssignedAirliner.GetSeats(cabinClass);
+
+                if (!route.IsClassEnabled(cabinClass) || seats <= 0)
+                    continue;
+
+                // Specific to this class as well as overall, so a carrier can't dominate a class
+                // purely on general prestige or vice versa.
+                double classReputation = route.Owner.GetReputation(cabinClass).Value;
+                double score = Math.Sqrt(overall * overall + classReputation * classReputation);
+
+                cabins[cabinClass] = new CabinDemandOffer(seats, score, route.GetDemandMultiplier(cabinClass));
+            }
+
+            return new DemandOffer(cabins);
+        }
 
         /// <summary>
         /// Task to calculate the daily fuel price

@@ -41,6 +41,7 @@ The actions an airline performs live here, so the player's screens and (later) c
 - Contract: a `Check...` method changes nothing and returns a readable problem or null; the action runs it itself, returns an `OperationResult` and does all or nothing. Nothing in a service reads `UserData.Airline`. UI thread only (bound `ObservableCollection`s).
 - App code must not edit `GameData.Routes`, `Route.ScheduledFlights` or `Route.AssignedAirliners` itself. The one exception is `CreateRouteViewModel`'s throwaway preview route. Save loading (`RouteConverter`) builds routes directly on purpose.
 - `IFleetService` / `FleetService`: models on sale, an airline's fleet, which airliners can join a route, weekly utilisation, buying aircraft. App code must not add to `GameData.Airliners` or take the money itself.
+- `IDemandAllocationEngine` / `DemandAllocationEngine` and `IFlightCostService` / `FlightCostService`: who boards which flight, and what a leg costs. Pure; the daily simulation uses them, and an estimate must use the same ones rather than copy the maths.
 
 ## Simulation rules
 - All simulation logic lives in Core (true, aside from the model-embedded logic noted above, which is still within Core).

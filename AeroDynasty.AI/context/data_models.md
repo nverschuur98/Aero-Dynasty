@@ -152,6 +152,8 @@ Contract and usage rules: [architecture.md](architecture.md#core-services-corese
 - `IFleetService` / `FleetService`: `GetModelsOnSale`, `GetFleet`, `GetAssignable`, `GetWeeklyUtilisation` (0 to 1), `CheckPurchase`/`Purchase`.
 - `OperationResult` / `OperationResult<T>`: `Success`, `Reason`, `Value`.
 - `CabinFare`: cabin, price, offered.
+- `IDemandAllocationEngine.Allocate(totalDemand, offers)`: passengers per `DemandOffer` per cabin. A `DemandOffer` is one flight; its `CabinDemandOffer`s hold seats, reputation score and price multiplier.
+- `IFlightCostService`: `GetFuelCosts`, `GetAirlinerCosts` (both negative `Price`s).
 
 ## TechnologyModels (`Models/TechnologyModels/`, added 2026-08-29)
 Data shapes for the Technology/Research subsystem. All *behaviour* (point accrual, unlock, effect application, outdated-tech drag, world inflation) lives in `ResearchManager` — see [simulation.md](simulation.md) and [technology.md](technology.md).

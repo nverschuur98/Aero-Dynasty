@@ -3,6 +3,7 @@ using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.AirportModels;
 using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Models.RouteModels;
+using AeroDynasty.Core.Services;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -322,7 +323,7 @@ namespace AeroDynasty.Core.Utilities
         /// </summary>
         public static double GetWeeklyBaseDemand(double weeklyTotalDemand, CabinClass cabinClass)
         {
-            return weeklyTotalDemand * GameTasks._classDemandShare[cabinClass];
+            return weeklyTotalDemand * DemandAllocationEngine._classDemandShare[cabinClass];
         }
 
         /// <summary>Compares total seats (everyone's) with demand; see the ratio constants.</summary>

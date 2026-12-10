@@ -1,7 +1,7 @@
 ---
 title: Route economics - price competition and profit estimate (hand-off plan)
 scope: AeroDynasty.Core (simulation), later the price popup and create-route page
-status: ANSWERED 2026-12-10 (see Answers), no code yet. Waiting for core_operations_plan.md phase 4 (phases 0 to 3 are committed); step 3 also waits for a cost redesign.
+status: ANSWERED 2026-12-10 (see Answers), step 1 committed 2026-12-10, not yet built or tested. Step 2 is next, after the user has checked step 1; step 3 waits for a cost redesign.
 ---
 
 ## Instructions for the agent
