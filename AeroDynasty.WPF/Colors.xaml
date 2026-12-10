@@ -147,6 +147,14 @@
     <SolidColorBrush x:Key="ChartBrush9" Color="{StaticResource ChartColor9}" />
     <Color x:Key="ChartColor10">#CF5994</Color>
     <SolidColorBrush x:Key="ChartBrush10" Color="{StaticResource ChartColor10}" />
+    <!-- Three extra hues outside the evenly spaced ten (two pale, one brown), added when the flight costs
+         needed one colour per category (cabin crew, navigation fees, catering). -->
+    <Color x:Key="ChartColor11">#A9C4F0</Color>
+    <SolidColorBrush x:Key="ChartBrush11" Color="{StaticResource ChartColor11}" />
+    <Color x:Key="ChartColor12">#A0775A</Color>
+    <SolidColorBrush x:Key="ChartBrush12" Color="{StaticResource ChartColor12}" />
+    <Color x:Key="ChartColor13">#F0A9C9</Color>
+    <SolidColorBrush x:Key="ChartBrush13" Color="{StaticResource ChartColor13}" />
 
     <!-- Radial Gradient Background using Primary and Secondary Colors -->
     <RadialGradientBrush x:Key="BackgroundGradient" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">

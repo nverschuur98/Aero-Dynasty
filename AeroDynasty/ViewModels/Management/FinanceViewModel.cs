@@ -4,7 +4,6 @@ using System.Linq;
 using System.Windows.Input;
 using AeroDynasty.Core.Enums;
 using AeroDynasty.Core.Models.AirlineModels;
-using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.Core;
 using AeroDynasty.Core.Models.RouteModels;
 using AeroDynasty.Core.Services;
@@ -16,7 +15,7 @@ namespace AeroDynasty.ViewModels.Management
 {
     /// <summary>
     /// The airline-wide income statement, laid out for a StatementTable. Flight lines (ticket income by
-    /// class, airliner costs by aircraft type, fuel costs, route result) are the date-matched aggregate of
+    /// class, flight costs by category, route result) are the date-matched aggregate of
     /// every owned route's <see cref="RouteStatistics"/>; company lines come from
     /// <see cref="AirlineFinances"/> (only Research is real in v1 - the rest are folded into one
     /// "not tracked yet" row). Monthly columns: YTD | This month | last month | 2 months back ... 12 months
@@ -27,8 +26,8 @@ namespace AeroDynasty.ViewModels.Management
     {
         private readonly IRouteService _routeService = new RouteService();
 
-        // How many company lines the plan has that nothing records yet (staff, loans, leasing, marketing, overhead, landing fees).
-        private const int UntrackedCompanyLines = 6;
+        // How many company lines the plan has that nothing records yet (staff, loans, leasing, marketing, overhead).
+        private const int UntrackedCompanyLines = 5;
 
         private bool _isCompactNumbers;
 
@@ -111,16 +110,15 @@ namespace AeroDynasty.ViewModels.Management
             Airline player = GameData.Instance.UserData.Airline;
             bool compact = _isCompactNumbers;
 
-            List<Route> routes = _routeService.GetRoutes(player).ToList();
             RouteStatistics agg = _routeService.GetNetworkStatistics(player);
 
             HistorySeries research = player?.Finances[AirlineFinances.ResearchCosts] ?? new HistorySeries();
 
-            // "layout" turns any statistics object (the whole airline, one aircraft type) into one period per
-            // column; the research spend is laid out against the same columns.
+            // One period of the airline's statistics per column; the research spend is laid out against the
+            // same columns.
             List<StatementColumn> columns;
             List<string> titles;
-            Func<RouteStatistics, List<RouteStatisticsPeriod>> layout;
+            List<RouteStatisticsPeriod> periods;
             List<Price> researchCosts;
 
             if (_isYearly)
@@ -131,7 +129,7 @@ namespace AeroDynasty.ViewModels.Management
                 var set = StatementBuilder.Yearly(years);
                 columns = set.Columns;
                 titles = set.Titles;
-                layout = stats => StatementBuilder.PeriodsByYear(stats, years);
+                periods = StatementBuilder.PeriodsByYear(agg, years);
 
                 researchCosts = new List<Price> { new Price(research.LifetimeTotal), new Price(research.Ytd) };
                 researchCosts.AddRange(years.Select(y => new Price(research.ValueForYear(y))));
@@ -150,14 +148,13 @@ namespace AeroDynasty.ViewModels.Management
                 var set = StatementBuilder.Monthly(months.Select(m => m.Date).ToList());
                 columns = set.Columns;
                 titles = set.Titles;
-                layout = stats => StatementBuilder.PeriodsLike(stats, months);
+                periods = StatementBuilder.PeriodsLike(agg, months);
 
                 researchCosts = new List<Price> { new Price(research.Ytd), new Price(research.CurrentMonth) };
                 researchCosts.AddRange(months.Select(m => new Price(research.ValueForMonth(m.Date))));
             }
 
             TableColumns = columns;
-            List<RouteStatisticsPeriod> periods = layout(agg);
 
             // Trend lines run over the 12 completed months, so only the monthly view has them.
             bool trend = !_isYearly;
@@ -175,9 +172,7 @@ namespace AeroDynasty.ViewModels.Management
                     periods.Select(p => p.ByClass[c].TicketIncome).ToList(), compact, swatch: StatementBuilder.ClassSwatch(c)));
             }
 
-            rows.AddRange(BuildAirlinerCostRows(player, routes, layout, periods, titles, compact, trend));
-
-            rows.Add(StatementBuilder.MoneyRow(StatementRowKind.Line, "Fuel costs", titles, periods.Select(p => p.FuelCosts).ToList(), compact, withTrend: trend));
+            rows.AddRange(StatementBuilder.FlightCostRows(titles, periods, compact, trend));
             rows.Add(StatementBuilder.MoneyRow(StatementRowKind.Subtotal, "Route result", titles, periods.Select(p => p.Balance).ToList(), compact, withTrend: trend));
 
             rows.Add(StatementBuilder.Section("Company"));
@@ -203,43 +198,6 @@ namespace AeroDynasty.ViewModels.Management
             rows.Add(StatementBuilder.PercentRow(StatementRowKind.Ratio, "Margin", titles, margin, withBar: false));
 
             FinancialTableRows = rows;
-        }
-
-        /// <summary>
-        /// "Airliner costs" as a foldable parent with one child per aircraft type, each showing how many of
-        /// that type the airline owns (per-airliner detail belongs on the maintenance screen, where age can
-        /// be read against cost). Costs come from the schedules' own statistics, so the children add up to
-        /// the parent. With no scheduled airliner it is just a plain line.
-        /// </summary>
-        private static IEnumerable<StatementRow> BuildAirlinerCostRows(Airline player, List<Route> routes,
-            Func<RouteStatistics, List<RouteStatisticsPeriod>> layout, List<RouteStatisticsPeriod> periods,
-            List<string> titles, bool compact, bool trend)
-        {
-            List<Price> all = periods.Select(p => p.AirlinerCosts).ToList();
-
-            var byModel = routes
-                .SelectMany(r => r.ScheduledFlights)
-                .Where(s => s.AssignedAirliner != null)
-                .GroupBy(s => s.AssignedAirliner.Model)
-                .OrderBy(g => g.Key.Name)
-                .ToList();
-
-            if (byModel.Count == 0)
-            {
-                yield return StatementBuilder.MoneyRow(StatementRowKind.Line, "Airliner costs", titles, all, compact, withTrend: trend);
-                yield break;
-            }
-
-            yield return StatementBuilder.MoneyRow(StatementRowKind.Parent, "Airliner costs", titles, all, compact, withTrend: trend);
-
-            foreach (var group in byModel)
-            {
-                RouteStatistics stats = RouteStatistics.Aggregate(group.Select(s => s.Statistics));
-                List<Price> values = layout(stats).Select(p => p.AirlinerCosts).ToList();
-
-                int owned = GameData.Instance.Airliners.Count(a => a.Owner == player && a.Model == group.Key);
-                yield return StatementBuilder.MoneyRow(StatementRowKind.Child, group.Key.Name, titles, values, compact, count: "×" + owned);
-            }
         }
     }
 }

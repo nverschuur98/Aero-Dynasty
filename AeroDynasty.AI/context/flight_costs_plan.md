@@ -1,7 +1,7 @@
 ---
 title: Flight cost system - implementation plan
 scope: AeroDynasty.Core (costs, statistics, save, difficulty), AeroDynasty.Core/Assets, small App changes (statements, New Game wizard)
-status: PROPOSAL, written 2026-12-10. Phases 0 to 2 built 2026-12-10 (not yet tested by the user). D1 decided (see part 0); D2 to D5 are open, ask them before the phase that needs them.
+status: PROPOSAL, written 2026-12-10. Phases 0 to 3 built 2026-12-10 (not yet tested by the user). D1 decided (see part 0); D2 to D5 are open, ask them before the phase that needs them.
 ---
 
 # Flight cost system
@@ -284,14 +284,14 @@ What does change for a loaded game: its running costs. A save that was profitabl
 |---|---|
 | `RouteStatisticsPeriod`, `RouteStatistics`, `RouteSchedule.Statistics` | per-category storage and roll-ups (part 4) |
 | `StatementBuilder.Sum` | sum every category (it copies only the two today) |
-| `FinanceViewModel` | one line per category under a "Flight costs" parent, replacing "Airliner costs" and "Fuel costs"; keep the per-aircraft-type view available |
+| `FinanceViewModel` | one line per category under a "Flight costs" parent, replacing "Airliner costs" and "Fuel costs". **Decided by the user 2026-12-10:** the per-aircraft-type view is dropped |
 | `FinanceViewModel`, Company section | "Fleet storage" line; **net result and company-cost total must include it** (today they add only research); adjust `UntrackedCompanyLines` if one of those placeholders was meant for this |
-| `RouteViewModel` | the same lines in the route statement; chart series and donut slices per category, or grouped (fuel / crew / maintenance / fees / passenger) if eight is unreadable |
+| `RouteViewModel` | the same lines in the route statement (the per-airliner view is dropped too); chart series and donut slices per category (**decided by the user 2026-12-10**, not grouped) |
 | `Balance`, `Margin`, 30-day estimate, overview chart | no change; they use the totals |
 
 `Unitemised` is shown as "Other (before itemised costs)" and only when it is not zero.
 
-Statement layout is a UI change to an existing screen: show the user the row list before phase 3. A per-airliner cost view (age against maintenance) is a later maintenance screen, not part of this.
+The row list was shown to the user and chosen before phase 3. A per-airliner cost view (age against maintenance) is a later maintenance screen, not part of this.
 
 ### Preservation cost: where it goes
 
@@ -314,7 +314,7 @@ Each is one commit, built and tested by the user before the next. Docs (`simulat
 | **0. Prerequisites** (built) | Fix #59 (month tracking). Fix #60 per D1, all money indexed. | Load a mid-year save, run a day: no extra research charge. New 1990 game: fares match a long-played game's order of magnitude. |
 | **1. Refactor only** (built; `cabinCrew` joins the input in phase 7) | `CostCategory`, breakdown, input, environment, `Calculate`. The flat 1,000 is returned as `Unitemised`, fuel as now. | Same save, same days: identical figures. |
 | **2. Statistics and save** (built) | Per-category storage, roll-ups, fifth row element. | Old save loads with the same totals; save and reload keeps them; January roll-up unchanged. |
-| **3. Statement rows** | Finance and route pages show per category (mostly zero). | Totals equal the old two lines. |
+| **3. Statement rows** (built) | Finance and route pages show per category (mostly zero). | Totals equal the old two lines. |
 | **4. Aircraft data** | MTOW and crew for 42 aircraft (values approved first), model and loader, remove `OperatingCostRate`. | Game loads; spot-check values. No cost change. |
 | **5. Cost data and curves** | `CostData.json`, `CostModifiers`, `HistoricalCurve`, loaded into the environment; not charged yet. | Log the environment on a 1946 and a 1980 start. |
 | **6. Departure and passenger costs** | Airport, navigation, handling, catering. The flat charge stays, so this interim balance is not for playing. | One DC-3 leg by hand against the statement. |

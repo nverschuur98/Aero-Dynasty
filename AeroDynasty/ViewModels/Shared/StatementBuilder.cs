@@ -88,8 +88,7 @@ namespace AeroDynasty.ViewModels.Shared
 
         /// <summary>
         /// [YTD, current month, the given months] of a statistics object, matching months by date; a month
-        /// the object has no record of counts as an empty period. Lets a sub-group (one aircraft type, one
-        /// airliner) be laid out against the same columns as the whole.
+        /// the object has no record of counts as an empty period.
         /// </summary>
         public static List<RouteStatisticsPeriod> PeriodsLike(RouteStatistics stats, IReadOnlyList<RouteStatisticsPeriod> monthsNewestFirst)
         {
@@ -165,6 +164,55 @@ namespace AeroDynasty.ViewModels.Shared
             }
 
             return total;
+        }
+
+        // ---- Flight costs ----
+
+        /// <summary>
+        /// The cost categories a flight can have, in statement order. Preservation is left out on purpose:
+        /// storing an idle aircraft is not a flight cost and is never booked on a route.
+        /// </summary>
+        private static readonly CostCategory[] _flightCostCategories =
+        {
+            CostCategory.Fuel, CostCategory.FlightCrew, CostCategory.CabinCrew, CostCategory.Maintenance,
+            CostCategory.AirportFees, CostCategory.NavigationFees, CostCategory.PassengerHandling,
+            CostCategory.Catering, CostCategory.Unitemised
+        };
+
+        /// <summary>
+        /// The categories worth a line (or a chart series) for the given periods. Every real category is
+        /// always shown, even at zero; Unitemised only when one of the periods holds an amount.
+        /// </summary>
+        public static IEnumerable<CostCategory> ShownCostCategories(IReadOnlyList<RouteStatisticsPeriod> periods) =>
+            _flightCostCategories.Where(c => c != CostCategory.Unitemised || periods.Any(p => p.GetCost(c).Amount != 0));
+
+        /// <summary>
+        /// "Flight costs" as a foldable parent with one child per cost category. The parent is the period's
+        /// own cost total (what its Balance uses), so the statement adds up even if a category were missed.
+        /// </summary>
+        public static IEnumerable<StatementRow> FlightCostRows(IReadOnlyList<string> titles,
+            IReadOnlyList<RouteStatisticsPeriod> periods, bool compact, bool withTrend = false)
+        {
+            yield return MoneyRow(StatementRowKind.Parent, "Flight costs", titles,
+                periods.Select(p => p.AirlinerCosts + p.FuelCosts).ToList(), compact, withTrend: withTrend);
+
+            foreach (CostCategory category in ShownCostCategories(periods))
+                yield return MoneyRow(StatementRowKind.Child, CostLabel(category), titles,
+                    periods.Select(p => p.GetCost(category)).ToList(), compact, swatch: CostSwatch(category), withTrend: withTrend);
+        }
+
+        public static string CostLabel(CostCategory category)
+        {
+            switch (category)
+            {
+                case CostCategory.FlightCrew: return "Flight crew";
+                case CostCategory.CabinCrew: return "Cabin crew";
+                case CostCategory.AirportFees: return "Airport fees";
+                case CostCategory.NavigationFees: return "Navigation fees";
+                case CostCategory.PassengerHandling: return "Passenger handling";
+                case CostCategory.Unitemised: return "Other (before itemised costs)";
+                default: return category.ToString();
+            }
         }
 
         // ---- Rows ----
@@ -283,6 +331,26 @@ namespace AeroDynasty.ViewModels.Shared
             }
 
             return Application.Current?.Resources[key] as Brush;
+        }
+
+        /// <summary>
+        /// The colour a cost category has in the statements and on the route page's trend chart and donut.
+        /// None of them is a cabin class's colour or the Balance line's.
+        /// </summary>
+        public static Brush CostSwatch(CostCategory category)
+        {
+            switch (category)
+            {
+                case CostCategory.Fuel: return ThemeBrushes.Get("ChartBrush10");
+                case CostCategory.FlightCrew: return ThemeBrushes.Get("ChartBrush7");
+                case CostCategory.CabinCrew: return ThemeBrushes.Get("ChartBrush11");
+                case CostCategory.Maintenance: return ThemeBrushes.Get("ChartBrush2");
+                case CostCategory.AirportFees: return ThemeBrushes.Get("ChartBrush3");
+                case CostCategory.NavigationFees: return ThemeBrushes.Get("ChartBrush12");
+                case CostCategory.PassengerHandling: return ThemeBrushes.Get("ChartBrush9");
+                case CostCategory.Catering: return ThemeBrushes.Get("ChartBrush13");
+                default: return ThemeBrushes.Get("LightAccentColorD40");
+            }
         }
 
         public static string ClassLabel(CabinClass cabinClass) =>

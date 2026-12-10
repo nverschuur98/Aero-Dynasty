@@ -135,6 +135,8 @@ Entries are numbered in the rough order they were found; numbering is stable onc
 
 64. **Found 2026-12-10 while refactoring flight costs (read from source, not reproduced).** The daily tasks start together, so on a day with enough route groups to run in parallel, `CalculateFuelPrice` changes `CurrentFuelPrice.Amount` while `CalculateRouteExecutions` is still reading it: flights of one day could pay different fuel prices. **Costs fixed 2026-12-10** (`CostEnvironment` copies the price at the start of the day). **Still open:** `Route.GetTargetTicketPrice`, called from the same groups, reads the live price.
 
+65. ~~**Route page donut labelled all ticket income "Ticket Income (Economy)"** (`RouteViewModel.BuildFinancialDonutSlices`): the slice holds every cabin class's income.~~ **Fixed 2026-12-10**, relabelled "Ticket Income" (found and fixed while adding the per-category cost slices).
+
 ## Pending / easy to lose track of (not bugs)
 
 - **`AirportData.json` `HistoricalAccurate` flag — JSON-only, deliberately not wired.** Optional top-level `"HistoricalAccurate": true` marks an entry whose history (dates, name changes, runway timeline, size) has been fact-checked against real sources (vs. the approximate bulk seed data). Author-side filter only — nothing reads it, no `Airport` property, no game behaviour. Absent ⇒ unverified. Wiring it (model + `TryGetProperty` loader read + a UI filter) is proposal-gated; **don't** use `GetProperty` for it (throws on the ~4650 entries without the key). See [data_models.md](data_models.md)'s Airport section.

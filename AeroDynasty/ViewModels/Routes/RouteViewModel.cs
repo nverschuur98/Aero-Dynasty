@@ -238,46 +238,12 @@ namespace AeroDynasty.ViewModels.Routes
             rows.AddRange(BuildEnabledClassRows(c => StatementBuilder.MoneyRow(StatementRowKind.Child, FormatClassLabel(c), _tableTitles,
                 periods.Select(p => p.ByClass[c].TicketIncome).ToList(), _compactTables, swatch: StatementBuilder.ClassSwatch(c))));
 
-            rows.AddRange(BuildAirlinerCostRows(periods));
+            rows.AddRange(StatementBuilder.FlightCostRows(_tableTitles, periods, _compactTables));
 
-            rows.Add(StatementBuilder.MoneyRow(StatementRowKind.Line, "Fuel costs", _tableTitles, periods.Select(p => p.FuelCosts).ToList(), _compactTables));
             rows.Add(StatementBuilder.MoneyRow(StatementRowKind.Total, "Balance", _tableTitles, periods.Select(p => p.Balance).ToList(), _compactTables));
             rows.Add(StatementBuilder.PercentRow(StatementRowKind.Ratio, "Margin", _tableTitles, periods.Select(p => p.Margin).ToList(), withBar: false));
 
             return rows;
-        }
-
-        /// <summary>
-        /// "Airliner costs" as a foldable parent with one child per airliner flying this route (model and
-        /// registration), each from its own schedules' statistics so the children add up to the parent.
-        /// With no airliner scheduled it is a plain line.
-        /// </summary>
-        private IEnumerable<StatementRow> BuildAirlinerCostRows(List<RouteStatisticsPeriod> periods)
-        {
-            List<Price> all = periods.Select(p => p.AirlinerCosts).ToList();
-
-            var byAirliner = Route.ScheduledFlights
-                .Where(s => s.AssignedAirliner != null)
-                .GroupBy(s => s.AssignedAirliner)
-                .OrderBy(g => g.Key.Registration.ReturnValue)
-                .ToList();
-
-            if (byAirliner.Count == 0)
-            {
-                yield return StatementBuilder.MoneyRow(StatementRowKind.Line, "Airliner costs", _tableTitles, all, _compactTables);
-                yield break;
-            }
-
-            yield return StatementBuilder.MoneyRow(StatementRowKind.Parent, "Airliner costs", _tableTitles, all, _compactTables);
-
-            foreach (var group in byAirliner)
-            {
-                RouteStatistics stats = RouteStatistics.Aggregate(group.Select(s => s.Statistics));
-                List<Price> values = StatementBuilder.PeriodsLike(stats, _tableMonths).Select(p => p.AirlinerCosts).ToList();
-                string label = $"{group.Key.Model.Name} · {group.Key.Registration.ReturnValue}";
-
-                yield return StatementBuilder.MoneyRow(StatementRowKind.Child, label, _tableTitles, values, _compactTables);
-            }
         }
 
         /// <summary>
@@ -347,8 +313,11 @@ namespace AeroDynasty.ViewModels.Routes
 
             series.AddRange(BuildEnabledClassSeries("Ticket Income", cabinClass => _months.Select(m => (m.Date, m.ByClass[cabinClass].TicketIncome.Amount)).ToList()));
 
-            series.Add(new TrendSeries("Airliner Costs", GetBrush("ChartBrush7"), _months.Select(m => (m.Date, m.AirlinerCosts.Amount)).ToList(), isVisible: false));
-            series.Add(new TrendSeries("Fuel Costs", GetBrush("ChartBrush10"), _months.Select(m => (m.Date, m.FuelCosts.Amount)).ToList(), isVisible: false));
+            foreach (CostCategory category in StatementBuilder.ShownCostCategories(_months))
+            {
+                series.Add(new TrendSeries(StatementBuilder.CostLabel(category), StatementBuilder.CostSwatch(category),
+                    _months.Select(m => (m.Date, m.GetCost(category).Amount)).ToList(), isVisible: false));
+            }
 
             return series;
         }
@@ -428,12 +397,16 @@ namespace AeroDynasty.ViewModels.Routes
 
         private List<DonutSlice> BuildFinancialDonutSlices()
         {
-            return new List<DonutSlice>
+            List<DonutSlice> slices = new List<DonutSlice>
             {
-                new DonutSlice("Ticket Income (Economy)", _last12MonthsPeriod.TicketIncome.Amount, GetBrush("IncomeBrush")),
-                new DonutSlice("Airliner Costs", Math.Abs(_last12MonthsPeriod.AirlinerCosts.Amount), GetBrush("ExpenseBrush")),
-                new DonutSlice("Fuel Costs", Math.Abs(_last12MonthsPeriod.FuelCosts.Amount), GetBrush("ExpenseColorD10")),
+                new DonutSlice("Ticket Income", _last12MonthsPeriod.TicketIncome.Amount, GetBrush("IncomeBrush"))
             };
+
+            // One slice per cost category; the chart itself leaves out the ones that are zero.
+            slices.AddRange(StatementBuilder.ShownCostCategories(new[] { _last12MonthsPeriod })
+                .Select(c => new DonutSlice(StatementBuilder.CostLabel(c), Math.Abs(_last12MonthsPeriod.GetCost(c).Amount), StatementBuilder.CostSwatch(c))));
+
+            return slices;
         }
 
         /// <summary>
