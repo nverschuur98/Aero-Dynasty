@@ -131,6 +131,8 @@
       <DependentUpon>PopupFooter.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\Shared\BarSegment.cs" />
+    <Compile Include="Views\Shared\CabinMap.cs" />
+    <Compile Include="Views\Shared\CabinMapSection.cs" />
     <Compile Include="Views\Shared\StatementEnums.cs" />
     <Compile Include="Views\Shared\StatementCell.cs" />
     <Compile Include="Views\Shared\StatementRow.cs" />
