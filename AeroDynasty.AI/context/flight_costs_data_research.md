@@ -8,7 +8,7 @@ status: RESEARCH 2026-12-10. No code or JSON changed. Needs user review before a
 
 Data for [flight_costs_plan.md](flight_costs_plan.md), which was written in a parallel session while this research ran. The plan fixes the design (eight categories, base amounts in **1946 dollars**, curves relative to **1946**, `MaximumTakeoffWeight` / `FlightCrew` / `MinCabinCrew` per aircraft). This document supplies sourced values and a check on the plan's estimates; section 8b converts the findings into the plan's terms. Today a leg costs fuel plus a flat $1,000 in 1946 money, indexed to inflation.
 
-**Two things block the plan's phase 4 and 8:** MTOW for the DC-7 and Viscount 700 has no source (section 3), and the plan's rates are far above the historical ones (section 8b).
+**Start with the value sheet below.** Open for phase 8: the plan's rates are far above the historical ones (section 8b).
 
 ## How to read this
 
@@ -22,6 +22,55 @@ Data for [flight_costs_plan.md](flight_costs_plan.md), which was written in a pa
 For modifiers and rates: **F** = historical fact from a source, **D** = estimate derived from facts (arithmetic shown), **G** = game balancing recommendation.
 
 Aircraft figures come from English Wikipedia (one secondary source per value, not cross-checked), so "High" means "the page says this", not "certified". The FAA type certificate data sheets would be the primary source for US types; they were not consulted. Report text for [C1], [C2], [C3] was extracted from PDF; [C2] and [C3] are scans, so their tables carry OCR risk.
+
+## Value sheet (for approval)
+
+Crew counts are **period airline practice** (decided by the user 2026-12-10). One number per aircraft for typical service. No mark = from a source for this type; \* = derived (another variant, or total crew minus cockpit crew); ? = estimate.
+
+| # | Aircraft | MTOW kg | Flight crew | Cabin crew |
+|---|---|---|---|---|
+| 1 | Boeing 377 | 67132 | 4 | 3 |
+| 2 | Boeing 314 | 38102 | 8 | 2 |
+| 3 | Boeing 307 | 20412 | 3 | 2 |
+| 4 | Boeing 247 | 6192 | 2 | 1 |
+| 5 | DC-3 | 11431 | 2 | 1? |
+| 6 | DC-3C | 11431? | 2? | 1? |
+| 7 | DC-3T (cargo) | 14061? | 2? | 0 |
+| 8 | DC-4 (C-54) | 33112\* | 4 | 2? |
+| 9 | DC-4-1009 | 33112 | 4 | 2? |
+| 10 | DC-6A (cargo) | 48625 | 3 | 0 |
+| 11 | DC-6B | 48534 | 3 | 4? |
+| 12 | DC-6C | 48625? | 3 | 4? |
+| 13 | DC-2 | 8419 | 2 | 1\* |
+| 14 | DC-1 | 7938 | 2 | 1 |
+| 15 | DC-5 | 9072 | 2\* | 1\* |
+| 16 | DC-6 | 44090 | 3 | 3? |
+| 17 | Super DC-3 | 14061\* | 2? | 1? |
+| 18 | DC-7 | 55430 | 3 | 4\* |
+| 19 | L-10 Electra | 4581 | 2 | 0? |
+| 20 | L-12 Electra Junior | 3924 | 2 | 0? |
+| 21 | L-049 Constellation | 39122 | 4 | 3 |
+| 22 | L-1049 Super Constellation | 54431 | 5 | 4? |
+| 23 | Lodestar | 9525\* | 2\* | 1\* |
+| 24 | C-46 (cargo) | 20412 | 2? | 0 |
+| 25 | CV-340 | 21320 | 2 | 2 |
+| 26 | CV-440 | 22544 | 2 | 2\* |
+| 27 | Avro York | 29484 | 4 | 1\* |
+| 28 | Viking 1B | 15422 | 3 | 1? |
+| 29 | Viscount 700 | 27216\* | 2 | 2? |
+| 30 | Bristol 170 (cargo) | 19958 | 2 | 0 |
+| 31 | Britannia | 83915 | 4? | 4\* |
+| 32 | Fokker F.XII | 7251 | 2 | 1? |
+| 33 | Fokker F27 | 19773 | 2 | 2? |
+| 34 | Ju 52/3m | 10500\* | 2 | 1\* |
+| 35 | SM.95 | 21655 | 4\* | 1\* |
+| 36 | Languedoc | 20577 | 4\* | 1\* |
+| 37 | Caravelle | 43500 | 3 | 3\* |
+| 38 | Br.763 | 50000 | 3 | 4? |
+| 39 | Hermes IV | 37195 | 5 | 3\* |
+| 40 | Sandringham | 27216 | 4? | 2\* |
+| 41 | Il-14 | 18000 | 4 | 1 |
+| 42 | Tu-104 | 78100\* | 5 | 3\* |
 
 ## 1. Existing relevant data in the repository
 
@@ -119,18 +168,18 @@ kg. "Gross weight" on a page is taken as MTOW. Source column refers to section 9
 | 15 | DC-5 | 9072 | variant not named | High | W12 |
 | 16 | DC-6 | 44090 | DC-6-1159, 97,200 lb | High | W11 |
 | 17 | Super DC-3 | 14061 | R4D-8 (naval conversion) | Medium | W13 |
-| 18 | DC-7 | **NV** | the page gives only the DC-7C (64864), a heavier, longer-range variant. Recollection of about 55400 for the first DC-7 is unsourced; do not enter it without a source | NV | W14 |
+| 18 | DC-7 | 55430 | first DC-7 | High | D1 |
 | 19 | L-10 | 4581 | 10A | Medium | W15 |
 | 20 | L-12 | 3924 | 12A | Medium | W16 |
 | 21 | L-049 | 39122 | L-049 | High | W17 |
 | 22 | L-1049 | 54431 | L-1049C | High | W18 |
 | 23 | Lodestar | 9525 | military C-60A | Medium | W19 |
 | 24 | C-46 | 20412 | C-46A; overload 22500 | Medium | W20 |
-| 25 | CV-340 | 21300 | not stated; set between CV-240 (about 19300) and CV-440 | Low | W21 |
+| 25 | CV-340 | 21320 | article's general table (CV-340 to 640) | High | D3 |
 | 26 | CV-440 | 22544 | 49,700 lb | High | W21 |
 | 27 | York | 29484 | variant not named | Medium | W22 |
 | 28 | Viking 1B | 15422 | 1B | Medium | W23 |
-| 29 | Viscount 700 | **NV** | only the larger Type 810 is given (30617), usable as an upper bound | NV | W24 |
+| 29 | Viscount 700 | 27216 | V.724; V.701 is 24000, V.745 29256 | Medium | D2 |
 | 30 | Bristol 170 | 19958 | "all marks" | Medium | W25 |
 | 31 | Britannia | 83915 | Series 310 | High | W26 |
 | 32 | F.XII | 7251 | only weight given | High | W27 |
@@ -154,7 +203,7 @@ Cockpit crew only (pilots, flight engineer, navigator, radio officer). "Proposed
 | # | Aircraft | Proposed | What the source says | Confidence |
 |---|---|---|---|---|
 | 1 | B377 | 4 | captain, first officer, engineer, navigator | High |
-| 2 | B314 | 5 | "10 to 16" total crew; cockpit split is my assumption | Low |
+| 2 | B314 | 8 | normal crew of 10, two of them stewards | High |
 | 3 | B307 | 3 | 2 pilots + engineer; navigator optional | High |
 | 4 | B247 | 2 | pilot and copilot (plus a steward) | High |
 | 5 | DC-3 | 2 | "two" | High |
@@ -167,7 +216,7 @@ Cockpit crew only (pilots, flight engineer, navigator, radio officer). "Proposed
 | 12 | DC-6C | 3 | same | Medium |
 | 13 | DC-2 | 2 | "two-three" (probably includes a steward) | Medium |
 | 14 | DC-1 | 2 | "2 pilots" | High |
-| 15 | DC-5 | 2 | "Crew: 3", assumed to include a steward | Low |
+| 15 | DC-5 | 2 | 3 in total, one assumed steward | Medium |
 | 16 | DC-6 | 3 | "three to four"; engineer by rule | Medium |
 | 17 | Super DC-3 | 2 | page gives 4 for the naval version; civil assumed 2 | Low |
 | 18 | DC-7 | 3 | DC-7C has 5; domestic DC-7 assumed 3 | Low |
@@ -175,47 +224,38 @@ Cockpit crew only (pilots, flight engineer, navigator, radio officer). "Proposed
 | 20 | L-12 | 2 | "2" | Medium |
 | 21 | L-049 | 4 | "4 Pilots and 2 to 4 Flight Attendants" | High |
 | 22 | L-1049 | 5 | pilot, copilot, navigator, engineer, radio | High |
-| 23 | Lodestar | 2 | "3", assumed to include a steward | Low |
+| 23 | Lodestar | 2 | 3 in total, one assumed steward | Medium |
 | 24 | C-46 | 2 | "4 or 5" military; civil assumed 2 | Low |
-| 25 | CV-340 | 2 | CV-240: "two and three flight deck crew" | Medium |
+| 25 | CV-340 | 2 | "2 pilots, 2 flight attendants" | High |
 | 26 | CV-440 | 2 | same | Medium |
 | 27 | York | 4 | 2 pilots, navigator, wireless operator (+ steward) | Medium |
-| 28 | Viking | 3 | not stated; 2 pilots + radio assumed | Low |
+| 28 | Viking | 3 | "Besatzung 3" | Medium |
 | 29 | Viscount | 2 | "2 pilots" (given for Type 810) | Medium |
 | 30 | Bristol 170 | 2 | "two-man crew", room for a third | High |
 | 31 | Britannia | 4 | "4-7" total; cockpit split assumed | Low |
 | 32 | F.XII | 2 | "2" | High |
 | 33 | F27 | 2 | "2 or 3" | Medium |
 | 34 | Ju 52 | 2 | "two" | Medium |
-| 35 | SM.95 | 4 | "4-5" | Low |
-| 36 | Languedoc | 4 | "5", assumed to include a steward | Low |
+| 35 | SM.95 | 4 | 5 aboard in service, one assumed cabin | Medium |
+| 36 | Languedoc | 4 | 5 in total, one assumed cabin | Medium |
 | 37 | Caravelle | 3 | "2 or 3" | Medium |
 | 38 | Br.763 | 3 | three-crew flight deck (earlier four) | High |
 | 39 | Hermes IV | 5 | "Five flight crew, plus cabin crew" | High |
 | 40 | Sandringham | 4 | "5", assumed to include a steward | Low |
 | 41 | Il-14 | 4 | "4", flight attendant listed separately | Medium |
-| 42 | Tu-104 | 5 | "7" (104B), assumed 5 cockpit + 2 cabin | Low |
+| 42 | Tu-104 | 5 | pilot, copilot, navigator, radio operator, engineer | High |
 
-## 5. Minimum cabin crew
+## 5. Cabin crew (period practice)
 
-**Derived (D)**, not researched per type: [R1] (1965 wording) applied to the game's `maxPax`:
+Values are in the value sheet. Very few airline-service figures exist in the sources read, so most are derived or estimated.
 
-- 0-9 seats: none. 10-19 seats: none when payload is 7,500 lb or less (assumed for all of these small types).
-- 20-50: 1. 51-100: 2. Over 100: 2, plus 1 for each started block of 50 above 100.
-- Cargo aircraft: 0.
+- **From a source:** B314 two stewards [W2]; B307 two [W3]; B247 one [W4]; DC-1 one (Douglas's design, W10); B377 "2-3" [W1]; L-049 "2 to 4" [W17]; DC-7 four (given for the 7C) [W14]; CV-340 two [D3]; Il-14 one [W36]; cargo types none.
+- **Derived (total crew minus cockpit):** DC-2, DC-5, Lodestar [W9, W12, W19]; York [D4]; Ju 52 [W29, D5]; SM.95 [D6]; Languedoc [D7]; Caravelle (accident crew lists, 5-9 aboard) [D8]; Britannia (BOAC 1960, 9 aboard) [D9]; Hermes (BOAC 1952, 8 aboard) [D10]; Sandringham (1947 and 1950, 7-8 aboard) [D11]; Tu-104 (8-10 aboard, 5 cockpit) [D12].
+- **Estimated:** the rest, with one rule that agrees with the sourced values: up to 10 seats none (the 247 is the exception), 11-35 seats 1, 36-60 seats 2, 61-89 seats 3, 90 or more 4.
 
-| Cabin crew | Aircraft (#) |
-|---|---|
-| 0 | 4, 13, 14, 19, 20, 23, 32, 34 (small passenger types); 7, 10, 24, 30 (cargo) |
-| 1 | 3, 5, 6, 8, 9, 15, 17, 25, 27, 28, 33, 35, 36, 40, 41 |
-| 2 | 1, 2, 16, 18, 21, 22, 26, 29, 37, 39, 42 |
-| 3 | 11, 12, 31, 38 |
+The legal minimum (1965 US rule [R1]) is lower for most types and is not used.
 
-Confidence: High as an application of today's rule, **Low as history**. Airlines carried more than the minimum: the 247 had a steward with 10 seats [W4], the 307 two attendants [W3], the L-049 two to four [W17], the DC-7C four [W14].
-
-**G:** if cabin crew should matter before the 1960s, use at least 1 on every passenger type with 10 or more seats.
-
-If the cost uses the seats of the actual airliner rather than `maxPax`, apply the same rule to the configured seat count.
+**Plan field name:** `MinCabinCrew` in flight_costs_plan.md would now hold the typical crew, not a minimum; `CabinCrew` says it better. The plan's rule that a service level never goes below it needs a decision when service levels are built.
 
 ## 6. Production end year
 
@@ -466,6 +506,10 @@ All `https://en.wikipedia.org/wiki/...`, read 2026-12-10.
 | W18 | Lockheed_L-1049_Super_Constellation | W37 | Tupolev_Tu-104 |
 | W19 | Lockheed_Model_18_Lodestar | | |
 
+### Added for crew practice and weights [D]
+
+Read 2026-12-10, one page each: D1 de.wikipedia.org/wiki/Douglas_DC-7, D2 de.wikipedia.org/wiki/Vickers_Viscount, D3 de.wikipedia.org/wiki/Convair_CV-340, D4 de.wikipedia.org/wiki/Avro_York, D5 de.wikipedia.org/wiki/Junkers_Ju_52/3m, D6 de.wikipedia.org/wiki/Savoia-Marchetti_SM.95, D7 de.wikipedia.org/wiki/Sud-Est_SE.161, D8 de.wikipedia.org/wiki/Sud_Aviation_Caravelle, D9 de.wikipedia.org/wiki/Bristol_Britannia, D10 de.wikipedia.org/wiki/Handley_Page_Hermes, D11 de.wikipedia.org/wiki/Short_Sunderland, D12 de.wikipedia.org/wiki/Tupolew_Tu-104 and ru.wikipedia.org/wiki/Ту-104.
+
 ### Rules [R]
 
 - R1: 14 CFR 121.391, flight attendants: https://www.law.cornell.edu/cfr/text/14/121.391
@@ -491,9 +535,9 @@ All `https://en.wikipedia.org/wiki/...`, read 2026-12-10.
 
 | Data | Overall | Main weakness |
 |---|---|---|
-| MTOW | Medium to good | one source each; many read via summary; DC-7 and Viscount 700 missing |
+| MTOW | Medium to good | one source each; many read via summary; DC-3C, DC-3T, DC-6C estimated |
 | Flight crew | Medium to low | route-dependent; pages mix cockpit and cabin |
-| Cabin crew | Good as a rule, low as history | 1965 rule applied to the 1930s-50s |
+| Cabin crew | Low | few airline-service figures found; mostly derived or estimated |
 | Production end year | Good where given | 12 aircraft not verified (#4, 6, 7, 15, 17, 19, 23, 25, 26, 32, 38, 40) |
 | 1970 and 1988-98 cost shares | Good | 1970 table is from a scan |
 | 1999 formulas | Good for 1999 US | not built for piston aircraft or Europe |
@@ -504,8 +548,8 @@ All `https://en.wikipedia.org/wiki/...`, read 2026-12-10.
 
 ## Decisions for the user
 
-1. Crew counts: legal minimum or period practice (section 5)?
-2. DC-7 and Viscount 700 MTOW: research further, or accept a marked estimate?
-3. Enter the other Medium and Low values now with a marker, or verify first?
-4. Production surcharge: real `ProductionEndYear` or the existing `Period.To` (section 6)?
-5. Historical curves: the plan's suggested shapes or the re-based ones in 8b, including navigation fees before 1971?
+Decided 2026-12-10: crew counts are period practice.
+
+1. Approve the value sheet?
+2. Production surcharge: real `ProductionEndYear` or the existing `Period.To` (section 6)?
+3. Historical curves: the plan's suggested shapes or the re-based ones in 8b, including navigation fees before 1971?

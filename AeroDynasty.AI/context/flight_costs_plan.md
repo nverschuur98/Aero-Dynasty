@@ -185,6 +185,7 @@ New files: `Enums/CostEnums.cs`, `Models/Core/HistoricalCurve.cs`, `CostModifier
 "MinCabinCrew": 1
 ```
 
+- **Decided by the user 2026-12-10:** crew counts are period airline practice, not the legal minimum. Proposed values, with sources, are in the value sheet in [flight_costs_data_research.md](flight_costs_data_research.md).
 - Written as numbers. `OperatingCostRate` is removed in the same change.
 - All 42 entries need values from a source, shown to the user before they go in. Cargo types get `MinCabinCrew` 0. Early long-range types have three to five on the flight deck (radio operator, flight engineer, navigator), which is what makes the field worth having.
 - The loader reads them with `GetProperty` (required): a missing value should fail loudly, not price an aircraft at zero.
