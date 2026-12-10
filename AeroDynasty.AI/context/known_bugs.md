@@ -133,7 +133,7 @@ Entries are numbered in the rough order they were found; numbering is stable onc
 
 63. **Open - found 2026-12-10 during flight cost research (`ManufacturerData.json` against Wikipedia, single source).** Possible data errors: Fokker F.XII `TotalBuilt` 21 (page: 11), SM.95 12 (page: 20), DC-6B and DC-6C `maxPax` 102 (page: 89 for the 6B). See flight_costs_data_research.md. Check before correcting.
 
-62. **Found 2026-12-10 while refactoring flight costs (read from source, not reproduced).** The daily tasks start together, so on a day with enough route groups to run in parallel, `CalculateFuelPrice` changes `CurrentFuelPrice.Amount` while `CalculateRouteExecutions` is still reading it: flights of one day could pay different fuel prices. **Costs fixed 2026-12-10** (`CostEnvironment` copies the price at the start of the day). **Still open:** `Route.GetTargetTicketPrice`, called from the same groups, reads the live price.
+64. **Found 2026-12-10 while refactoring flight costs (read from source, not reproduced).** The daily tasks start together, so on a day with enough route groups to run in parallel, `CalculateFuelPrice` changes `CurrentFuelPrice.Amount` while `CalculateRouteExecutions` is still reading it: flights of one day could pay different fuel prices. **Costs fixed 2026-12-10** (`CostEnvironment` copies the price at the start of the day). **Still open:** `Route.GetTargetTicketPrice`, called from the same groups, reads the live price.
 
 ## Pending / easy to lose track of (not bugs)
 
