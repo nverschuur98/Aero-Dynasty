@@ -46,7 +46,7 @@ Per [rules/token_optimization.md](../rules/token_optimization.md): the `rules/` 
 | Create route + Routes overview redesign — data audit, decisions, component plan (**proposal**) | [route_screens_plan.md](route_screens_plan.md) | 1 |
 | Competitor airlines (AI) — what the user wants, proposed shape, cooldown, open points (**discussion**) | [competitors.md](competitors.md) | 1 |
 | Core services plan: game logic moved out of the App (done) | [core_operations_plan.md](core_operations_plan.md) | 1 |
-| Price competition between airlines + route profit estimate (**proposal**, ask its questions first) | [route_economics_plan.md](route_economics_plan.md) | 1 |
+| Price competition between airlines + route profit estimate for competitors (built; as-built: simulation.md) | [route_economics_plan.md](route_economics_plan.md) | 1 |
 | Itemised flight costs, idle-aircraft storage, operating-expenses difficulty (**proposal**, ask its decisions first) | [flight_costs_plan.md](flight_costs_plan.md) | 1 |
 | Flight cost data: MTOW, crew, production end, historical cost trends and curve values, with sources (**research**) | [flight_costs_data_research.md](flight_costs_data_research.md) | 1 |
 | Airline hubs: plan, built 2026-12-10 (as-built: data_models.md, game_lifecycle.md) | [hubs_plan.md](hubs_plan.md) | 1 |

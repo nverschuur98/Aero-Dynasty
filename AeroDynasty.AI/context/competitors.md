@@ -49,6 +49,10 @@ Open:
 2. Do urgent events (a route closed by an airport shutting, cash running out) skip the cooldown?
 3. One expansion per turn at every difficulty, or more on Hard?
 
+## Choosing routes
+
+The estimator exists. `RouteMarketAnalysis.GetDestinations` gives the candidates and `GetPairDemandsFrom` their demand (one read of the demand table each), then `IRouteEstimationService.EstimateNewRoute` per destination and aircraft model, after `Route.GetAirlinerProblem` rules out what cannot fly. It does not subtract the price of the aircraft, and it is exact: any misjudging on easy difficulty is the module's to add.
+
 ## Difficulty
 
 The wizard collects a preset and a "Competitor airlines" slider and drops both (`NewGameViewModel.CreateNewGame`). They need to become a saved game setting. The presets set the slider to 0.30 (Relaxed), 0.50 (Standard) and 0.75 (Hard); a custom value can take the nearest of the three.
@@ -64,7 +68,7 @@ The wizard collects a preset and a "Competitor airlines" slider and drops both (
 | Plan | Why |
 |---|---|
 | [core_operations_plan.md](core_operations_plan.md) | Competitors can only act through Core. |
-| [route_economics_plan.md](route_economics_plan.md) | Price competition, and an estimate to choose routes with. |
+| [route_economics_plan.md](route_economics_plan.md) | Price competition, and an estimate to choose routes with. **Both built** (2026-12-10): the estimate is `IRouteEstimationService` in `Core/Services`, see [simulation.md](simulation.md), "Route estimate". |
 | [hubs_plan.md](hubs_plan.md) | Somewhere to grow from. |
 
 ## Gaps to decide later

@@ -1,7 +1,7 @@
 ---
 title: Route economics - price competition and profit estimate (hand-off plan)
 scope: AeroDynasty.Core (simulation), later the price popup and create-route page
-status: ANSWERED 2026-12-10 (see Answers), steps 1 and 2 committed 2026-12-10 (user confirmed both work). Step 3 waits for a cost redesign; step 4 is dropped.
+status: ANSWERED 2026-12-10 (see Answers), steps 1 and 2 committed 2026-12-10 (user confirmed both work). Step 3 (the estimator) built 2026-12-10 after the flight cost redesign, not yet confirmed in play; step 4 is dropped.
 ---
 
 ## Instructions for the agent
@@ -137,8 +137,20 @@ public interface IRouteEstimationService
 
 1. **Refactor only:** engine and cost function that reproduce today's behaviour exactly, rounding included. Same save, same figures.
 2. **Apply the answers:** price in the pull, rounding, spill, `e` rule. Fix the comment on `GetDemandMultiplier`, update `simulation.md`, strike bugs #54 and #58.
-3. **Estimator.**
+3. **Estimator.** Built 2026-12-10, see "As built" below.
 4. **UI**, only if Q7 says yes and after the user approves a design. Update the "Pending" note about the price popup in `known_bugs.md`.
+
+## As built (step 3)
+
+`IRouteEstimationService` / `RouteEstimationService` in `Core/Services`, returning `RouteEstimate`. For competitor airlines only: no view or view model uses it. How it works is in [simulation.md](simulation.md), "Route estimate".
+
+Differences from the design in part 2:
+
+- Both methods take an optional `PairDemand` (`RouteMarketAnalysis.GetPairDemand` / `GetPairDemandsFrom`), so comparing many destinations reads the demand table once.
+- The static market rate also takes the fuel price: `Route.GetTargetTicketPrice(origin, destination, cabin, fuelPrice)` (bug #64).
+- `RouteEstimate.DepartureDays` says which weekdays a new route was assumed to fly, so the caller can schedule exactly those.
+
+Still open: confirming it against the simulation with the temporary weekly log (`Utilities/RouteEstimateCheck.cs`), then removing that file, its csproj line and its call in `GameTasks.CalculateRouteExecutions`.
 
 ## Acceptance examples
 
