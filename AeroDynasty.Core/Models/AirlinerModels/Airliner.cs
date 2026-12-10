@@ -53,8 +53,11 @@ namespace AeroDynasty.Core.Models.AirlinerModels
             _productionDate = productionDate;
 
             foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
-                _seats[cabinClass] = cabinClass == CabinClass.Economy ? model.maxPax : 0;
+                _seats[cabinClass] = GetDefaultSeats(model, cabinClass);
         }
+
+        /// <summary>The seats a newly delivered airliner of this model has in a cabin: all of them Economy.</summary>
+        public static int GetDefaultSeats(AircraftModel model, CabinClass cabinClass) => cabinClass == CabinClass.Economy ? model.maxPax : 0;
 
         public int GetSeats(CabinClass cabinClass) => _seats[cabinClass];
         public void SetSeats(CabinClass cabinClass, int seats) => _seats[cabinClass] = seats;

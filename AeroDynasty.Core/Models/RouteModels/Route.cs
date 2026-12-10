@@ -94,12 +94,24 @@ namespace AeroDynasty.Core.Models.RouteModels
         /// </summary>
         public Price GetTargetTicketPrice(CabinClass cabinClass)
         {
+            return GetTargetTicketPrice(Origin, Destination, cabinClass, GameData.Instance.GlobalModifiers.CurrentFuelPrice);
+        }
+
+        /// <summary>
+        /// The market rate for a city pair, whether or not anyone has a route on it - the single
+        /// implementation of the formula. The fuel price is passed in because the live one moves while
+        /// a day's flights are being worked out (known bug #64): the simulation and the route estimate
+        /// hand in the price their cost environment was taken with.
+        /// </summary>
+        public static Price GetTargetTicketPrice(Airport origin, Airport destination, CabinClass cabinClass, Price fuelPrice)
+        {
             double fuelMultiplier = Math.Min(_maxFuelPriceMultiplier, Math.Max(_minFuelPriceMultiplier,
-                GameData.Instance.GlobalModifiers.CurrentFuelPrice.Amount / _referenceFuelPrice));
+                fuelPrice.Amount / _referenceFuelPrice));
 
-            double marketMultiplier = (_marketSizePriceWeights[Origin.PassengerSize] + _marketSizePriceWeights[Destination.PassengerSize]) / 2;
+            double marketMultiplier = (_marketSizePriceWeights[origin.PassengerSize] + _marketSizePriceWeights[destination.PassengerSize]) / 2;
 
-            double economyRate = (_baseFare + _basePerKmRate * fuelMultiplier * Distance) * marketMultiplier;
+            double distance = GeoUtilities.CalculateDistance(origin.Coordinates, destination.Coordinates);
+            double economyRate = (_baseFare + _basePerKmRate * fuelMultiplier * distance) * marketMultiplier;
 
             // Scale by the cumulative inflation index so the advisory/target rate keeps pace with
             // inflation for everyone - this is what keeps a player who has researched
@@ -138,15 +150,24 @@ namespace AeroDynasty.Core.Models.RouteModels
 
         /// <summary>
         /// The factor for one flight towards <paramref name="flightDestination"/> (either end of the
-        /// route), which is what the simulation uses. This is the single implementation of the formula.
-        /// How sharply it falls depends on that airport, not on which way round the route was opened.
+        /// route), at today's market rate.
         /// </summary>
         public double GetDemandMultiplier(CabinClass cabinClass, Price ticketPrice, Airport flightDestination)
+        {
+            return GetDemandMultiplierAtRate(GetTargetTicketPrice(cabinClass), ticketPrice, flightDestination);
+        }
+
+        /// <summary>
+        /// The same factor against a given market rate, without needing a route - what the simulation
+        /// and the route estimate use. This is the single implementation of the formula. How sharply it
+        /// falls depends on the airport flown to, not on which way round the route was opened.
+        /// </summary>
+        public static double GetDemandMultiplierAtRate(Price marketRate, Price ticketPrice, Airport flightDestination)
         {
             if (ticketPrice == null || ticketPrice.Amount <= 0)
                 return 0;
 
-            double priceRatio = GetTargetTicketPrice(cabinClass).Amount / ticketPrice.Amount;
+            double priceRatio = marketRate.Amount / ticketPrice.Amount;
             double elasticity = _elasticityByType[flightDestination.Type];
 
             return Math.Min(1.0, Math.Pow(priceRatio, elasticity));

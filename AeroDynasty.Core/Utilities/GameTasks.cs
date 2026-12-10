@@ -96,9 +96,7 @@ namespace AeroDynasty.Core.Utilities
             // Get the current day and what flying costs on it
             DateTime currentDate = GameState.Instance.CurrentDate;
             DayOfWeek currentDay = currentDate.DayOfWeek;
-            CostEnvironment costEnvironment = new CostEnvironment(currentDate,
-                GameData.Instance.GlobalModifiers.CurrentFuelPrice, GameData.Instance.GlobalModifiers.InflationIndex,
-                GameData.Instance.CostModifiers);
+            CostEnvironment costEnvironment = FlightInputs.GetCostEnvironment(currentDate);
 
             // Once per game year, so the figures costs are worked out with can be checked
             if (currentDate.Year != _loggedCostYear)
@@ -215,7 +213,10 @@ namespace AeroDynasty.Core.Utilities
 
             List<(Route Route, RouteSchedule Schedule, RouteLeg Leg)> legs = group.ToList();
 
-            List<DemandOffer> offers = legs.Select(l => BuildDemandOffer(l.Route, l.Leg)).ToList();
+            // The market rate comes from the day's own copy of the fuel price, not the live one the
+            // fuel price task may be changing right now (known bug #64).
+            List<DemandOffer> offers = legs.Select(l => FlightInputs.BuildDemandOffer(l.Route.Owner, l.Route.Origin, l.Route.Destination,
+                l.Leg.Destination, FlightInputs.GetFares(l.Route), l.Leg.AssignedAirliner.GetSeats, costEnvironment.FuelPrice)).ToList();
             IReadOnlyList<IReadOnlyDictionary<CabinClass, int>> passengers =
                 _demandEngine.Allocate(totalDemand, offers);
 
@@ -244,8 +245,8 @@ namespace AeroDynasty.Core.Utilities
 
                 Airliner airliner = leg.AssignedAirliner;
                 FlightCostBreakdown costs = _flightCosts.Calculate(
-                    new FlightCostInput(route.Distance, leg.FlightDuration, airliner.Model, airliner.ProductionDate,
-                        airliner.Model.CabinCrew, classResults.Values.Sum(r => r.Passengers)),
+                    FlightInputs.BuildCostInput(route.Distance, leg.FlightDuration, airliner.Model, airliner.ProductionDate,
+                        classResults.Values.Sum(r => r.Passengers)),
                     costEnvironment);
 
                 // Update this specific flight's own statistics - Route.RouteStatistics is now a
@@ -267,39 +268,6 @@ namespace AeroDynasty.Core.Utilities
             }
         }
 
-
-        /// <summary>What this leg puts up for sale: every cabin its route offers and its airliner has seats for.</summary>
-        private static DemandOffer BuildDemandOffer(Route route, RouteLeg leg)
-        {
-            Dictionary<CabinClass, CabinDemandOffer> cabins = new Dictionary<CabinClass, CabinDemandOffer>();
-
-            // Effective overall reputation is the earned value minus the "outdated technology"
-            // drag (see ResearchManager.GetOutdatedTechDrag), so
-            // falling behind on expected-date research actually costs demand share here.
-            double overall = Math.Max(0.0, route.Owner.OverallReputation.Value - ResearchManager.GetOutdatedTechDrag(route.Owner));
-
-            foreach (CabinClass cabinClass in Enum.GetValues(typeof(CabinClass)))
-            {
-                int seats = leg.AssignedAirliner.GetSeats(cabinClass);
-
-                if (!route.IsClassEnabled(cabinClass) || seats <= 0)
-                    continue;
-
-                // Specific to this class as well as overall, so a carrier can't dominate a class
-                // purely on general prestige or vice versa.
-                double classReputation = route.Owner.GetReputation(cabinClass).Value;
-                double score = Math.Sqrt(overall * overall + classReputation * classReputation);
-
-                // The market rate is the same whichever way round the route was opened; how sharply
-                // overpricing bites depends on where this particular flight is going.
-                Price fare = route.GetTicketPrice(cabinClass);
-                double priceRatio = fare.Amount > 0 ? route.GetTargetTicketPrice(cabinClass).Amount / fare.Amount : 0;
-
-                cabins[cabinClass] = new CabinDemandOffer(seats, score, priceRatio, route.GetDemandMultiplier(cabinClass, fare, leg.Destination));
-            }
-
-            return new DemandOffer(cabins);
-        }
 
         /// <summary>
         /// Task to calculate the daily fuel price

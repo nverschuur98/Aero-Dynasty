@@ -162,6 +162,7 @@
     <Compile Include="Services\FlightCostBreakdown.cs" />
     <Compile Include="Services\IHubService.cs" />
     <Compile Include="Services\HubService.cs" />
+    <Compile Include="Services\FlightInputs.cs" />
     <Compile Include="Models\Core\Currency.cs" />
     <Compile Include="Models\Core\Price.cs" />
     <Compile Include="Models\Core\Rating.cs" />

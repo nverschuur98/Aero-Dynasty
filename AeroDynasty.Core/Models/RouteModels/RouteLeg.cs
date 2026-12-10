@@ -1,4 +1,5 @@
-﻿using AeroDynasty.Core.Models.AirlinerModels;
+﻿using AeroDynasty.Core.Models.AircraftModels;
+using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Models.AirportModels;
 using AeroDynasty.Core.Models.Core;
 using System;
@@ -43,21 +44,9 @@ namespace AeroDynasty.Core.Models.RouteModels
         }
 
         // Private funcs
-        private double _distance
-        {
-            get
-            {
-                return GeoUtilities.CalculateDistance(Origin.Coordinates, Destination.Coordinates);
-            }
-        }
-
         private TimeSpan _flightDuration
         {
-            get
-            {
-                TimeSpan flightTime = TimeSpan.FromHours(_distance / AssignedAirliner.Model.CruisingSpeed);
-                return new TimeSpan(0, (int)Math.Ceiling(flightTime.TotalMinutes), 0);
-            }
+            get => GetFlightDuration(Origin, Destination, AssignedAirliner.Model);
         }
 
         /// <summary>
@@ -103,5 +92,16 @@ namespace AeroDynasty.Core.Models.RouteModels
         }
 
         // Public funcs
+
+        /// <summary>
+        /// Distance / cruise speed, rounded up to whole minutes. By model, so it also answers for an
+        /// aircraft nobody owns yet.
+        /// </summary>
+        public static TimeSpan GetFlightDuration(Airport origin, Airport destination, AircraftModel model)
+        {
+            double distance = GeoUtilities.CalculateDistance(origin.Coordinates, destination.Coordinates);
+            TimeSpan flightTime = TimeSpan.FromHours(distance / model.CruisingSpeed);
+            return new TimeSpan(0, (int)Math.Ceiling(flightTime.TotalMinutes), 0);
+        }
     }
 }
