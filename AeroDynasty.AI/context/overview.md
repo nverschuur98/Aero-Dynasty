@@ -48,6 +48,7 @@ Per [rules/token_optimization.md](../rules/token_optimization.md): the `rules/` 
 | Core services plan: game logic moved out of the App (done) | [core_operations_plan.md](core_operations_plan.md) | 1 |
 | Price competition between airlines + route profit estimate (**proposal**, ask its questions first) | [route_economics_plan.md](route_economics_plan.md) | 1 |
 | Itemised flight costs, idle-aircraft storage, operating-expenses difficulty (**proposal**, ask its decisions first) | [flight_costs_plan.md](flight_costs_plan.md) | 1 |
+| Flight cost data: MTOW, crew, production end, historical cost trends and curve values, with sources (**research**) | [flight_costs_data_research.md](flight_costs_data_research.md) | 1 |
 | Airline hubs: plan, built 2026-12-10 (as-built: data_models.md, game_lifecycle.md) | [hubs_plan.md](hubs_plan.md) | 1 |
 | Every reusable AeroDynasty.WPF component + the color/icon/style system | [ui_components.md](ui_components.md) | 1 |
 | Navigation mechanism, ViewModel hierarchy, per-screen behavior | [workflow.md](workflow.md) | 1 |
