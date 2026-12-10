@@ -83,6 +83,11 @@ Each step ends in its own commit.
 
 ## 4. Reuse on the page
 
+**Changed after the user's first test (this replaces the column list of sketch board 2b):** the table has
+the manufacturer page's columns and column groups plus Manufacturer, Built, Age and Km flown; the type is
+the row's name (registration below it); listings are grouped by family (a heading from two listings up);
+seats are one total; the maintenance surcharge and per-class columns are gone.
+
 `Wrapper`/`WrapperTitle`, `FilterBar` (All / Passenger / Cargo / Affordable), `RecordTable`
 (`HiddenColumns` for locked cabin classes, sort via `SortCommand` + `SortOrder`), `Pill` for the type,
 the cart-icon `MenuButton`, the basket sidebar card and the details popup from Phase 0.
