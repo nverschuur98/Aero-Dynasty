@@ -1,7 +1,7 @@
 ---
 title: Hubs - give airlines a hub (hand-off plan)
 scope: AeroDynasty.Core (model, new game, save/load) and small App changes
-status: PROPOSAL, written 2026-12-10 for hand-off to an agent. Nothing is built. It changes a model and the save format, so carry it out only when the user asks.
+status: BUILT 2026-12-10 (steps 1 to 4), not compiled or run yet. Open: whether to also show the hub on the airport page and in the airlines table.
 ---
 
 ## Why

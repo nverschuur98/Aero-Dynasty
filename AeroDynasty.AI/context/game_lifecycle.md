@@ -107,14 +107,14 @@ Entry point today: the New Game wizard (`AeroDynasty/ViewModels/Settings/NewGame
 under the "Settings" section) calls, on `Start New Game`:
 
 ```csharp
-SaveGameManager.NewGame(SelectedAirline, SelectedStartingYear);
+SaveGameManager.NewGame(SelectedAirline, SelectedStartingYear, SelectedHub);
 CloseRequest?.Invoke();
 ```
 
 `SaveGameManager.NewGame` is `public static async void`:
 
 ```csharp
-public static async void NewGame(Airline userAirline, int startYear)
+public static async void NewGame(Airline userAirline, int startYear, Airport hub)
 {
     LoadingIndicator.Instance.Show("Creating new game...");
     RenderPendingUi();                                   // forces one render pass so the overlay paints
@@ -127,6 +127,7 @@ public static async void NewGame(Airline userAirline, int startYear)
             GameData.Instance.Airlines.First(a => a.Name == userAirline.Name);   // sync
         GameState.Instance.PauseCommand.Execute(null);      // sync
         await GameData.Instance.InitializeNewGameModifiers();   // has real awaits - see below
+        EstablishChosenHub(GameData.Instance.UserData.Airline, hub);   // after: airports now know if they are open
     }
     catch (Exception ex) { GameLogger.Log($"NewGame failed: {ex}"); }   // added 2026-08-29, was previously unhandled
     finally { LoadingIndicator.Instance.Hide(); }
@@ -180,8 +181,14 @@ LoadGame(filePath)
 │                                                    does NOT touch CurrentFuelPrice/CurrentGlobalPassengers,
 │                                                    which were just restored from the save]
 ├── await GameTasks.CalculateRouteDemand(true)      [RouteDemands is never saved - always rebuilt]
-└── deserialize Airliners, then Routes (grouped by owning airline name)
+├── deserialize Airliners, then Routes (grouped by owning airline name)
+└── RestoreHubs                                      [after activation and routes, see below]
 ```
+
+**Hubs (2026-12-10).** `SetupGameData` reloads every airport, so `NewGame` looks the wizard's hub up again
+by ICAO and period (ICAO codes are not unique). On load, `RestoreHubs` reads each airline's `Hubs` apart
+from `AirlineConverter`, resolving ICAO as routes do (`ResolveAirportByICAO`). A save without `Hubs`
+predates them: the player gets the airport most of their routes touch, or none without routes.
 
 Same freeze profile as New Game. `RouteDemands` and the daily/monthly task registrations are *not*
 explicitly reset before this runs — `GameState._dailyTasks`/`_monthlyTasks` were populated once, in

@@ -27,6 +27,8 @@ Buying is `FleetService.Purchase` (`Core/Services`): the whole order is checked,
 ## AirlineModels
 ### Airline (`AirlineModels/Airline.cs`)
 Base: `_BaseModel`. `Name` (notifies), `Country` (no notify), `CashBalance` (`Price`, notifies). `OverallReputation` + 4 independent per-`CabinClass` `Rating`s (`GetReputation`/`SetReputation(CabinClass)`) replaced the old raw `double Reputation` on 2026-08-23 — see [simulation.md](simulation.md)'s Reputation section.
+**Hubs (added 2026-12-10):** `Hubs` (`ObservableCollection<AirlineHub>`, get-only, the first entry is the home hub) and computed `HomeHub` (null without one; raises no change notification). Granted through `HubService` only; today the player gets one from the New Game wizard, other airlines have none, and a hub has no effect on demand, cost or reputation. Saved by `AirlineConverter.Write` as `"Hubs": [{ "ICAO", "Since" }]` and read by `SaveGameManager.RestoreHubs` (see [game_lifecycle.md](game_lifecycle.md) section 4). When the airport closes, `GameTasks.MoveHubsFromClosedAirports` moves the hub to an open entry with the same ICAO (a relocation) or removes it; routes do not follow.
+
 Cash methods: `addCash(double|Price)` (camelCase — inconsistent), `SufficientCash(double|Price)` (wraps `_sufficientCash`, `amount <= CashBalance.Amount`, so the exact balance is enough), `SubtractCash(double|Price)` (throws `Exception("Not enough cash")` if insufficient).
 
 **Technology/Research fields (added 2026-08-29; every airline's count since 2026-12-10):**
@@ -34,6 +36,9 @@ Cash methods: `addCash(double|Price)` (camelCase — inconsistent), `SufficientC
 - `Research` (`ResearchProgram`, get-only, always instantiated) — the research budget slider value + accumulated research points. See `ResearchProgram` in the TechnologyModels section below.
 - `ResearchedTechnologyIDs` (`HashSet<string>`, get-only) — the only record of what this airline has unlocked. Seeded from `TechnologyData.json` `IsResearched:true` by `GameData.SeedResearchState()`; round-tripped by `AirlineConverter`.
 - `UnlockedCabinClasses` (`HashSet<CabinClass>`, get-only) — seeded `{ Economy }`, grown by `TechnologyEffectType.UnlocksCabinClass` effects; gates `Route.SetClassEnabled` for non-Economy classes. Also saved by `AirlineConverter`.
+
+### AirlineHub (`AirlineModels/AirlineHub.cs`, added 2026-12-10)
+Immutable: `Airport`, `Since` (the game date the airline got it). A relocation replaces the entry and keeps `Since`.
 
 ### AirlineFinances (`AirlineModels/AirlineFinances.cs`, added 2026-08-29)
 No base class. A string-keyed bag of `HistorySeries` for airline-level (non-route) financial history. `private readonly Dictionary<string, HistorySeries> _series`; `IReadOnlyDictionary<string, HistorySeries> Series`; `HistorySeries GetOrAdd(string key)` and `this[string key]` (both create the series on first access); `Roll(DateTime)` forwards to every series. One const key so far: `ResearchCosts = "ResearchCosts"` (written each month by `ResearchManager.ProcessMonthly`). Persisted per-key by `AirlineConverter` via `WriteHistorySeries`/`ReadHistorySeriesInto` (positional `[["yyyy-MM", value], …]` arrays, zero-value entries skipped; read blocks are `TryGetProperty`-guarded so old saves load).
@@ -150,6 +155,7 @@ Persistence (2026-08-23, revised): **never saved** - `LoadGame` unconditionally 
 Contract and usage rules: [architecture.md](architecture.md#core-services-coreservices-added-2026-12-10).
 - `IRouteService` / `RouteService`: `GetRoutes`, `GetNetworkStatistics`, `CheckCreate`/`Create`, `Close`, `CheckAssign`/`Assign`/`Unassign`, `CheckFares`/`SetFares`, `AddRoundTrips`/`RemoveRoundTrips`.
 - `IFleetService` / `FleetService`: `GetModelsOnSale`, `GetFleet`, `GetAssignable`, `GetWeeklyUtilisation` (0 to 1), `CheckPurchase`/`Purchase`.
+- `IHubService` / `HubService`: `GetCandidates` (airports open on any date, optionally only a nation's), `CheckEstablish`/`Establish`.
 - `OperationResult` / `OperationResult<T>`: `Success`, `Reason`, `Value`.
 - `CabinFare`: cabin, price, offered.
 - `IDemandAllocationEngine.Allocate(totalDemand, offers)`: passengers per `DemandOffer` per cabin. A `DemandOffer` is one flight; its `CabinDemandOffer`s hold seats, reputation score, price ratio (market rate / fare) and demand multiplier.
