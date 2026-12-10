@@ -34,12 +34,7 @@ namespace AeroDynasty.Core.Services
                 * (input.Model.FlightCrew * blockHours * -environment.GetFactor(CostCategory.FlightCrew));
             costs[CostCategory.CabinCrew] = rates.CabinCrewHourly
                 * (input.CabinCrew * blockHours * -environment.GetFactor(CostCategory.CabinCrew));
-            costs[CostCategory.Maintenance] = rates.MaintenancePerTonneHour
-                * (tonnes * blockHours
-                    * rates.MaintenanceEngineFactor[input.Model.EngineType]
-                    * GetAgeFactor(input.ProductionDate, environment.Date, rates)
-                    * GetProductionFactor(input.Model, environment.Date, rates)
-                    * -environment.GetFactor(CostCategory.Maintenance));
+            costs[CostCategory.Maintenance] = GetMaintenanceCost(input.Model, input.ProductionDate, blockHours, environment) * -1;
             costs[CostCategory.AirportFees] = rates.AirportPerTonne
                 * (tonnes * -environment.GetFactor(CostCategory.AirportFees));
             costs[CostCategory.NavigationFees] = rates.NavigationUnitRate
@@ -52,9 +47,21 @@ namespace AeroDynasty.Core.Services
             return costs;
         }
 
+        public Price GetMaintenanceCost(AircraftModel model, DateTime productionDate, double blockHours, CostEnvironment environment)
+        {
+            FlightCostRates rates = environment.Rates;
+
+            return rates.MaintenancePerTonneHour
+                * (model.MaximumTakeoffWeight / 1000.0 * blockHours
+                    * rates.MaintenanceEngineFactor[model.EngineType]
+                    * GetAgeFactor(productionDate, environment.Date, rates)
+                    * GetProductionFactor(model, environment.Date, rates)
+                    * environment.GetFactor(CostCategory.Maintenance));
+        }
+
         // 1.0 while the airliner is in its first MaintenanceAgeFreeYears years; every year it enters
         // after those adds MaintenanceAgePerYear, up to the cap.
-        private static double GetAgeFactor(DateTime productionDate, DateTime date, FlightCostRates rates)
+        public double GetAgeFactor(DateTime productionDate, DateTime date, FlightCostRates rates)
         {
             // Completed years, so the step falls on the airliner's own birthday
             int age = date.Year - productionDate.Year;
@@ -67,7 +74,7 @@ namespace AeroDynasty.Core.Services
         }
 
         // Parts get dearer once the type is no longer built, however new this particular airliner is
-        private static double GetProductionFactor(AircraftModel model, DateTime date, FlightCostRates rates)
+        public double GetProductionFactor(AircraftModel model, DateTime date, FlightCostRates rates)
         {
             return date.Year > model.ProductionEndYear ? rates.OutOfProductionFactor : 1.0;
         }

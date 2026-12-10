@@ -23,6 +23,9 @@ namespace AeroDynasty.Core.Services
         /// <summary>Share of the week the airliner is flying or turning round, 0 to 1, over all routes.</summary>
         double GetWeeklyUtilisation(Airliner airliner);
 
+        /// <summary>What maintaining this airliner costs at today's prices, and why.</summary>
+        AirlinerMaintenance GetMaintenance(Airliner airliner);
+
         /// <summary>The order holds something, every model is on sale and the cash covers the total.</summary>
         string CheckPurchase(Airline buyer, IReadOnlyList<(AircraftModel Model, int Count)> order);
 

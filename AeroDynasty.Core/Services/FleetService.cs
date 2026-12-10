@@ -19,6 +19,7 @@ namespace AeroDynasty.Core.Services
         private const double _minutesPerWeek = 7 * 24 * 60;
 
         private readonly IRouteService _routeService = new RouteService();
+        private readonly IFlightCostService _flightCosts = new FlightCostService();
 
         public IReadOnlyList<AircraftModel> GetModelsOnSale()
         {
@@ -33,6 +34,16 @@ namespace AeroDynasty.Core.Services
         public IReadOnlyList<Airliner> GetAssignable(Route route)
         {
             return GetFleet(route.Owner).Where(a => _routeService.CheckAssign(route, a) == null).ToList();
+        }
+
+        public AirlinerMaintenance GetMaintenance(Airliner airliner)
+        {
+            CostEnvironment environment = FlightInputs.GetCostEnvironment(GameState.Instance.CurrentDate);
+
+            return new AirlinerMaintenance(
+                _flightCosts.GetAgeFactor(airliner.ProductionDate, environment.Date, environment.Rates),
+                _flightCosts.GetProductionFactor(airliner.Model, environment.Date, environment.Rates),
+                _flightCosts.GetMaintenanceCost(airliner.Model, airliner.ProductionDate, 1.0, environment));
         }
 
         public double GetWeeklyUtilisation(Airliner airliner)

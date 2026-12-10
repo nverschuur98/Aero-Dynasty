@@ -1,0 +1,99 @@
+﻿<UserControl x:Class="AeroDynasty.Views.Management.MaintenanceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:Page="clr-namespace:AeroDynasty.WPF.Views.Page;assembly=AeroDynasty.WPF"
+             xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu;assembly=AeroDynasty.WPF"
+             xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
+             mc:Ignorable="d"
+             d:DesignHeight="600" d:DesignWidth="1000">
+    <Grid>
+        <Page:Wrapper>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Page:WrapperTitle Title="Maintenance" Grid.Row="0"/>
+
+                <Grid Grid.Row="1" Margin="0,5,0,0">
+                    <TabControl Style="{StaticResource AppTabControlStyle}">
+                        <TabItem Header="Fleet">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <UniformGrid Grid.Row="0" Rows="1" Margin="-5,0,-5,5">
+                                    <Shared:MetricCard Margin="5" Label="Maintenance, last month" Value="{Binding LastMonthText}"
+                                                       ToolTip="From the flights scheduled now. Flights removed since have taken their costs with them, so this can be low after rescheduling."/>
+                                    <Shared:MetricCard Margin="5" Label="Average fleet age" Value="{Binding AverageAgeText}"/>
+                                    <Shared:MetricCard Margin="5" Label="Not assigned aircraft" Value="{Binding NotAssignedText}"/>
+                                </UniformGrid>
+
+                                <!-- Pixel widths, and the page (not the table) scrolls sideways when the card is narrower. -->
+                                <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                    <Shared:RecordTable ItemsSource="{Binding Rows}" EmptyText="No airliners to show.">
+                                        <Shared:RecordTable.Columns>
+                                            <Shared:RecordColumn Header="Aircraft" Width="130" Binding="{Binding Registration}" TextStyle="{StaticResource TableCellPrimary}"/>
+                                            <Shared:RecordColumn Header="Type" Width="200" Binding="{Binding TypeText}"/>
+                                            <Shared:RecordColumn Header="Age" Width="90" Alignment="Right" Binding="{Binding AgeText}"/>
+                                            <Shared:RecordColumn Header="Age surcharge" Width="130" Alignment="Right">
+                                                <Shared:RecordColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding AgeSurchargeText}">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCellNumber}">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding HasAgeSurcharge}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{StaticResource WarningBrush}"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </DataTemplate>
+                                                </Shared:RecordColumn.CellTemplate>
+                                            </Shared:RecordColumn>
+                                            <Shared:RecordColumn Header="Out of production" Width="140" Alignment="Right">
+                                                <Shared:RecordColumn.CellTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding ProductionSurchargeText}">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock" BasedOn="{StaticResource TableCellNumber}">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding HasProductionSurcharge}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{StaticResource WarningBrush}"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </DataTemplate>
+                                                </Shared:RecordColumn.CellTemplate>
+                                            </Shared:RecordColumn>
+                                            <Shared:RecordColumn Header="Per block hour" Width="130" Alignment="Right" Binding="{Binding PerBlockHourText}"/>
+                                            <Shared:RecordColumn Header="Status" Width="150" Binding="{Binding StatusText}"/>
+                                        </Shared:RecordTable.Columns>
+                                    </Shared:RecordTable>
+                                </ScrollViewer>
+                            </Grid>
+                        </TabItem>
+                        <TabItem Header="Checks · later" IsEnabled="False" Opacity="0.5"/>
+                        <TabItem Header="Contracts · later" IsEnabled="False" Opacity="0.5"/>
+                    </TabControl>
+
+                    <!-- On the tab row, right-aligned -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                        <Menu:MenuButton Label="{Binding AllLabel}" Command="{Binding ShowAllCommand}" IsActive="{Binding IsAllSelected}" IsCompact="True" Margin="3,0"/>
+                        <Menu:MenuButton Label="{Binding SurchargedLabel}" Command="{Binding ShowSurchargedCommand}" IsActive="{Binding IsSurchargedSelected}" IsCompact="True" Margin="3,0"/>
+                        <Menu:MenuButton Label="{Binding NotAssignedLabel}" Command="{Binding ShowNotAssignedCommand}" IsActive="{Binding IsNotAssignedSelected}" IsCompact="True" Margin="3,0"/>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Page:Wrapper>
+    </Grid>
+</UserControl>

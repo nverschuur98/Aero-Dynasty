@@ -25,6 +25,7 @@
                 <StackPanel Orientation="Vertical" Grid.Row="1" Margin="0,3">
                     <Menu:NavButton Label="Finance" Command="{Binding NavigateFinanceCommand}" IsActive="{Binding IsFinanceActive}" Orientation="Vertical" Margin="0,1" />
                     <Menu:NavButton Label="Research" Command="{Binding NavigateResearchCommand}" IsActive="{Binding IsResearchActive}" Orientation="Vertical" Margin="0,1" />
+                    <Menu:NavButton Label="Maintenance" Command="{Binding NavigateMaintenanceCommand}" IsActive="{Binding IsMaintenanceActive}" Orientation="Vertical" Margin="0,1" />
                 </StackPanel>
             </Grid>
         </Page:Wrapper>

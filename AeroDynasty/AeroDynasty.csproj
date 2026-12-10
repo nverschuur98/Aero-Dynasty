@@ -195,6 +195,10 @@
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
+    <Page Include="Views\Management\MaintenanceView.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="Views\Management\FinanceView.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -337,6 +341,11 @@
     </Compile>
     <Compile Include="ViewModels\ManagementViewModel.cs" />
     <Compile Include="ViewModels\Management\FinanceViewModel.cs" />
+    <Compile Include="ViewModels\Management\MaintenanceViewModel.cs" />
+    <Compile Include="ViewModels\Management\MaintenanceRowViewModel.cs" />
+    <Compile Include="Views\Management\MaintenanceView.xaml.cs">
+      <DependentUpon>MaintenanceView.xaml</DependentUpon>
+    </Compile>
     <Compile Include="ViewModels\Management\ResearchViewModel.cs" />
     <Compile Include="ViewModels\Management\TechNodeViewModel.cs" />
     <Compile Include="Views\ManagementView.xaml.cs">
