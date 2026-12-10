@@ -26,8 +26,8 @@ namespace AeroDynasty.WPF.Views.Shared
     /// Two layout rules:
     ///  - A long list needs a bounded height (a "*" grid row). Directly inside a vertically scrolling page
     ///    it would be given infinite height and draw every row, losing virtualization.
-    ///  - The table has no horizontal scroller of its own: if it can be wider than its card, the PAGE wraps
-    ///    it in a horizontal ScrollViewer (then use pixel widths, not star widths).
+    ///  - If it can be wider than its card, set <see cref="ScrollsSideways"/> (and use pixel widths, not star
+    ///    widths). Never wrap it in a horizontal ScrollViewer: that pushes its vertical scrollbar off screen.
     /// </summary>
     public class RecordTable : UserControl
     {
@@ -153,6 +153,12 @@ namespace AeroDynasty.WPF.Views.Shared
         /// </summary>
         public string RowGroupPath { get; set; }
 
+        /// <summary>
+        /// Scrolls sideways itself, headings and rows together, with the vertical scrollbar staying at the
+        /// right edge of the card. Set once, in XAML.
+        /// </summary>
+        public bool ScrollsSideways { get; set; }
+
         /// <summary>Shorter rows, for small reference lists inside a card.</summary>
         public bool IsCompact { get; set; }
 
@@ -258,6 +264,9 @@ namespace AeroDynasty.WPF.Views.Shared
                     Width = column.Width.IsStar ? MinStarColumnWidth : column.Width.Value
                 });
             }
+
+            if (ScrollsSideways)
+                ScrollViewer.SetHorizontalScrollBarVisibility(_list, ScrollBarVisibility.Auto);
 
             _list.ItemContainerStyle = BuildRowStyle();
             _list.View = _view;

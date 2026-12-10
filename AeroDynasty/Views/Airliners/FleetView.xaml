@@ -30,43 +30,42 @@
                                 SearchText="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                 Filters="{Binding Filters}" SelectedKey="{Binding FilterKey}"/>
 
-                <!-- Pixel widths, and the page (not the table) scrolls sideways when the card is narrower. -->
-                <ScrollViewer Grid.Row="2" Margin="0,10,0,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                    <Shared:RecordTable ItemsSource="{Binding Fleet}"
-                                        HiddenColumns="{Binding HiddenSeatColumns}"
-                                        RowCommand="{Binding SelectRowCommand}"
-                                        EmptyText="No airliners to show. You may not own any yet, or none matches.">
-                        <Shared:RecordTable.Columns>
-                            <Shared:RecordColumn Header="Airliner" Width="180">
-                                <Shared:RecordColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <StackPanel VerticalAlignment="Center" Margin="0,3">
-                                            <TextBlock Text="{Binding Registration}" Style="{StaticResource TableCellPrimary}"/>
-                                            <TextBlock Text="{Binding ModelName}" Style="{StaticResource TableCellSecondary}"/>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </Shared:RecordColumn.CellTemplate>
-                            </Shared:RecordColumn>
-                            <Shared:RecordColumn Header="Type" Width="120">
-                                <Shared:RecordColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <Shared:Pill Text="{Binding TypeText}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                    </DataTemplate>
-                                </Shared:RecordColumn.CellTemplate>
-                            </Shared:RecordColumn>
-                            <Shared:RecordColumn Header="Engine" Width="100" Binding="{Binding EngineText}"/>
-                            <Shared:RecordColumn Key="Economy" Group="Seats" Header="Economy" Width="100" Alignment="Right" Binding="{Binding EconomyText}"/>
-                            <Shared:RecordColumn Key="PremiumEconomy" Header="Premium" Width="100" Alignment="Right" Binding="{Binding PremiumEconomyText}"/>
-                            <Shared:RecordColumn Key="Business" Header="Business" Width="100" Alignment="Right" Binding="{Binding BusinessText}"/>
-                            <Shared:RecordColumn Key="First" Header="First" Width="90" Alignment="Right" Binding="{Binding FirstText}"/>
-                            <Shared:RecordColumn Header="Total seats" Width="110" Alignment="Right" Binding="{Binding TotalSeatsText}" TextStyle="{StaticResource TableCellPrimary}"/>
-                            <Shared:RecordColumn Header="Cargo kg" Width="100" Alignment="Right" Binding="{Binding CargoText}"/>
-                            <Shared:RecordColumn Header="Built" Width="90" Alignment="Right" Binding="{Binding BuiltText}"/>
-                            <Shared:RecordColumn Header="Age" Width="90" Alignment="Right" Binding="{Binding AgeText}"/>
-                            <Shared:RecordColumn Header="Km flown" Width="110" Alignment="Right" Binding="{Binding KmText}"/>
-                        </Shared:RecordTable.Columns>
-                    </Shared:RecordTable>
-                </ScrollViewer>
+                <!-- Pixel widths: the table scrolls sideways itself when the card is narrower. -->
+                <Shared:RecordTable Grid.Row="2" Margin="0,10,0,0" ScrollsSideways="True"
+                                    ItemsSource="{Binding Fleet}"
+                                    HiddenColumns="{Binding HiddenSeatColumns}"
+                                    RowCommand="{Binding SelectRowCommand}"
+                                    EmptyText="No airliners to show. You may not own any yet, or none matches.">
+                    <Shared:RecordTable.Columns>
+                        <Shared:RecordColumn Header="Airliner" Width="180">
+                            <Shared:RecordColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,3">
+                                        <TextBlock Text="{Binding Registration}" Style="{StaticResource TableCellPrimary}"/>
+                                        <TextBlock Text="{Binding ModelName}" Style="{StaticResource TableCellSecondary}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </Shared:RecordColumn.CellTemplate>
+                        </Shared:RecordColumn>
+                        <Shared:RecordColumn Header="Type" Width="120">
+                            <Shared:RecordColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Shared:Pill Text="{Binding TypeText}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </Shared:RecordColumn.CellTemplate>
+                        </Shared:RecordColumn>
+                        <Shared:RecordColumn Header="Engine" Width="100" Binding="{Binding EngineText}"/>
+                        <Shared:RecordColumn Key="Economy" Group="Seats" Header="Economy" Width="100" Alignment="Right" Binding="{Binding EconomyText}"/>
+                        <Shared:RecordColumn Key="PremiumEconomy" Header="Premium" Width="100" Alignment="Right" Binding="{Binding PremiumEconomyText}"/>
+                        <Shared:RecordColumn Key="Business" Header="Business" Width="100" Alignment="Right" Binding="{Binding BusinessText}"/>
+                        <Shared:RecordColumn Key="First" Header="First" Width="90" Alignment="Right" Binding="{Binding FirstText}"/>
+                        <Shared:RecordColumn Header="Total seats" Width="110" Alignment="Right" Binding="{Binding TotalSeatsText}" TextStyle="{StaticResource TableCellPrimary}"/>
+                        <Shared:RecordColumn Header="Cargo kg" Width="100" Alignment="Right" Binding="{Binding CargoText}"/>
+                        <Shared:RecordColumn Header="Built" Width="90" Alignment="Right" Binding="{Binding BuiltText}"/>
+                        <Shared:RecordColumn Header="Age" Width="90" Alignment="Right" Binding="{Binding AgeText}"/>
+                        <Shared:RecordColumn Header="Km flown" Width="110" Alignment="Right" Binding="{Binding KmText}"/>
+                    </Shared:RecordTable.Columns>
+                </Shared:RecordTable>
             </Grid>
         </Page:Wrapper>
 
