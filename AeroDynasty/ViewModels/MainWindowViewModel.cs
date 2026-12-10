@@ -53,6 +53,8 @@ namespace AeroDynasty.ViewModels
         public string FormattedCurrentDate{ get => GameState.Instance.FormattedCurrentDate; }
         public string CurrentDayOfWeek { get => GameState.Instance.CurrentDate.DayOfWeek.ToString(); }
         public Price CurrentFuelPrice { get => GameData.Instance.GlobalModifiers.CurrentFuelPrice; }
+        // The price keeps four decimals for the simulation; the player sees cents
+        public string FuelPriceText { get => CurrentFuelPrice.Currency.Format(CurrentFuelPrice.Amount); }
         public UserData UserData
         {
             get => _userData;
@@ -211,7 +213,7 @@ namespace AeroDynasty.ViewModels
             {
                 OnPropertyChanged(nameof(FormattedCurrentDate)); // Notify that FormattedCurrentDate has changed
                 OnPropertyChanged(nameof(CurrentDayOfWeek));
-                OnPropertyChanged(nameof(CurrentFuelPrice)); // We know this changes daily, so we can request an update daily
+                OnPropertyChanged(nameof(FuelPriceText)); // We know this changes daily, so we can request an update daily
             }
             else if (e.PropertyName == nameof(GameState.GameSpeed) || e.PropertyName == nameof(GameState.IsPaused))
             {
