@@ -4,10 +4,13 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows.Data;
+using System.Windows.Input;
 using AeroDynasty.Core.Enums;
 using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Utilities;
+using AeroDynasty.ViewModels.Airliners.Popup;
+using AeroDynasty.WPF.Views.Form;
 
 namespace AeroDynasty.ViewModels.Airliners
 {
@@ -31,6 +34,13 @@ namespace AeroDynasty.ViewModels.Airliners
     public class FleetViewModel : _BaseViewModel
     {
         // Private vars
+        private const string AllFilter = "all";
+        private const string PassengerFilter = "passenger";
+        private const string CargoFilter = "cargo";
+
+        private string _searchText;
+        private string _filterKey = AllFilter;
+        private IReadOnlyList<FilterOption> _filters;
         private readonly Airline _player = GameData.Instance.UserData.Airline;
         private ICollectionView _fleet;
         private IReadOnlyList<OnOrderRowViewModel> _onOrder;
@@ -52,6 +62,44 @@ namespace AeroDynasty.ViewModels.Airliners
         /// </summary>
         public IReadOnlyList<string> HiddenSeatColumns { get; }
 
+        public string SearchText
+        {
+            get => _searchText;
+            set
+            {
+                _searchText = value;
+                OnPropertyChanged(nameof(SearchText));
+                Fleet.Refresh();
+            }
+        }
+
+        public string FilterKey
+        {
+            get => _filterKey;
+            set
+            {
+                // The filter bar can hand over nothing while its options are being replaced
+                if (value == null)
+                    return;
+
+                _filterKey = value;
+                OnPropertyChanged(nameof(FilterKey));
+                Fleet.Refresh();
+            }
+        }
+
+        /// <summary>All, passenger and cargo, each with how many of the fleet it holds.</summary>
+        public IReadOnlyList<FilterOption> Filters
+        {
+            get => _filters;
+            private set
+            {
+                _filters = value;
+                OnPropertyChanged(nameof(Filters));
+                OnPropertyChanged(nameof(FilterKey));
+            }
+        }
+
         /// <summary>The next delivery first.</summary>
         public IReadOnlyList<OnOrderRowViewModel> OnOrder
         {
@@ -67,6 +115,7 @@ namespace AeroDynasty.ViewModels.Airliners
         public bool HasOrders => OnOrder.Count > 0;
 
         // Commands
+        public ICommand SelectRowCommand { get; }
 
         // Constructor
         public FleetViewModel()
@@ -76,6 +125,12 @@ namespace AeroDynasty.ViewModels.Airliners
                 .Where(c => !_player.UnlockedCabinClasses.Contains(c))
                 .Select(c => c.ToString())
                 .ToList();
+
+            SelectRowCommand = new RelayCommand(p =>
+            {
+                if (p is FleetRowViewModel row)
+                    AircraftDetailsViewModel.Show(AircraftDetails.ForAirliner(row.Airliner));
+            });
 
             Load();
 
@@ -88,16 +143,51 @@ namespace AeroDynasty.ViewModels.Airliners
         private void Load()
         {
             // Get the fleet from gamedata, as table rows
-            Fleet = CollectionViewSource.GetDefaultView(GameData.Instance.Airliners
+            List<FleetRowViewModel> rows = GameData.Instance.Airliners
                 .Where(a => a.Owner == _player)
                 .Select(a => new FleetRowViewModel(a))
                 .OrderBy(r => r.Registration)
-                .ToList());
+                .ToList();
+
+            FilterOption Option(string key, string label) =>
+                new FilterOption(key, $"{label} {rows.Count(r => MatchesFilter(r, key))}");
+
+            ICollectionView view = CollectionViewSource.GetDefaultView(rows);
+            view.Filter = item => Matches((FleetRowViewModel)item);
+            Fleet = view;
+
+            Filters = new[] { Option(AllFilter, "All"), Option(PassengerFilter, "Passenger"), Option(CargoFilter, "Cargo") };
 
             OnOrder = _player.OnOrder
                 .OrderBy(o => o.DeliveryDate)
                 .Select(o => new OnOrderRowViewModel(o))
                 .ToList();
+        }
+
+        // A mixed type counts as both, as on the manufacturer pages
+        private static bool MatchesFilter(FleetRowViewModel row, string key)
+        {
+            switch (key)
+            {
+                case PassengerFilter: return row.Airliner.Model.Type != AircraftType.Cargo;
+                case CargoFilter: return row.Airliner.Model.Type != AircraftType.Passenger;
+                default: return true;
+            }
+        }
+
+        // The chosen filter, and the search against registration and type
+        private bool Matches(FleetRowViewModel row)
+        {
+            if (!MatchesFilter(row, FilterKey))
+                return false;
+
+            if (string.IsNullOrWhiteSpace(SearchText))
+                return true;
+
+            string search = SearchText.Trim();
+
+            return row.Registration.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0
+                || row.ModelName.IndexOf(search, StringComparison.CurrentCultureIgnoreCase) >= 0;
         }
 
         private void OnAirlinersChanged(object sender, NotifyCollectionChangedEventArgs e)

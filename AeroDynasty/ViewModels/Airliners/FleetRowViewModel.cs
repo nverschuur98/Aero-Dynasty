@@ -25,6 +25,7 @@ namespace AeroDynasty.ViewModels.Airliners
         public string TotalSeatsText => Seats(Airliner.EconomySeats + Airliner.PremiumEconomySeats + Airliner.BusinessSeats + Airliner.FirstSeats);
 
         public string CargoText => Airliner.Model.maxCargo.ToString("N0", CultureInfo.CurrentCulture);
+        public string KmText => Airliner.KmFlown.ToString("N0", CultureInfo.CurrentCulture);
         public string BuiltText => Airliner.ProductionDate.Year.ToString(CultureInfo.CurrentCulture);
 
         /// <summary>Whole years since it was built.</summary>
