@@ -116,6 +116,73 @@ namespace AeroDynasty.Core.Utilities
         }
 
         /// <summary>
+        /// The demand between two airports per direction and weekday, for the route estimate. Reads the
+        /// whole demand table: for many destinations of one origin use <see cref="GetPairDemandsFrom"/>.
+        /// </summary>
+        public static PairDemand GetPairDemand(Airport a, Airport b)
+        {
+            RouteDemand outbound = null;
+            RouteDemand inbound = null;
+            List<RouteDemand> demands = GameData.Instance.RouteDemands;
+
+            if (demands != null)
+            {
+                lock (demands)
+                {
+                    foreach (RouteDemand demand in demands)
+                    {
+                        if (demand == null)
+                            continue;
+
+                        // The first entry of a direction, as the daily simulation takes it.
+                        if (outbound == null && demand.Origin == a && demand.Destination == b)
+                            outbound = demand;
+                        else if (inbound == null && demand.Origin == b && demand.Destination == a)
+                            inbound = demand;
+                    }
+                }
+            }
+
+            return new PairDemand(a, b, outbound, inbound);
+        }
+
+        /// <summary>
+        /// <see cref="GetPairDemand"/> between <paramref name="origin"/> and every airport it has demand
+        /// with, from ONE pass over RouteDemands.
+        /// </summary>
+        public static Dictionary<Airport, PairDemand> GetPairDemandsFrom(Airport origin)
+        {
+            Dictionary<Airport, RouteDemand> outbound = new Dictionary<Airport, RouteDemand>();
+            Dictionary<Airport, RouteDemand> inbound = new Dictionary<Airport, RouteDemand>();
+            List<RouteDemand> demands = GameData.Instance.RouteDemands;
+
+            if (demands != null && origin != null)
+            {
+                lock (demands)
+                {
+                    foreach (RouteDemand demand in demands)
+                    {
+                        if (demand == null || demand.Origin == null || demand.Destination == null)
+                            continue;
+
+                        if (demand.Origin == origin && !outbound.ContainsKey(demand.Destination))
+                            outbound[demand.Destination] = demand;
+                        else if (demand.Destination == origin && !inbound.ContainsKey(demand.Origin))
+                            inbound[demand.Origin] = demand;
+                    }
+                }
+            }
+
+            return outbound.Keys.Union(inbound.Keys).ToDictionary(other => other, other =>
+            {
+                outbound.TryGetValue(other, out RouteDemand there);
+                inbound.TryGetValue(other, out RouteDemand back);
+
+                return new PairDemand(origin, other, there, back);
+            });
+        }
+
+        /// <summary>
         /// Weekly demand (all cabins, both directions together) between <paramref name="origin"/> and every
         /// other airport it has any demand with, from ONE pass over RouteDemands - what a destination
         /// ranking needs, instead of one full scan per candidate.

@@ -163,6 +163,10 @@
     <Compile Include="Services\IHubService.cs" />
     <Compile Include="Services\HubService.cs" />
     <Compile Include="Services\FlightInputs.cs" />
+    <Compile Include="Services\PairDemand.cs" />
+    <Compile Include="Services\RouteEstimate.cs" />
+    <Compile Include="Services\IRouteEstimationService.cs" />
+    <Compile Include="Services\RouteEstimationService.cs" />
     <Compile Include="Models\Core\Currency.cs" />
     <Compile Include="Models\Core\Price.cs" />
     <Compile Include="Models\Core\Rating.cs" />
