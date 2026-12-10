@@ -58,7 +58,7 @@ namespace AeroDynasty.ViewModels.Airliners
         public string Price { get; }
 
         /// <summary>One aircraft model.</summary>
-        public AircraftRowViewModel(AircraftModel model, DateTime date, bool isVariant)
+        public AircraftRowViewModel(AircraftModel model, bool isVariant)
         {
             Model = model;
             IsVariant = isVariant;
@@ -66,10 +66,7 @@ namespace AeroDynasty.ViewModels.Airliners
 
             Name = model.Name;
 
-            // Out of production matters to the buyer: maintenance gets dearer (FlightCostService)
             string detail = string.Format(CultureInfo.CurrentCulture, "Introduced {0:MMM yyyy}", model.StartDate);
-            if (date.Year > model.ProductionEndYear)
-                detail += " · out of production";
             if (model.Type == AircraftType.Cargo)
                 detail = "Cargo · " + detail;
             Detail = detail;
@@ -88,9 +85,9 @@ namespace AeroDynasty.ViewModels.Airliners
         }
 
         /// <summary>A family heading: each column shows the spread of its variants.</summary>
-        public AircraftRowViewModel(string family, IReadOnlyList<AircraftModel> models, DateTime date)
+        public AircraftRowViewModel(string family, IReadOnlyList<AircraftModel> models)
         {
-            Variants = models.Select(m => new AircraftRowViewModel(m, date, true)).ToList();
+            Variants = models.Select(m => new AircraftRowViewModel(m, true)).ToList();
 
             Name = family;
             Detail = string.Format(CultureInfo.CurrentCulture, "{0} variants", models.Count);

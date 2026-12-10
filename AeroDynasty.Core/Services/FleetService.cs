@@ -22,7 +22,7 @@ namespace AeroDynasty.Core.Services
 
         public IReadOnlyList<AircraftModel> GetModelsOnSale()
         {
-            return GameData.Instance.AircraftModels.Where(m => m.IsActive).ToList();
+            return GameData.Instance.AircraftModels.Where(IsOnSale).ToList();
         }
 
         public IReadOnlyList<Airliner> GetFleet(Airline airline)
@@ -59,7 +59,7 @@ namespace AeroDynasty.Core.Services
                 if (model == null || count <= 0)
                     return "Every line of an order needs an aircraft and an amount of at least one.";
 
-                if (!model.IsActive)
+                if (!IsOnSale(model))
                     return $"The {model.Name} is not on sale.";
             }
 
@@ -102,6 +102,13 @@ namespace AeroDynasty.Core.Services
             }
 
             return OperationResult<IReadOnlyList<Airliner>>.Ok(bought);
+        }
+
+        // Offered in this period and still being built. Everything bought is delivered new, so a type
+        // that is out of production cannot be had, however long its period runs.
+        private static bool IsOnSale(AircraftModel model)
+        {
+            return model.IsActive && GameState.Instance.CurrentDate.Year <= model.ProductionEndYear;
         }
 
         private static Price GetTotal(IReadOnlyList<(AircraftModel Model, int Count)> order)

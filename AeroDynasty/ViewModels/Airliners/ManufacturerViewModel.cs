@@ -12,6 +12,7 @@ using System.Windows.Input;
 using AeroDynasty.ViewModels.Airliners.Popup;
 using System.Collections.ObjectModel;
 using AeroDynasty.Core.Models.Core;
+using AeroDynasty.Core.Services;
 
 namespace AeroDynasty.ViewModels.Airliners
 {
@@ -72,10 +73,8 @@ namespace AeroDynasty.ViewModels.Airliners
         // aircraft, or one without a family, is a row of its own. Both sorted together by name.
         private static IEnumerable<AircraftRowViewModel> BuildAircraftRows(Manufacturer manufacturer)
         {
-            DateTime date = GameState.Instance.CurrentDate;
-
-            var groups = GameData.Instance.AircraftModels
-                .Where(m => m.IsActive && m.Manufacturer == manufacturer)
+            var groups = new FleetService().GetModelsOnSale()
+                .Where(m => m.Manufacturer == manufacturer)
                 .GroupBy(m => string.IsNullOrWhiteSpace(m.Family) ? m.Name : m.Family);
 
             var headings = new List<AircraftRowViewModel>();
@@ -85,8 +84,8 @@ namespace AeroDynasty.ViewModels.Airliners
                 List<AircraftModel> models = group.OrderBy(m => m.StartDate).ThenBy(m => m.Name).ToList();
 
                 headings.Add(models.Count > 1
-                    ? new AircraftRowViewModel(group.Key, models, date)
-                    : new AircraftRowViewModel(models[0], date, false));
+                    ? new AircraftRowViewModel(group.Key, models)
+                    : new AircraftRowViewModel(models[0], false));
             }
 
             foreach (AircraftRowViewModel row in headings.OrderBy(r => r.Name))

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using AeroDynasty.Core.Models.AircraftModels;
 using AeroDynasty.Core.Models.AirlineModels;
+using AeroDynasty.Core.Services;
 using AeroDynasty.Core.Utilities;
 
 namespace AeroDynasty.ViewModels.Airliners
@@ -21,7 +22,7 @@ namespace AeroDynasty.ViewModels.Airliners
         public string CountryName => Manufacturer.Country?.Name;
         public string FoundedYear => Manufacturer.FoundingDate.Year.ToString(CultureInfo.CurrentCulture);
 
-        /// <summary>Models introduced and not yet retired on the current game date.</summary>
+        /// <summary>Models on sale on the current game date (IFleetService.GetModelsOnSale).</summary>
         public string OrderableText { get; }
 
         /// <summary>The lowest current price among the orderable models.</summary>
@@ -34,8 +35,8 @@ namespace AeroDynasty.ViewModels.Airliners
         {
             Manufacturer = manufacturer;
 
-            List<AircraftModel> orderable = GameData.Instance.AircraftModels
-                .Where(m => m.IsActive && m.Manufacturer == manufacturer)
+            List<AircraftModel> orderable = new FleetService().GetModelsOnSale()
+                .Where(m => m.Manufacturer == manufacturer)
                 .ToList();
 
             int owned = GameData.Instance.Airliners

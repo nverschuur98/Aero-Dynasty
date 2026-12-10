@@ -157,7 +157,7 @@ Persistence (2026-08-23, revised): **never saved** - `LoadGame` unconditionally 
 ## Services (`Core/Services/`, added 2026-12-10)
 Contract and usage rules: [architecture.md](architecture.md#core-services-coreservices-added-2026-12-10).
 - `IRouteService` / `RouteService`: `GetRoutes`, `GetNetworkStatistics`, `CheckCreate`/`Create`, `Close`, `CheckAssign`/`Assign`/`Unassign`, `CheckFares`/`SetFares`, `AddRoundTrips`/`RemoveRoundTrips`.
-- `IFleetService` / `FleetService`: `GetModelsOnSale`, `GetFleet`, `GetAssignable`, `GetWeeklyUtilisation` (0 to 1), `CheckPurchase`/`Purchase`.
+- `IFleetService` / `FleetService`: `GetModelsOnSale` (in its period **and** still in production, `date.Year <= ProductionEndYear`; the purchase check uses the same rule), `GetFleet`, `GetAssignable`, `GetWeeklyUtilisation` (0 to 1), `CheckPurchase`/`Purchase`.
 - `IHubService` / `HubService`: `GetCandidates` (airports open on any date, optionally only a nation's), `CheckEstablish`/`Establish`.
 - `OperationResult` / `OperationResult<T>`: `Success`, `Reason`, `Value`.
 - `CabinFare`: cabin, price, offered.
