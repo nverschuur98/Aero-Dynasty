@@ -291,3 +291,5 @@ Top view of an airliner with its seats, nose left. `Sections` (front to back: `L
 
 
 `Wizard.IsFlat` (2026-12-10) drops the wizard's own panel for use inside a popup (the cabin configurator, which shows a tab per cabin class with its options in groups, and the compact `CabinMap`). `Wizard.ShowSteps` hides the milestone strip and `Wizard.FooterContent` puts a running total in the footer; `CabinMap.ShowFreeSpace` outlines unused cabin length (sketch board 4b).
+
+**Side menus** (2026-12-11): on every page the sidebar menu card is only as tall as its items (`VerticalAlignment="Top"`, or an auto row as on Airliners), never stretched to the page.
