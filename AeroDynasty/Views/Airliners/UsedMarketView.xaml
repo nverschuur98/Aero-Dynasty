@@ -28,6 +28,7 @@
                 <ScrollViewer Grid.Row="2" Margin="0,10,0,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <Shared:RecordTable ItemsSource="{Binding Rows}"
                                         HiddenColumns="{Binding HiddenSeatColumns}"
+                                        RowCommand="{Binding SelectRowCommand}"
                                         RowDimPath="IsInBasket"
                                         SortCommand="{Binding SortCommand}"
                                         SortedBy="{Binding SortedBy}"

@@ -10,6 +10,7 @@ using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.AirlinerModels;
 using AeroDynasty.Core.Services;
 using AeroDynasty.Core.Utilities;
+using AeroDynasty.ViewModels.Airliners.Popup;
 using AeroDynasty.ViewModels.Shared;
 using AeroDynasty.WPF.Views.Form;
 
@@ -98,6 +99,7 @@ namespace AeroDynasty.ViewModels.Airliners
         // Commands
         public ICommand SortCommand { get; }
         public ICommand AddToBasketCommand { get; }
+        public ICommand SelectRowCommand { get; }
 
         // Constructor
         public UsedMarketViewModel()
@@ -109,6 +111,7 @@ namespace AeroDynasty.ViewModels.Airliners
                 .ToList();
 
             SortCommand = new RelayCommand(Sort);
+            SelectRowCommand = new RelayCommand(SelectRow);
             AddToBasketCommand = new RelayCommand(p =>
             {
                 if (p is UsedListingRowViewModel row)
@@ -227,6 +230,22 @@ namespace AeroDynasty.ViewModels.Airliners
         }
 
         // Command handling
+
+        // A click on a row shows its details, with the way into the basket unless it is there already
+        private void SelectRow(object parameter)
+        {
+            if (!(parameter is UsedListingRowViewModel row))
+                return;
+
+            UsedAircraftListing listing = row.Listing;
+            AircraftDetails details = AircraftDetails.ForListing(listing);
+
+            if (row.IsInBasket)
+                AircraftDetailsViewModel.Show(details);
+            else
+                AircraftDetailsViewModel.Show(details, "Add to basket", () => AddToBasket(listing));
+        }
+
         // A second click on the same heading turns the order round
         private void Sort(object parameter)
         {
