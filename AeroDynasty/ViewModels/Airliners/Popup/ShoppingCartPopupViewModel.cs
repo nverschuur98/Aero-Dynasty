@@ -70,6 +70,14 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
             // subscription, because the airline outlives every popup.
             PropertyChangedEventManager.AddHandler(_buyer, OnCashChanged, nameof(Airline.CashBalance));
 
+            // A used airliner can be sold to someone else while the popup is open
+            PropertyChangedEventManager.AddHandler(shoppingCart, (s, e) =>
+            {
+                OnPropertyChanged(nameof(TotalLabel));
+                OnPropertyChanged(nameof(TotalText));
+                RaiseAffordability();
+            }, nameof(AircraftBasket.Total));
+
             // Bind commands to actions
             OrderCommand = new RelayCommand(Order);
             CancelCommand = new RelayCommand(Cancel);
@@ -111,8 +119,9 @@ namespace AeroDynasty.ViewModels.Airliners.Popup
         // Command handling
         private void Order()
         {
-            OperationResult<IReadOnlyList<Airliner>> result = _fleetService.Purchase(_buyer,
-                ShoppingCart.Select(item => (item.Model, item.Amount)).ToList());
+            // Used lines are bought from the used market, new ones from the fleet service
+            OperationResult<IReadOnlyList<Airliner>> result =
+                new UsedMarketService().PlaceOrder(_buyer, ShoppingCart.ToList(), _fleetService);
 
             // Refused: nothing was bought, so the cart and the popup stay as they are.
             if (!result.Success)

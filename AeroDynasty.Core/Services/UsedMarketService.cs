@@ -63,6 +63,8 @@ namespace AeroDynasty.Core.Services
             foreach (UsedAircraftListing listing in gone)
                 GameData.Instance.UsedListings.Remove(listing);
 
+            GameData.Instance.UserData.Basket.DropListings(gone);
+
             TopUp(today);
         }
 
@@ -121,6 +123,37 @@ namespace AeroDynasty.Core.Services
                 GameData.Instance.UsedListings.Remove(listing);
                 bought.Add(airliner);
             }
+
+            return OperationResult<IReadOnlyList<Airliner>>.Ok(bought);
+        }
+
+        public OperationResult<IReadOnlyList<Airliner>> PlaceOrder(Airline buyer, IReadOnlyList<AircraftOrderLine> lines, IFleetService fleet)
+        {
+            List<UsedAircraftListing> used = lines.Where(l => l.IsUsed).Select(l => l.Listing).ToList();
+            List<(AircraftModel Model, int Count)> fresh = lines.Where(l => !l.IsUsed).Select(l => (l.Model, l.Amount)).ToList();
+
+            // First the whole order against the cash, so a shortfall names what is missing for all of it
+            Price total = lines.Aggregate(new Price(0), (sum, line) => sum + line.TotalPrice);
+
+            if (buyer != null && !buyer.SufficientCash(total))
+            {
+                Price missing = total - buyer.CashBalance;
+                return OperationResult<IReadOnlyList<Airliner>>.Fail($"Not enough cash: {missing.Currency.FormatWhole(missing.Amount)} short.");
+            }
+
+            string problem = (used.Count > 0 ? CheckPurchase(buyer, used) : null)
+                ?? (fresh.Count > 0 || used.Count == 0 ? fleet.CheckPurchase(buyer, fresh) : null);
+
+            if (problem != null)
+                return OperationResult<IReadOnlyList<Airliner>>.Fail(problem);
+
+            List<Airliner> bought = new List<Airliner>();
+
+            // Neither can be refused any more: both were just checked and the cash covers the two together
+            if (fresh.Count > 0)
+                bought.AddRange(fleet.Purchase(buyer, fresh).Value);
+            if (used.Count > 0)
+                bought.AddRange(Purchase(buyer, used).Value);
 
             return OperationResult<IReadOnlyList<Airliner>>.Ok(bought);
         }

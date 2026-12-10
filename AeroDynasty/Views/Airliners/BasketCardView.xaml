@@ -5,11 +5,14 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:Page="clr-namespace:AeroDynasty.WPF.Views.Page;assembly=AeroDynasty.WPF"
              xmlns:Menu="clr-namespace:AeroDynasty.WPF.Views.Menu;assembly=AeroDynasty.WPF"
+             xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
              mc:Ignorable="d"
              d:DesignHeight="120" d:DesignWidth="300">
     <Page:Wrapper>
         <StackPanel>
             <Page:WrapperTitle Title="Basket"/>
+
+            <Shared:NoticeBar Text="{Binding Basket.Notice, Mode=OneWay}" Severity="Critical" Margin="0,8,0,0"/>
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
                 <Menu:MenuButton Label="Empty basket" Command="{Binding EmptyCommand}"/>

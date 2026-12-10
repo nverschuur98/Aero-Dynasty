@@ -1,3 +1,4 @@
+using AeroDynasty.Core.Models.AircraftModels;
 using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.AirlinerModels;
 using System.Collections.Generic;
@@ -24,5 +25,11 @@ namespace AeroDynasty.Core.Services
 
         /// <summary>Buys them all, delivered at once, and hands back the new airliners.</summary>
         OperationResult<IReadOnlyList<Airliner>> Purchase(Airline buyer, IReadOnlyList<UsedAircraftListing> listings);
+
+        /// <summary>
+        /// Buys a basket: its used lines from this market, its new ones through <paramref name="fleet"/>. Both
+        /// are checked, and the cash against the two together, before either is bought: all or nothing.
+        /// </summary>
+        OperationResult<IReadOnlyList<Airliner>> PlaceOrder(Airline buyer, IReadOnlyList<AircraftOrderLine> lines, IFleetService fleet);
     }
 }

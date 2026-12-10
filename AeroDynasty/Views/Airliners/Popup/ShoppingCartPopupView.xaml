@@ -9,6 +9,16 @@
              xmlns:Shared="clr-namespace:AeroDynasty.WPF.Views.Shared;assembly=AeroDynasty.WPF"
              mc:Ignorable="d"
              d:DesignHeight="450" d:DesignWidth="600">
+    <UserControl.Resources>
+        <!-- There is only one of a used airliner, so its amount has no buttons. -->
+        <Style x:Key="NewOnly" TargetType="Menu:MenuButton">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsUsed}" Value="True">
+                    <Setter Property="Visibility" Value="Hidden"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
@@ -23,11 +33,11 @@
                     <Shared:RecordColumn.CellTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <Menu:MenuButton Label="-" IsCompact="True"
+                                <Menu:MenuButton Label="-" IsCompact="True" Style="{StaticResource NewOnly}"
                                                  Command="{Binding DataContext.DecreaseCommand, RelativeSource={RelativeSource AncestorType=Shared:RecordTable}}"
                                                  CommandParameter="{Binding}"/>
                                 <TextBlock Text="{Binding Amount}" Style="{StaticResource TableCellPrimary}" MinWidth="30" TextAlignment="Center"/>
-                                <Menu:MenuButton Label="+" IsCompact="True"
+                                <Menu:MenuButton Label="+" IsCompact="True" Style="{StaticResource NewOnly}"
                                                  Command="{Binding DataContext.IncreaseCommand, RelativeSource={RelativeSource AncestorType=Shared:RecordTable}}"
                                                  CommandParameter="{Binding}"/>
                             </StackPanel>
