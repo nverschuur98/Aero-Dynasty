@@ -133,6 +133,8 @@ Entries are numbered in the rough order they were found; numbering is stable onc
 
 63. **Open - found 2026-12-10 during flight cost research (`ManufacturerData.json` against Wikipedia, single source).** Possible data errors: Fokker F.XII `TotalBuilt` 21 (page: 11), SM.95 12 (page: 20), DC-6B and DC-6C `maxPax` 102 (page: 89 for the 6B). See flight_costs_data_research.md. Check before correcting.
 
+62. **Found 2026-12-10 while refactoring flight costs (read from source, not reproduced).** The daily tasks start together, so on a day with enough route groups to run in parallel, `CalculateFuelPrice` changes `CurrentFuelPrice.Amount` while `CalculateRouteExecutions` is still reading it: flights of one day could pay different fuel prices. **Costs fixed 2026-12-10** (`CostEnvironment` copies the price at the start of the day). **Still open:** `Route.GetTargetTicketPrice`, called from the same groups, reads the live price.
+
 ## Pending / easy to lose track of (not bugs)
 
 - **`AirportData.json` `HistoricalAccurate` flag — JSON-only, deliberately not wired.** Optional top-level `"HistoricalAccurate": true` marks an entry whose history (dates, name changes, runway timeline, size) has been fact-checked against real sources (vs. the approximate bulk seed data). Author-side filter only — nothing reads it, no `Airport` property, no game behaviour. Absent ⇒ unverified. Wiring it (model + `TryGetProperty` loader read + a UI filter) is proposal-gated; **don't** use `GetProperty` for it (throws on the ~4650 entries without the key). See [data_models.md](data_models.md)'s Airport section.
