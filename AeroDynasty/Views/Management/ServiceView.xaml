@@ -159,7 +159,7 @@
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
                                             <Border Style="{StaticResource MatrixRow}">
-                                                <Menu:MenuButton Label="Delete" IsCompact="True" IsDestructive="True" Command="{Binding DeleteCommand}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                <Menu:MenuButton Label="Delete" IsDestructive="True" Command="{Binding DeleteCommand}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                             </Border>
                                         </StackPanel>
                                     </DataTemplate>
