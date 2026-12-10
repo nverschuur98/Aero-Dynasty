@@ -8,6 +8,7 @@
     "OutOfProductionFactor": 1.25,
     "AirportPerTonne": 8, "NavigationUnitRate": 20,
     "HandlingPerPassenger": 5, "CateringPerPassenger": 2.5,
+    "CateringLevelFactor": { "None": 0, "Basic": 1.0, "Full": 2.4 },
     "PreservationPerTonneMonth": 20
   },
   "HistoricalModifiers": {

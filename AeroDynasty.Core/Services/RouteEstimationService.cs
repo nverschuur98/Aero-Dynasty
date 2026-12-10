@@ -45,6 +45,10 @@ namespace AeroDynasty.Core.Services
                     cabin == CabinClass.Economy))
                 .ToList(), fares);
 
+            // A new route starts on Standard
+            ServiceLevel serviceLevel = owner.GetServiceLevel(ServiceLevel.StandardId);
+            FlightInputs.AirlineStanding standing = FlightInputs.AirlineStanding.Of(owner);
+
             List<DayOfWeek> departureDays = SpreadOverWeek(roundTripsPerWeek);
             double distance = GeoUtilities.CalculateDistance(origin.Coordinates, destination.Coordinates);
             List<Flight> flights = new List<Flight>();
@@ -60,7 +64,8 @@ namespace AeroDynasty.Core.Services
                         ArrivalDay = day,
                         Fares = routeFares,
                         Offer = FlightInputs.BuildDemandOffer(owner, origin, destination, to, routeFares,
-                            cabin => Airliner.GetDefaultSeats(model, cabin), environment.FuelPrice),
+                            cabin => Airliner.GetDefaultSeats(model, cabin), environment.FuelPrice, serviceLevel, standing),
+                        ServiceLevel = serviceLevel,
                         IsEstimated = true,
                         Distance = distance,
                         Duration = RouteLeg.GetFlightDuration(from, to, model),
@@ -130,6 +135,8 @@ namespace AeroDynasty.Core.Services
 
                 bool isEstimated = route == estimated;
                 IReadOnlyList<CabinFare> fares = isEstimated ? estimatedFares : FlightInputs.GetFares(route);
+                ServiceLevel serviceLevel = route.ServiceLevel;
+                FlightInputs.AirlineStanding standing = FlightInputs.AirlineStanding.Of(route.Owner);
 
                 foreach (RouteSchedule schedule in route.ScheduledFlights)
                 {
@@ -143,7 +150,8 @@ namespace AeroDynasty.Core.Services
                             ArrivalDay = leg.ArrivalDay,
                             Fares = fares,
                             Offer = FlightInputs.BuildDemandOffer(route.Owner, route.Origin, route.Destination,
-                                leg.Destination, fares, airliner.GetSeats, environment.FuelPrice),
+                                leg.Destination, fares, airliner.GetSeats, environment.FuelPrice, serviceLevel, standing),
+                            ServiceLevel = serviceLevel,
                             IsEstimated = isEstimated,
                             Distance = route.Distance,
                             Duration = leg.FlightDuration,
@@ -175,7 +183,9 @@ namespace AeroDynasty.Core.Services
             // For break-even: what the legs cost empty, and the fares weighted by the seats they sell.
             Price emptyCosts = new Price(0);
             double seatFares = 0;
-            double costPerPassenger = 0;
+            Price passengerCosts = new Price(0);
+            Dictionary<CabinClass, int> nobody = new Dictionary<CabinClass, int>();
+            Flight sample = null;
 
             foreach (Airport from in new[] { a, b })
             {
@@ -208,18 +218,31 @@ namespace AeroDynasty.Core.Services
                             seatFares += cabinSeats * fare.Amount;
                         }
 
-                        FlightCostBreakdown legCosts = GetCosts(flight, allocated[i].Values.Sum(), environment);
+                        FlightCostBreakdown legCosts = GetCosts(flight, allocated[i], environment);
 
                         foreach (CostCategory category in Enum.GetValues(typeof(CostCategory)))
                             costs[category] = costs[category] + legCosts[category];
 
-                        Price empty = GetCosts(flight, 0, environment).Total;
+                        Price empty = GetCosts(flight, nobody, environment).Total;
                         emptyCosts += empty;
-
-                        // The same on every leg: a rate per head, whatever flies it.
-                        costPerPassenger = (GetCosts(flight, _passengerCostSample, environment).Total - empty).Amount / _passengerCostSample;
+                        passengerCosts += legCosts.Total - empty;
+                        sample = flight;
                     }
                 }
+            }
+
+            // What a passenger costs, in the mix of cabins that boarded. With nobody aboard there is no
+            // mix, so price a batch of Economy passengers instead.
+            int carried = passengers.Values.Sum();
+            double costPerPassenger = 0;
+
+            if (carried > 0)
+                costPerPassenger = passengerCosts.Amount / carried;
+            else if (sample != null)
+            {
+                Dictionary<CabinClass, int> batch = new Dictionary<CabinClass, int> { { CabinClass.Economy, _passengerCostSample } };
+                costPerPassenger = (GetCosts(sample, batch, environment).Total - GetCosts(sample, nobody, environment).Total).Amount
+                    / _passengerCostSample;
             }
 
             return new RouteEstimate(passengers, seats, ticketIncome, costs,
@@ -227,10 +250,11 @@ namespace AeroDynasty.Core.Services
                 departureDays);
         }
 
-        private FlightCostBreakdown GetCosts(Flight flight, int passengers, CostEnvironment environment)
+        private FlightCostBreakdown GetCosts(Flight flight, IReadOnlyDictionary<CabinClass, int> passengers, CostEnvironment environment)
         {
             return _flightCosts.Calculate(
-                FlightInputs.BuildCostInput(flight.Distance, flight.Duration, flight.Model, flight.ProductionDate, passengers),
+                FlightInputs.BuildCostInput(flight.Distance, flight.Duration, flight.Model, flight.ProductionDate,
+                    flight.ServiceLevel, passengers, environment.Rates),
                 environment);
         }
 
@@ -271,6 +295,7 @@ namespace AeroDynasty.Core.Services
             public TimeSpan Duration;
             public AircraftModel Model;
             public DateTime ProductionDate;
+            public ServiceLevel ServiceLevel;
         }
     }
 }

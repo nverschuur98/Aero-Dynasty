@@ -44,6 +44,9 @@ namespace AeroDynasty.Core.Models.Core
         public Price HandlingPerPassenger { get; set; }
         public Price CateringPerPassenger { get; set; }
 
+        /// <summary>What a service level's catering multiplies <see cref="CateringPerPassenger"/> by.</summary>
+        public IReadOnlyDictionary<CateringLevel, double> CateringLevelFactor { get; set; }
+
         /// <summary>Storing an idle aircraft, per tonne of takeoff weight per month.</summary>
         public Price PreservationPerTonneMonth { get; set; }
     }

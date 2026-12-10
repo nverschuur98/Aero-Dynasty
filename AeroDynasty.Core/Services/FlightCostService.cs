@@ -42,7 +42,7 @@ namespace AeroDynasty.Core.Services
             costs[CostCategory.PassengerHandling] = rates.HandlingPerPassenger
                 * (input.Passengers * -environment.GetFactor(CostCategory.PassengerHandling));
             costs[CostCategory.Catering] = rates.CateringPerPassenger
-                * (input.Passengers * -environment.GetFactor(CostCategory.Catering));
+                * (input.CateringPassengers * -environment.GetFactor(CostCategory.Catering));
 
             return costs;
         }

@@ -725,6 +725,8 @@ namespace AeroDynasty.Core.Utilities
 
             JsonElement engineFactors = rates.GetProperty("MaintenanceEngineFactor");
 
+            JsonElement cateringFactors = rates.GetProperty("CateringLevelFactor");
+
             FlightCostRates costRates = new FlightCostRates
             {
                 GroundHours = Number("GroundHours"),
@@ -741,6 +743,8 @@ namespace AeroDynasty.Core.Utilities
                 NavigationUnitRate = new Price(Number("NavigationUnitRate")),
                 HandlingPerPassenger = new Price(Number("HandlingPerPassenger")),
                 CateringPerPassenger = new Price(Number("CateringPerPassenger")),
+                CateringLevelFactor = Enum.GetValues(typeof(CateringLevel)).Cast<CateringLevel>()
+                    .ToDictionary(level => level, level => cateringFactors.GetProperty(level.ToString()).GetDouble()),
                 PreservationPerTonneMonth = new Price(Number("PreservationPerTonneMonth"))
             };
 

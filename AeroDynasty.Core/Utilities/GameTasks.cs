@@ -164,7 +164,13 @@ namespace AeroDynasty.Core.Utilities
             // batch touches an airline's cash: each leg only queues its balance here.
             ConcurrentQueue<(Airline Owner, Price Balance)> legBalances = new ConcurrentQueue<(Airline Owner, Price Balance)>();
 
-            await RunBatched(groupedLegs, group => ProcessRouteGroup(group, currentDay, currentDate, costEnvironment, routeDemandLookup, legBalances));
+            // Taken here, on the calling thread, for every airline flying today (known bug #37)
+            Dictionary<Airline, FlightInputs.AirlineStanding> standings = allRouteLegs
+                .Select(l => l.Route.Owner)
+                .Distinct()
+                .ToDictionary(owner => owner, FlightInputs.AirlineStanding.Of);
+
+            await RunBatched(groupedLegs, group => ProcessRouteGroup(group, currentDay, currentDate, costEnvironment, standings, routeDemandLookup, legBalances));
 
             // Every batch has finished - book one total per airline, on this thread only.
             foreach (var ownerBalances in legBalances.GroupBy(l => l.Owner))
@@ -193,6 +199,7 @@ namespace AeroDynasty.Core.Utilities
         private static void ProcessRouteGroup(
             IGrouping<(Airport Origin, Airport Destination), (Route Route, RouteSchedule Schedule, RouteLeg Leg)> group,
             DayOfWeek currentDay, DateTime currentDate, CostEnvironment costEnvironment,
+            IReadOnlyDictionary<Airline, FlightInputs.AirlineStanding> standings,
             Dictionary<(Airport, Airport), RouteDemand> routeDemandLookup,
             ConcurrentQueue<(Airline Owner, Price Balance)> legBalances)
         {
@@ -215,10 +222,16 @@ namespace AeroDynasty.Core.Utilities
 
             // The market rate comes from the day's own copy of the fuel price, not the live one the
             // fuel price task may be changing right now (known bug #64).
-            List<DemandOffer> offers = legs.Select(l => FlightInputs.BuildDemandOffer(l.Route.Owner, l.Route.Origin, l.Route.Destination,
-                l.Leg.Destination, FlightInputs.GetFares(l.Route), l.Leg.AssignedAirliner.GetSeats, costEnvironment.FuelPrice)).ToList();
+            // Each leg's service level is read once, so its passengers and its costs cannot disagree
+            List<ServiceLevel> serviceLevels = legs.Select(l => l.Route.ServiceLevel).ToList();
+            List<DemandOffer> offers = legs.Select((l, i) => FlightInputs.BuildDemandOffer(l.Route.Owner, l.Route.Origin, l.Route.Destination,
+                l.Leg.Destination, FlightInputs.GetFares(l.Route), l.Leg.AssignedAirliner.GetSeats, costEnvironment.FuelPrice,
+                serviceLevels[i], standings[l.Route.Owner])).ToList();
             IReadOnlyList<IReadOnlyDictionary<CabinClass, int>> passengers =
                 _demandEngine.Allocate(totalDemand, offers);
+
+            Dictionary<RouteLeg, ServiceLevel> serviceLevelByLeg = Enumerable.Range(0, legs.Count)
+                .ToDictionary(i => legs[i].Leg, i => serviceLevels[i]);
 
             // Every leg's own per-class results, written to Statistics/cash below.
             Dictionary<RouteLeg, Dictionary<CabinClass, ClassBoardingResult>> classResultsByLeg =
@@ -246,7 +259,7 @@ namespace AeroDynasty.Core.Utilities
                 Airliner airliner = leg.AssignedAirliner;
                 FlightCostBreakdown costs = _flightCosts.Calculate(
                     FlightInputs.BuildCostInput(route.Distance, leg.FlightDuration, airliner.Model, airliner.ProductionDate,
-                        classResults.Values.Sum(r => r.Passengers)),
+                        serviceLevelByLeg[leg], classResults.ToDictionary(r => r.Key, r => r.Value.Passengers), costEnvironment.Rates),
                     costEnvironment);
 
                 // Update this specific flight's own statistics - Route.RouteStatistics is now a

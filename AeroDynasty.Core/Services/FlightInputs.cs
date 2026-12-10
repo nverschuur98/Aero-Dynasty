@@ -19,6 +19,42 @@ namespace AeroDynasty.Core.Services
     /// </summary>
     internal static class FlightInputs
     {
+        // The research whose reputation bonus only counts where something is actually served
+        private const string _hotMealTechnologyId = "hot_meal_service";
+
+        private static readonly IServiceLevelService _serviceLevels = new ServiceLevelService();
+
+        /// <summary>
+        /// What demand needs to know about an airline's research, read once and then fixed. The
+        /// researched set changes on the UI thread, so the parallel route groups must not read it
+        /// (known bug #37).
+        /// </summary>
+        internal class AirlineStanding
+        {
+            /// <summary>Stars lost for lagging behind on technology.</summary>
+            public double TechnologyDrag { get; }
+
+            /// <summary>Stars the hot meal research added to the airline's reputation, 0 without it.</summary>
+            public double HotMealBonus { get; }
+
+            private AirlineStanding(double technologyDrag, double hotMealBonus)
+            {
+                TechnologyDrag = technologyDrag;
+                HotMealBonus = hotMealBonus;
+            }
+
+            public static AirlineStanding Of(Airline airline)
+            {
+                double hotMealBonus = GameData.Instance.Technologies
+                    .Where(t => t.ID == _hotMealTechnologyId && airline.ResearchedTechnologyIDs.Contains(t.ID))
+                    .SelectMany(t => t.Effects)
+                    .Where(e => e.Type == TechnologyEffectType.Reputation)
+                    .Sum(e => e.Amount);
+
+                return new AirlineStanding(ResearchManager.GetOutdatedTechDrag(airline), hotMealBonus);
+            }
+        }
+
         /// <summary>The cost environment of <paramref name="date"/>, from the world as it is now.</summary>
         internal static CostEnvironment GetCostEnvironment(DateTime date)
         {
@@ -41,15 +77,12 @@ namespace AeroDynasty.Core.Services
         /// <param name="flightDestination">Where this particular flight is going (either end).</param>
         /// <param name="getSeats">Seats per cabin on the aircraft flying it.</param>
         /// <param name="fuelPrice">The day's fuel price, for the market rate.</param>
+        /// <param name="standing">The owner's, from <see cref="AirlineStanding.Of"/>.</param>
         internal static DemandOffer BuildDemandOffer(Airline owner, Airport routeOrigin, Airport routeDestination,
-            Airport flightDestination, IReadOnlyList<CabinFare> fares, Func<CabinClass, int> getSeats, Price fuelPrice)
+            Airport flightDestination, IReadOnlyList<CabinFare> fares, Func<CabinClass, int> getSeats, Price fuelPrice,
+            ServiceLevel serviceLevel, AirlineStanding standing)
         {
             Dictionary<CabinClass, CabinDemandOffer> cabins = new Dictionary<CabinClass, CabinDemandOffer>();
-
-            // Effective overall reputation is the earned value minus the "outdated technology"
-            // drag (see ResearchManager.GetOutdatedTechDrag), so
-            // falling behind on expected-date research actually costs demand share here.
-            double overall = Math.Max(0.0, owner.OverallReputation.Value - ResearchManager.GetOutdatedTechDrag(owner));
 
             foreach (CabinFare cabinFare in fares)
             {
@@ -58,6 +91,14 @@ namespace AeroDynasty.Core.Services
 
                 if (!cabinFare.IsOffered || seats <= 0)
                     continue;
+
+                // Effective overall reputation is the earned value minus the "outdated technology"
+                // drag (see ResearchManager.GetOutdatedTechDrag), so falling behind on expected-date
+                // research actually costs demand share here. Hot meals count for nothing on a cabin
+                // that serves nothing.
+                double lost = standing.TechnologyDrag
+                    + (serviceLevel.GetCatering(cabinClass) == CateringLevel.None ? standing.HotMealBonus : 0);
+                double overall = Math.Max(0.0, owner.OverallReputation.Value - lost);
 
                 // Specific to this class as well as overall, so a carrier can't dominate a class
                 // purely on general prestige or vice versa.
@@ -70,18 +111,29 @@ namespace AeroDynasty.Core.Services
                 Price marketRate = Route.GetTargetTicketPrice(routeOrigin, routeDestination, cabinClass, fuelPrice);
                 double priceRatio = fare.Amount > 0 ? marketRate.Amount / fare.Amount : 0;
 
-                cabins[cabinClass] = new CabinDemandOffer(seats, score, priceRatio,
-                    Route.GetDemandMultiplierAtRate(marketRate, fare, flightDestination));
+                // The service on board, 1.0 at Standard. It weighs against other airlines, and below three
+                // stars also keeps people at home, so poor service costs passengers without competition too.
+                double stars = _serviceLevels.GetAppeal(serviceLevel, cabinClass);
+                double serviceFactor = 1.0 + 0.1 * (stars - 3.0);
+                double demandMultiplier = Route.GetDemandMultiplierAtRate(marketRate, fare, flightDestination)
+                    * Math.Min(1.0, serviceFactor);
+
+                cabins[cabinClass] = new CabinDemandOffer(seats, score * serviceFactor, priceRatio, demandMultiplier);
             }
 
             return new DemandOffer(cabins);
         }
 
-        /// <summary>What one leg's cost depends on, with the model's own cabin crew aboard.</summary>
+        /// <summary>What one leg's cost depends on, with the crew and catering of its service level.</summary>
+        /// <param name="passengers">Passengers on board per cabin.</param>
         internal static FlightCostInput BuildCostInput(double distance, TimeSpan flightDuration, AircraftModel model,
-            DateTime productionDate, int passengers)
+            DateTime productionDate, ServiceLevel serviceLevel, IReadOnlyDictionary<CabinClass, int> passengers,
+            FlightCostRates rates)
         {
-            return new FlightCostInput(distance, flightDuration, model, productionDate, model.CabinCrew, passengers);
+            return new FlightCostInput(distance, flightDuration, model, productionDate,
+                _serviceLevels.GetCrew(serviceLevel, model),
+                passengers.Values.Sum(),
+                passengers.Sum(p => p.Value * rates.CateringLevelFactor[serviceLevel.GetCatering(p.Key)]));
         }
     }
 }
