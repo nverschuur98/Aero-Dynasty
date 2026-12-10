@@ -55,24 +55,6 @@ namespace AeroDynasty.ViewModels.Routes
             get => CollectionViewSource.GetDefaultView(new List<Route> { Route });
         }
 
-        /// <summary>
-        /// Other airlines' routes on the same origin/destination pair, cheapest first - for the
-        /// "competitors on this route" comparison. A one-time snapshot like Airport.GetAirports()
-        /// (no live CollectionChanged subscription), consistent with how that static query is used
-        /// elsewhere in this codebase.
-        /// </summary>
-        public ICollectionView Competitors
-        {
-            get
-            {
-                var competitors = GameData.Instance.Routes
-                    .Where(r => r.Owner != Route.Owner && r.Origin == Route.Origin && r.Destination == Route.Destination);
-                var view = CollectionViewSource.GetDefaultView(competitors);
-                view.SortDescriptions.Add(new SortDescription("TicketPrice.Amount", ListSortDirection.Ascending));
-                return view;
-            }
-        }
-
         // The three standard statistics periods (see RouteStatistics), exposed as properties since
         // XAML bindings can't call Route.GetMarketShare(Func&lt;...&gt;) directly.
         public double MarketShareLast12Months => Route.GetMarketShare(s => s.Last12Months);
@@ -690,7 +672,6 @@ namespace AeroDynasty.ViewModels.Routes
 
             OnPropertyChanged(nameof(Route));
             OnPropertyChanged(nameof(RouteCollection));
-            OnPropertyChanged(nameof(Competitors));
             OnPropertyChanged(nameof(MarketShareLast12Months));
             OnPropertyChanged(nameof(MarketShareCurrentMonth));
             OnPropertyChanged(nameof(MarketShareYtd));

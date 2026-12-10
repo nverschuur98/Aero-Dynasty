@@ -30,8 +30,8 @@ namespace AeroDynasty.Core.Utilities
     ///
     /// A competitor's route counts as the same market whichever way round it was created
     /// (EHAM-EGCR or EGCR-EHAM), because its legs fly both directions and the simulation pools legs by
-    /// origin/destination pair, not by the route's own orientation. (Route.GetMarketShare and the
-    /// route page's Competitors list only match the same orientation - worth checking separately.)
+    /// origin/destination pair, not by the route's own orientation. Route.GetMarketShare uses the same
+    /// test.
     /// </summary>
     public static class RouteMarketAnalysis
     {

@@ -547,7 +547,8 @@ namespace AeroDynasty.Core.Models.RouteModels
 
         /// <summary>
         /// This route's share of passengers carried between its Origin/Destination pair, vs. every
-        /// competing route (other airlines') on the same pair, for a given period - e.g.
+        /// competing route (other airlines') on the same pair, whichever way round it was created (see
+        /// RouteMarketAnalysis.GetCompetitorRoutes), for a given period - e.g.
         /// <c>route.GetMarketShare(s => s.CurrentMonth)</c> or <c>s => s.Last12Months</c>/<c>s => s.Ytd</c>,
         /// the three standard periods (see RouteStatistics). Returns 0-100; 0 if nobody (including
         /// this route) carried any passengers that period.
@@ -556,8 +557,7 @@ namespace AeroDynasty.Core.Models.RouteModels
         {
             int myPassengers = period(RouteStatistics).Passengers;
 
-            int competitorPassengers = GameData.Instance.Routes
-                .Where(r => r != this && r.Owner != Owner && r.Origin == Origin && r.Destination == Destination)
+            int competitorPassengers = RouteMarketAnalysis.GetCompetitorRoutes(this)
                 .Sum(r => period(r.RouteStatistics).Passengers);
 
             int total = myPassengers + competitorPassengers;
