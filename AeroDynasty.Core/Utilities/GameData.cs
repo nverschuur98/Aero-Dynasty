@@ -52,6 +52,9 @@ namespace AeroDynasty.Core.Utilities
         public ObservableCollection<Airport> Airports { get; private set; }
         public ObservableCollection<Manufacturer> Manufacturers { get; private set; }
         public ObservableCollection<AircraftModel> AircraftModels { get; private set; }
+
+        /// <summary>What the used airliner market offers. Changed on the UI thread only (see UsedMarketService).</summary>
+        public ObservableCollection<UsedAircraftListing> UsedListings { get; private set; }
         public List<RouteDemand> RouteDemands { get; set; }
         public List<Technology> Technologies { get; private set; }
         public CabinCatalog CabinCatalog { get; private set; }
@@ -136,6 +139,7 @@ namespace AeroDynasty.Core.Utilities
         {
             LoadAirliners();
             LoadRoutes();
+            UsedListings = new ObservableCollection<UsedAircraftListing>();
         }
 
         /// <summary>
