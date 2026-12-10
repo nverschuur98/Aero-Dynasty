@@ -57,38 +57,47 @@
                     <RowDefinition Height="auto" />
                 </Grid.RowDefinitions>
 
-                <!-- Twelve columns: pixel widths, and the page (not the table) scrolls sideways when the card is narrower. -->
+                <!-- Pixel widths: the page (not the table) scrolls sideways when the card is narrower. -->
                 <ScrollViewer Grid.Row="0" Margin="0,5,0,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                    <Shared:RecordTable ItemsSource="{Binding AircraftModels}"
-                                        RowCommand="{Binding OpenAddAircraftToCartCommand}"
+                    <Shared:RecordTable ItemsSource="{Binding AircraftRows}"
+                                        RowCommand="{Binding SelectAircraftRowCommand}"
                                         EmptyText="Nothing can be ordered from this manufacturer yet.">
                         <Shared:RecordTable.Columns>
-                            <Shared:RecordColumn Header="Name" Width="200">
+                            <Shared:RecordColumn Header="Aircraft" Width="300">
                                 <Shared:RecordColumn.CellTemplate>
                                     <DataTemplate>
-                                        <StackPanel VerticalAlignment="Center" Margin="0,3">
-                                            <TextBlock Text="{Binding Name}" Style="{StaticResource TableCellPrimary}"/>
-                                            <TextBlock Text="{Binding StartDate, StringFormat='Introduced {0:MMM yyyy}'}" Style="{StaticResource TableCellSecondary}"/>
-                                        </StackPanel>
+                                        <!-- The left gutter holds a family's fold chevron; its variants are indented further. -->
+                                        <Grid VerticalAlignment="Center" Margin="0,3">
+                                            <TextBlock Text="{Binding Chevron}" Margin="6,0,0,0" HorizontalAlignment="Left" Style="{StaticResource TableCellSecondary}"/>
+                                            <StackPanel>
+                                                <StackPanel.Style>
+                                                    <Style TargetType="StackPanel">
+                                                        <Setter Property="Margin" Value="17,0,0,0"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsVariant}" Value="True">
+                                                                <Setter Property="Margin" Value="36,0,0,0"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </StackPanel.Style>
+                                                <TextBlock Text="{Binding Name}" Style="{StaticResource TableCellPrimary}"/>
+                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource TableCellSecondary}"/>
+                                            </StackPanel>
+                                        </Grid>
                                     </DataTemplate>
                                 </Shared:RecordColumn.CellTemplate>
                             </Shared:RecordColumn>
-                            <Shared:RecordColumn Header="Family" Width="100" Binding="{Binding Family}"/>
-                            <Shared:RecordColumn Header="Type" Width="110">
-                                <Shared:RecordColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <Shared:Pill Text="{Binding Type}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                    </DataTemplate>
-                                </Shared:RecordColumn.CellTemplate>
-                            </Shared:RecordColumn>
-                            <Shared:RecordColumn Header="Engine" Width="100" Binding="{Binding EngineType}"/>
-                            <Shared:RecordColumn Group="Capacity" Header="Pax" Width="80" Alignment="Right" Binding="{Binding maxPax, StringFormat=N0}"/>
-                            <Shared:RecordColumn Header="Cargo kg" Width="100" Alignment="Right" Binding="{Binding maxCargo, StringFormat=N0}"/>
-                            <Shared:RecordColumn Group="Performance" Header="Cruise km/h" Width="110" Alignment="Right" Binding="{Binding CruisingSpeed, StringFormat=N0}"/>
-                            <Shared:RecordColumn Header="Range km" Width="100" Alignment="Right" Binding="{Binding maxRange, StringFormat=N0}"/>
-                            <Shared:RecordColumn Header="Fuel L/km" Width="100" Alignment="Right" Binding="{Binding FuelConsumptionRate, StringFormat=F1}"/>
-                            <Shared:RecordColumn Header="Runway m" Width="100" Alignment="Right" Binding="{Binding minRunwayLength, StringFormat=N0}"/>
-                            <Shared:RecordColumn Header="Price" Width="130" Alignment="Right" Binding="{Binding Price.Amount, StringFormat=C0}"/>
+                            <Shared:RecordColumn Header="Engine" Width="100" Binding="{Binding Engine}"/>
+                            <Shared:RecordColumn Group="Capacity" Header="Seats" Width="80" Alignment="Right" Binding="{Binding Seats}"/>
+                            <Shared:RecordColumn Header="Cargo kg" Width="110" Alignment="Right" Binding="{Binding Cargo}"/>
+                            <Shared:RecordColumn Group="Performance" Header="Range km" Width="110" Alignment="Right" Binding="{Binding Range}"/>
+                            <Shared:RecordColumn Header="Cruise km/h" Width="100" Alignment="Right" Binding="{Binding Cruise}"/>
+                            <Shared:RecordColumn Header="Runway m" Width="100" Alignment="Right" Binding="{Binding Runway}"/>
+                            <Shared:RecordColumn Group="Running costs" Header="MTOW t" Width="95" Alignment="Right" Binding="{Binding TakeoffWeight}"/>
+                            <Shared:RecordColumn Header="Fuel L/km" Width="95" Alignment="Right" Binding="{Binding Fuel}"/>
+                            <Shared:RecordColumn Group="Crew" Header="Cockpit" Width="75" Alignment="Right" Binding="{Binding FlightCrew}"/>
+                            <Shared:RecordColumn Header="Cabin" Width="70" Alignment="Right" Binding="{Binding CabinCrew}"/>
+                            <Shared:RecordColumn Header="Price" Width="140" Alignment="Right" Binding="{Binding Price}"/>
                         </Shared:RecordTable.Columns>
                     </Shared:RecordTable>
                 </ScrollViewer>

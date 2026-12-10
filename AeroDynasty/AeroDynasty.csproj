@@ -214,6 +214,7 @@
     <Compile Include="ViewModels\Airliners\FleetViewModel.cs" />
     <Compile Include="ViewModels\Airliners\ManufacturersViewModel.cs" />
     <Compile Include="ViewModels\Airliners\ManufacturerRowViewModel.cs" />
+    <Compile Include="ViewModels\Airliners\AircraftRowViewModel.cs" />
     <Compile Include="ViewModels\Airliners\FleetRowViewModel.cs" />
     <Compile Include="ViewModels\AirlineRowViewModel.cs" />
     <Compile Include="ViewModels\Airports\DemandRowViewModel.cs" />
