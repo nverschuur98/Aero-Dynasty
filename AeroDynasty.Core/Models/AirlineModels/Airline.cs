@@ -27,8 +27,7 @@ namespace AeroDynasty.Core.Models.AirlineModels
 
         /// <summary>
         /// IDs of technologies this airline has researched - the source of truth.
-        /// <see cref="TechnologyModels.Technology.IsResearched"/> is a convenience mirror of the
-        /// player's set. Seeded from the data file's pre-researched nodes on a new game.
+        /// Seeded from the data file's pre-researched nodes; ask ResearchManager what can come next.
         /// </summary>
         public HashSet<string> ResearchedTechnologyIDs { get; } = new HashSet<string>();
 

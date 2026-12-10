@@ -71,7 +71,7 @@ The wizard collects a preset and a "Competitor airlines" slider and drops both (
 
 - Aircraft cannot be sold, so a competitor closing a route keeps the aircraft.
 - Closing a route erases its history (known bug #51).
-- Research is player-only.
+- Research works for any airline in Core (`ResearchManager`); the module still has to choose a budget and what to unlock. Not researching costs reputation (outdated-tech drag).
 - A competitor must be an airline listed in `AirlineData.json`, because saves match airlines by name.
 
 ## Build order, once the three plans are done

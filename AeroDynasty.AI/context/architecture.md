@@ -39,6 +39,7 @@ verified: 2026-08-22 (full deep-dive of Core, WPF, and App projects)
 The actions an airline performs live here, so the player's screens and (later) competitor airlines play by the same rules. Stateless, instantiable classes behind interfaces; view models create their own.
 - `IRouteService` / `RouteService`: open and close a route, assign and unassign airliners, set fares, add and remove round trips. `CloseRoutesForClosedAirports` closes through it too.
 - Contract: a `Check...` method changes nothing and returns a readable problem or null; the action runs it itself, returns an `OperationResult` and does all or nothing. Nothing in a service reads `UserData.Airline`. UI thread only (bound `ObservableCollection`s).
+- `ResearchManager` (static, in `Utilities`) follows the same contract: `CheckResearch` / `Research` act for the airline passed in.
 - App code must not edit `GameData.Routes`, `Route.ScheduledFlights` or `Route.AssignedAirliners` itself. The one exception is `CreateRouteViewModel`'s throwaway preview route. Save loading (`RouteConverter`) builds routes directly on purpose.
 - `IFleetService` / `FleetService`: models on sale, an airline's fleet, which airliners can join a route, weekly utilisation, buying aircraft. App code must not add to `GameData.Airliners` or take the money itself.
 - `IDemandAllocationEngine` / `DemandAllocationEngine` and `IFlightCostService` / `FlightCostService`: who boards which flight, and what a leg costs. Pure; the daily simulation uses them, and an estimate must use the same ones rather than copy the maths.

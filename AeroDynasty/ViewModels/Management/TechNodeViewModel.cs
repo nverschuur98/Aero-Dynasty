@@ -1,26 +1,19 @@
 using System;
-using System.Linq;
 using System.Windows.Input;
 using System.Windows.Media;
+using AeroDynasty.Core.Enums;
 using AeroDynasty.Core.Models.AirlineModels;
 using AeroDynasty.Core.Models.TechnologyModels;
 using AeroDynasty.Core.Utilities;
 
 namespace AeroDynasty.ViewModels.Management
 {
-    public enum TechNodeState
-    {
-        Researched,
-        Available,
-        Locked
-    }
-
     /// <summary>
     /// One node on the technology-tree canvas. Canvas position is computed by
     /// <see cref="ResearchViewModel"/> (branch band + sub-row) and passed in. The look is a strict
     /// three-state scheme - Researched / Available / Locked - with no per-branch colour (the branch is
     /// conveyed by which horizontal band the node sits in). Clicking runs <see cref="ResearchCommand"/>;
-    /// <see cref="ResearchManager.TryResearch"/> re-checks every condition, so an invalid click is a
+    /// <see cref="ResearchManager.Research"/> re-checks every condition, so an invalid click is a
     /// harmless no-op.
     /// </summary>
     public class TechNodeViewModel : _BaseViewModel
@@ -52,7 +45,7 @@ namespace AeroDynasty.ViewModels.Management
         public double CanvasLeft { get; }
         public double CanvasTop { get; }
 
-        public TechNodeState State { get; private set; }
+        public TechnologyState State { get; private set; }
         public Brush NodeBorderBrush { get; private set; }
         public Brush NodeBackground { get; private set; }
         public Brush NodeForeground { get; private set; }
@@ -78,15 +71,10 @@ namespace AeroDynasty.ViewModels.Management
 
         private void Recompute()
         {
-            bool prereqsMet = Technology.RequiredTechnologyIDs.All(id => _player.ResearchedTechnologyIDs.Contains(id));
-            bool dateReached = GameState.Instance.CurrentDate >= Technology.AvailableDate;
+            State = ResearchManager.GetState(_player, Technology);
 
-            if (Technology.IsResearched)
-                State = TechNodeState.Researched;
-            else if (prereqsMet && dateReached)
-                State = TechNodeState.Available;
-            else
-                State = TechNodeState.Locked;
+            // Only for the wording of a locked card.
+            bool dateReached = GameState.Instance.CurrentDate >= Technology.AvailableDate;
 
             // The card always carries the availability year - "n/a" when the tech isn't year-gated.
             string year = Technology.AvailableDate.Year <= GameStartYear
@@ -95,7 +83,7 @@ namespace AeroDynasty.ViewModels.Management
 
             switch (State)
             {
-                case TechNodeState.Researched:
+                case TechnologyState.Researched:
                     NodeBorderBrush = ResearchedBorder;
                     NodeBackground = ResearchedFill;
                     NodeForeground = TextNormal;
@@ -103,7 +91,7 @@ namespace AeroDynasty.ViewModels.Management
                     StatusLabel = $"{year} · Researched";
                     break;
 
-                case TechNodeState.Available:
+                case TechnologyState.Available:
                     NodeBorderBrush = AvailableBorder;
                     NodeBackground = AvailableFill;
                     NodeForeground = TextNormal;

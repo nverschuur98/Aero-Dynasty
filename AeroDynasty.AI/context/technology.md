@@ -34,27 +34,32 @@ Enums in `Enums/TechnologyEnums.cs`: `TechnologyBranch`, `TechnologyEffectType`
 (`UnlocksCabinClass`, `Reputation`, `ClassReputation` — the only effect types wired in v1).
 
 **`Airline` gained:** `Research` (`ResearchProgram`), `ResearchedTechnologyIDs` (`HashSet<string>` —
-**the source of truth**; `Technology.IsResearched` is a convenience mirror of the *player's* set, kept
-in sync by `ResearchManager.SyncPlayerResearchMirror()`), `UnlockedCabinClasses` (`HashSet<CabinClass>`,
+**the only record**; `Technology` itself holds no runtime state), `UnlockedCabinClasses` (`HashSet<CabinClass>`,
 `Economy` always in it), `Finances` (`AirlineFinances`).
 
 **Subsystem:** `AeroDynasty.Core/Utilities/ResearchManager.cs` — `public static`.
-- `ProcessMonthly()` — registered monthly task. Accrues points from the budget, charges the budget as
+- Since 2026-12-10 every airline follows the same rules, so competitor airlines can research. An
+  airline with a zero `MonthlyBudget` does not research (no points, charge or cost history). The
+  budget is held between 0 and `BudgetMax` by `ResearchProgram` itself.
+- `ProcessMonthly()` — registered monthly task, for every airline. Accrues points from the budget, charges the budget as
   a company cost into `Airline.Finances["ResearchCosts"]` (via `addCash(MonthlyBudget * -1)`, never
   `SubtractCash` — research is allowed to run cash negative), and each **January** calls
   `ApplyInflationIndexing` (below).
-- `TryResearch(Technology)` — called from the Research screen. Gates on `AvailableDate`, all
-  prerequisites researched, and point balance; deducts points, records the ID, flips the mirror,
-  applies effects. Invalid calls are a safe no-op (so a click on any node is harmless).
+- `GetState(airline, tech)` (`TechnologyState`: Researched / Available / Locked; Available ignores
+  points) and `GetAvailableTechnologies(airline)` — what an airline can choose from.
+- `CheckResearch(airline, tech)` / `Research(airline, tech)` — gates on `AvailableDate`, all
+  prerequisites researched, and point balance; the action deducts points, records the ID and applies
+  effects, and returns an `OperationResult`. A refused call changes nothing (so a click on any node is
+  harmless). UI thread only.
 - `ApplyEffects` — `UnlocksCabinClass` → `Airline.UnlockedCabinClasses.Add`; `Reputation` /
   `ClassReputation` → mutate the stored `Rating` **once** (`new Rating(current + Amount)`, clamps
   1.0–5.0). Never re-applied on load (the saved `Rating` already includes it).
 - `GetOutdatedTechDrag(Airline)` / `OutdatedTechnologies(Airline)` — the "outdated technology"
   reputation drag: `min(1.0, 0.1 × count of techs that are available, past `ExpectedDate`, and not
-  researched)`. **AI airlines are exempt** (returns 0 unless `airline == UserData.Airline`).
+  researched)`. Applies to **every airline**, so not researching has a price.
   `GameTasks.CalculateRouteExecutions`' per-leg score uses
   `overall = max(0, OverallReputation.Value − GetOutdatedTechDrag(owner))`. **Bug #37:** that read is
-  from parallel batches while `TryResearch` can mutate the set — race, low probability, cheap hoist
+  from parallel batches while `Research` can mutate the set — race, low probability, cheap hoist
   fix noted in `known_bugs.md`.
 
 **World inflation** (step 8): `GlobalModifiers.InflationIndex` (`double`, 1.0 at Jan 1946) compounds by
@@ -62,9 +67,9 @@ each year's rate every January via `GameTasks.CalculateInflation` (monthly task,
 only), reading `GameData.Inflations` (`LoadInflations()` ← `Assets/InflationData.json`'s
 `inflation_data` map). `Route.GetTargetTicketPrice(class)` is multiplied by `InflationIndex` so the
 advisory/market rate tracks inflation **for everyone**. The `inflation_indexed_pricing` node
-additionally makes `ResearchManager.ApplyInflationIndexing` run each January: for every *player* route
-and class, `route.GetTicketPrice(class).calcInflation(thatYear'sRate)` — so a player who researches it
-keeps their nominal fares in step with the rising target instead of eroding. AI routes are untouched.
+additionally makes `ResearchManager.ApplyInflationIndexing` run each January: for every route of an
+airline that has it, per class, `route.GetTicketPrice(class).calcInflation(thatYear'sRate)` — so its
+nominal fares keep step with the rising target instead of eroding.
 
 **Screens** (App, `Management` section — replaced the dead "Finances" nav button): `ManagementViewModel`
 shell → `Management.FinanceViewModel` (airline-wide income statement; flight lines from
@@ -81,8 +86,7 @@ always show the availability year ("n/a" if ≤ 1946) and a description tooltip 
 **Save/load:** `SaveGameManager.AirlineConverter` round-trips `ResearchedTechnologyIDs`,
 `UnlockedCabinClasses`, `Research` (budget + points), and `Finances` (per-series compact positional
 arrays, skip-zero, via `WriteHistorySeries` / `ReadHistorySeriesInto`). Every read block is
-`TryGetProperty`-guarded, so pre-feature saves load unchanged. `LoadGame` calls
-`SyncPlayerResearchMirror()` after the converters run. `GlobalModifiersConverter` round-trips
+`TryGetProperty`-guarded, so pre-feature saves load unchanged. `GlobalModifiersConverter` round-trips
 `InflationIndex` (old saves default to 1.0).
 
 ### Generalised history model
@@ -143,7 +147,7 @@ lever, not a comfort standard — no lag penalty for skipping it), no prerequisi
    node adds the player's *own* `GetTicketPrice` escalation on top. (The hardcoded $1000/flight
    `airlinerCosts` and future staff/loan costs do **not** inflate yet — post-v1.)
 2. *Cadence* → **annual, each January** (`GameTasks.CalculateInflation` + `ResearchManager` both act on `Month == 1`).
-3. *Scope* → every `GetTicketPrice(class)` on the **player's** routes; AI routes untouched.
+3. *Scope* → every `GetTicketPrice(class)` on the routes of an airline that researched it.
 
 ## Research-points economy (design — built in v1, see "As built")
 
@@ -404,9 +408,9 @@ minimal `Effects` list (`UnlocksCabinClass`, `ClassReputation`/`Reputation`). Il
   (user first asked for XML; JSON chosen to avoid a second parsing approach).
 - **v1 scope:** thinnest slice — the loop + a handful of nodes; effect types limited to cabin unlock +
   reputation bump.
-- **AI airlines:** do not research tech, and are exempt from the outdated-tech drag.
-- **Research state source of truth** = `Airline.ResearchedTechnologyIDs`; `Technology.IsResearched` is
-  a mirror of the player's set.
+- **Every airline** can research and takes the outdated-tech drag (changed 2026-12-10; v1 was
+  player-only).
+- **Research state** = `Airline.ResearchedTechnologyIDs`, nowhere else.
 - **Reputation effects** mutate the stored `Rating` once at unlock, never re-applied on load.
 - **Outdated-tech drag** = flat "effective score" subtraction in the cascade, not a full reputation
   decomposition.
@@ -425,8 +429,8 @@ minimal `Effects` list (`UnlocksCabinClass`, `ClassReputation`/`Reputation`). Il
 - Should cabin-unlock nodes (`first_class_service`, `business_class`) carry an `ExpectedDate` penalty
   at all? A carrier that deliberately skips a premium cabin eats a permanent small drag for it.
 - Bug #37 (outdated-tech drag read race) — cheap hoist fix pending.
-- AI airlines never escalate their own fares for inflation → their real-terms fares drift cheap over
-  decades. Known simplification.
+- Competitor airlines still need to decide a research budget and what to unlock (competitor module).
+  Until they do, their fares do not follow inflation.
 - Cash cost layers on tech beyond research points (from the original brainstorm, deferred): one-time
   `adoptionCost` (systems + training + certification), `perAircraftCost` + retrofit `downtimeDays`
   (Wi-Fi installs, seat swaps — new deliveries can come factory-fitted), and `recurringCost` (annual:

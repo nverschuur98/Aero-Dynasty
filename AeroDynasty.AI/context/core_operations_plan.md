@@ -1,7 +1,7 @@
 ---
 title: Core operations - move game logic out of the App (hand-off plan)
 scope: AeroDynasty.Core and the App project
-status: DONE up to phase 4 (committed 2026-12-10; build and test results not recorded here). Phase 5 is optional and not started; ask first.
+status: DONE, all phases (committed 2026-12-10; build and test results not recorded here).
 ---
 
 ## Why
@@ -138,7 +138,7 @@ One or more commits per phase. Stop after each so the user can build and test.
 - `GetDestinations` reads the whole demand table once per origin (over a million entries). Note this for the competitor module; do not add caching unless it is measured slow.
 - **User checks:** routes overview, route page, create route and planner show the same numbers as before.
 
-### Phase 5 - optional, ask first (B10)
+### Phase 5 - research (B10), widened to every airline at the user's request
 - Clamp the research budget in Core; move technology state into `ResearchManager`.
 
 ## Done when

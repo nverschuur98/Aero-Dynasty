@@ -44,7 +44,7 @@ namespace AeroDynasty.ViewModels.Management
     /// The Technology Tree screen: a research-budget slider (in its own card above) + points/drag
     /// readout, and a sideways node canvas laid out as one horizontal band per branch. Drives the
     /// player airline's <see cref="Airline.Research"/> directly; unlock clicks go through
-    /// <see cref="ResearchManager.TryResearch"/>. Refreshed every game tick by ResearchView's code-behind.
+    /// <see cref="ResearchManager.Research"/>. Refreshed every game tick by ResearchView's code-behind.
     /// </summary>
     public class ResearchViewModel : _BaseViewModel
     {
@@ -153,7 +153,7 @@ namespace AeroDynasty.ViewModels.Management
 
         private void Research(TechNodeViewModel node)
         {
-            if (ResearchManager.TryResearch(node.Technology))
+            if (ResearchManager.Research(_player, node.Technology).Success)
                 Refresh();
         }
 
